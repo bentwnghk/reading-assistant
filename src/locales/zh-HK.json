@@ -21,7 +21,7 @@
     "hideSidebar": "隱藏側邊欄",
     "showSidebar": "顯示側邊欄",
     "resizeSidebar": "調整側邊欄寬度",
-    "activityHelpTitle": "取得完整勾號前請完成：",
+    "activityHelpTitle": "取得完整勾號前需完成：",
     "activityHelpAria": "完成「{{label}}」所需的步驟",
     "currentTaskProgress": "當前閱讀任務：已完成 {{percent}}%",
     "activities": {
