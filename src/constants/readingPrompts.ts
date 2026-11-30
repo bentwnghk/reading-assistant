@@ -2494,3 +2494,42 @@ export function dailyWordImagePrompt(
   }
   return `A wide healing illustration that visualises this idea: "${content.quote}". ${content.scenePrompt || ""} Wide 16:9 composition with a calm, uplifting mood. ${common}`;
 }
+
+/**
+ * Bilingual glossary entries for words/phrases a learner typed in themselves
+ * (My Vocabulary → Review Lists → Create list). Same output shape as
+ * generateGlossaryPrompt, but there is no source text — definitions are the
+ * most common learner-appropriate sense, and the age keeps them level-fit.
+ */
+export function generateManualVocabularyPrompt(terms: string[], age: number) {
+  const level = age <= 11 ? "primary school" : age <= 15 ? "junior secondary" : "senior secondary / DSE";
+  return `Create a bilingual vocabulary entry for each term below. The learner (${level}, about ${age} years old) typed these in from their own reading or word list, so there is no source text: use the most common, learner-useful meaning of each term.
+
+<terms>
+${terms.map((w, i) => `${i + 1}. ${w}`).join("\n")}
+</terms>
+
+You MUST respond with ONLY a valid JSON array, no markdown code blocks, no additional text.
+
+[
+  {
+    "word": "example",
+    "syllabification": "ex·AM·ple",
+    "partOfSpeech": "noun",
+    "englishDefinition": "A clear, simple English definition appropriate for students",
+    "chineseDefinition": "繁體中文解釋",
+    "example": "A simple example sentence using the term"
+  }
+]
+
+**Requirements:**
+- Each numbered line is ONE term (a single word or a multi-word phrase). NEVER split or merge terms. One term = exactly one JSON entry, in the same order.
+- The "word" field MUST be copied verbatim from the term (do not correct, re-case or re-spell it). If a term looks misspelled, still return it as written and define the most likely intended word, noting nothing extra.
+- Syllabification: separate syllables with middle dots (·) and UPPERCASE the stressed syllable (e.g. "beau·TI·ful", "ex·CEP·tion·al"). For multi-word phrases, separate each word's breakdown with spaces (e.g. "TAKE OFF").
+- Part of speech must be one of: noun, verb, adjective, adverb, preposition, conjunction, interjection, pronoun, or phrase (use "phrase" for every multi-word term, e.g. phrasal verbs and idioms).
+- English definitions: simple and clear for the learner's level; for phrases, explain the phrase's meaning as a whole.
+- Chinese definitions MUST be in Traditional Chinese (繁體中文), not Simplified.
+- The example sentence must contain the term exactly as written (for verbs/phrases a normal inflected form is fine) and be easy to understand.
+
+**Respond with ONLY the JSON array.`;
+}

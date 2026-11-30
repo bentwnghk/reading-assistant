@@ -688,6 +688,7 @@ CREATE TABLE user_vocabulary (
   srs_counts JSONB NOT NULL DEFAULT '{"hard":0,"medium":0}'::jsonb,
   entry_type TEXT NOT NULL DEFAULT 'word' CHECK (entry_type IN ('word', 'phrase')),
   hidden_at BIGINT NOT NULL DEFAULT 0,
+  manual_added_at BIGINT NOT NULL DEFAULT 0,
   created_at BIGINT NOT NULL DEFAULT 0,
   updated_at BIGINT NOT NULL DEFAULT 0,
   UNIQUE (user_id, word)
@@ -737,6 +738,7 @@ CREATE INDEX idx_user_vocabulary_mastery ON user_vocabulary(user_id, mastery_lev
 CREATE INDEX idx_user_vocabulary_word ON user_vocabulary(user_id, word);
 CREATE INDEX idx_user_vocabulary_word_lookup ON user_vocabulary(word);
 CREATE INDEX idx_user_vocabulary_shared_by ON user_vocabulary(user_id, shared_by);
+CREATE INDEX idx_user_vocabulary_manual ON user_vocabulary(user_id, manual_added_at) WHERE manual_added_at > 0;
 
 CREATE TABLE vocabulary_review_sessions (
   id TEXT PRIMARY KEY DEFAULT gen_random_uuid(),

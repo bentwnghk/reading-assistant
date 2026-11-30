@@ -29,6 +29,7 @@ function computeWordStats(words: VocabularyWord[]): VocabularyStats {
   return {
     totalWords: pool.length,
     ownWords: pool.filter((w) => w.source === "own").length,
+    manualWords: pool.filter((w) => w.source === "manual").length,
     teacherWords: pool.filter((w) => w.source === "teacher").length,
     studentWords: pool.filter((w) => w.source === "student").length,
     dueForReview: pool.filter((w) => w.nextReviewAt === 0 || w.nextReviewAt <= now)
@@ -61,7 +62,7 @@ interface VocabularyStoreState {
   sortOrder: SortOrder;
   filterRating: GlossaryRating | "all";
   filterMastery: "all" | "due" | "new" | "mastered";
-  filterSource: "all" | "own" | "teacher" | "student";
+  filterSource: VocabularySourceFilter;
   isLoading: boolean;
   dueForReviewCount: number;
   pendingReviewListShares: SharedReviewList[];
@@ -111,7 +112,7 @@ interface VocabularyStoreActions {
   setSortOrder: (order: SortOrder) => void;
   setFilterRating: (filter: GlossaryRating | "all") => void;
   setFilterMastery: (filter: "all" | "due" | "new" | "mastered") => void;
-  setFilterSource: (filter: "all" | "own" | "teacher" | "student") => void;
+  setFilterSource: (filter: VocabularySourceFilter) => void;
   setPendingReviewListShares: (shares: SharedReviewList[] | ((prev: SharedReviewList[]) => SharedReviewList[])) => void;
   setPendingReviewListShareCount: (count: number) => void;
   setShowReviewListShareDialog: (open: boolean) => void;
@@ -131,6 +132,7 @@ export const useVocabularyStore = create<
   stats: {
     totalWords: 0,
     ownWords: 0,
+    manualWords: 0,
     teacherWords: 0,
     studentWords: 0,
     dueForReview: 0,
@@ -189,6 +191,7 @@ export const useVocabularyStore = create<
         stats: data.stats || {
           totalWords: 0,
           ownWords: 0,
+          manualWords: 0,
           teacherWords: 0,
           studentWords: 0,
           dueForReview: 0,

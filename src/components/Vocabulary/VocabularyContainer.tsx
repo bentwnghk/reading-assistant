@@ -192,6 +192,7 @@ function VocabularyContainer({ headerSlot }: VocabularyContainerProps) {
     return {
       totalWords: phrases.length,
       ownWords: phrases.filter((w) => w.source === "own").length,
+      manualWords: phrases.filter((w) => w.source === "manual").length,
       teacherWords: phrases.filter((w) => w.source === "teacher").length,
       studentWords: phrases.filter((w) => w.source === "student").length,
       dueForReview: phrases.filter(isDueForReview).length,
@@ -300,7 +301,7 @@ function VocabularyContainer({ headerSlot }: VocabularyContainerProps) {
   const handleCardFilter = useCallback(
     (opts: {
       mastery?: "all" | "due" | "new" | "mastered";
-      source?: "all" | "own" | "teacher" | "student";
+      source?: VocabularySourceFilter;
     }) => {
       setSearchQuery("");
       setFilterRating("all");
@@ -530,6 +531,21 @@ function VocabularyContainer({ headerSlot }: VocabularyContainerProps) {
                   )}
                 >
                   {t("vocabulary.stats.own")}: {displayStats.ownWords}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCardFilter({ source: "manual" })}
+                  title={t(
+                    isPhraseContext
+                      ? "vocabulary.stats.manualHintPhrase"
+                      : "vocabulary.stats.manualHint"
+                  )}
+                  className={cn(
+                    "cursor-pointer hover:text-foreground transition-colors",
+                    filterSource === "manual" && "text-foreground font-medium underline underline-offset-2"
+                  )}
+                >
+                  {t("vocabulary.stats.manual")}: {displayStats.manualWords}
                 </button>
                 <button
                   type="button"

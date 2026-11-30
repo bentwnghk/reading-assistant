@@ -972,7 +972,9 @@ type VocabularyMasteryLevel = 0 | 1 | 2 | 3 | 4 | 5;
 
 type VocabularySelectionStrategy = "due" | "hardest" | "newest" | "random" | "weakest";
 
-type VocabularySource = "own" | "teacher" | "student";
+type VocabularySource = "own" | "manual" | "teacher" | "student";
+
+type VocabularySourceFilter = "all" | VocabularySource;
 
 interface VocabularyWord {
   id: string;
@@ -998,8 +1000,11 @@ interface VocabularyWord {
 }
 
 interface VocabularyStats {
+  /** Words + self-added phrases: the figure dashboards and the leaderboard show. */
+  totalVocabulary?: number;
   totalWords: number;
   ownWords: number;
+  manualWords: number;
   teacherWords: number;
   studentWords: number;
   dueForReview: number;

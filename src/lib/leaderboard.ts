@@ -1,5 +1,6 @@
 import { getClient, getPool } from "./db"
 import { getWeekStart, getReadingStreak } from "./activity"
+import { COUNTED_VOCABULARY_SQL } from "./vocabulary"
 
 // ─── Public types ─────────────────────────────────────────────────────────────
 
@@ -236,14 +237,18 @@ export async function refreshWeeklyStatsForUser(
 
     const agg = aggResult.rows[0]
 
-    // Total unique vocabulary words from all sessions created this week
+    // Vocabulary = the learner's whole visible word bank (words + phrases,
+    // from reading, self-added, shared). One definition everywhere: the
+    // weekly/all-time leaderboards, My Stats and the dashboards all read
+    // user_vocabulary, so the figures agree. Phrases live in the bank too
+    // (glossary sync + collocations), which is why the old glossary-array sum
+    // over this week's sessions could not be used.
+    // Predicate: COUNTED_VOCABULARY_SQL (lib/vocabulary.ts).
     const vocabResult = await client.query(
-      `SELECT COALESCE(SUM(jsonb_array_length(glossary)), 0) AS total_vocab
-       FROM reading_sessions
-       WHERE user_id = $1
-         AND created_at >= $2
-         AND created_at < $3`,
-      [userId, weekStart, weekEnd]
+      `SELECT COUNT(*)::int AS total_vocab
+       FROM user_vocabulary
+       WHERE user_id = $1 AND ${COUNTED_VOCABULARY_SQL}`,
+      [userId]
     )
 
     const totalVocabWords = parseInt(vocabResult.rows[0]?.total_vocab ?? "0") || 0
@@ -698,12 +703,12 @@ export async function refreshAllTimeStatsForUser(
     )
 
     // Deduped vocabulary count from user_vocabulary (matches /vocabulary page).
-    // Scoped to entry_type = 'word' so it matches the word-only Table tab
-    // (phrases are tracked separately in the Phrases tab).
+    // Whole visible bank: words + phrases, every source.
+    // Predicate: COUNTED_VOCABULARY_SQL (lib/vocabulary.ts).
     const vocabResult = await client.query(
       `SELECT COUNT(*)::int AS total_vocab
        FROM user_vocabulary
-       WHERE user_id = $1 AND entry_type = 'word' AND hidden_at = 0`,
+       WHERE user_id = $1 AND ${COUNTED_VOCABULARY_SQL}`,
       [userId]
     )
 
@@ -1091,11 +1096,11 @@ export async function getPersonalStats(
     )
 
     // ── All-time: total vocabulary from user_vocabulary (matches /vocabulary page).
-    // Scoped to entry_type = 'word' (phrases tracked separately in Phrases tab). ──
+    // Whole visible bank: words + phrases (COUNTED_VOCABULARY_SQL). ──
     const vocabResult = await client.query(
       `SELECT COUNT(*)::int AS total_vocab
        FROM user_vocabulary
-       WHERE user_id = $1 AND entry_type = 'word' AND hidden_at = 0`,
+       WHERE user_id = $1 AND ${COUNTED_VOCABULARY_SQL}`,
       [userId]
     )
 

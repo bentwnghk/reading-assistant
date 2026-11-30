@@ -2385,11 +2385,13 @@
     "source": "來源",
     "sourceLabels": {
       "own": "自己",
+      "manual": "自行新增",
       "teacher": "老師",
       "student": "學生"
     },
     "allSources": "全部來源",
     "ownOnly": "自己",
+    "manualOnly": "自行新增",
     "teacherOnly": "老師",
     "studentOnly": "學生",
     "share": {
@@ -2409,6 +2411,44 @@
       "error": "分享失敗，請重試。"
     },
     "reviewLists": {
+      "create": {
+        "button": "用自己的詞語建立",
+        "banner": "加入你閱讀或詞表中的詞語或詞組——AI 會補上解釋，並加入「我的詞彙」。",
+        "title": "用自己的詞語建立複習清單",
+        "step": {
+          "enter": "第 1 步（共 3 步）· 輸入你想學習的詞語或詞組。",
+          "generating": "第 2 步（共 3 步）· AI 正在準備內容…",
+          "review": "第 3 步（共 3 步）· 檢查內容、按需修改，然後儲存。"
+        },
+        "namePlaceholder": "例如：小說生字、第五單元詞表",
+        "addLabel": "新增詞語或詞組",
+        "inputPlaceholder": "輸入詞語或詞組，然後按 Enter",
+        "add": "新增",
+        "hint": "逐個輸入。「take off」這類詞組也可以。",
+        "pasteToggle": "貼上清單",
+        "pastePlaceholder": "貼上多個項目——每行一個，或以逗號分隔",
+        "pasteAdd": "加入清單",
+        "yourItems": "你的項目（{{count}}/{{max}}）",
+        "clearAll": "全部清除",
+        "emptyItems": "尚未新增。請在上方輸入第一個詞語。",
+        "alreadyInBank": "已在我的詞彙中",
+        "bankNote": "有 {{count}} 個項目已在你的詞彙中——會沿用現有解釋，學習進度不受影響。",
+        "limitReached": "每個清單最多 {{max}} 個項目。",
+        "skippedInvalid": "已略過 {{count}} 個項目（空白、過長或不是詞語）。",
+        "skippedDuplicates": "已忽略 {{count}} 個重複項目。",
+        "generate": "產生解釋（{{count}}）",
+        "generating": "正在準備音節、解釋和例句…",
+        "generatingProgress": "已完成 {{done}} / {{total}}",
+        "cancel": "取消",
+        "itemCount": "{{count}} 個項目",
+        "someFailed": "AI 未能完成 {{count}} 個項目。可重試，或自行填寫。",
+        "retry": "重試",
+        "reviewHint": "如有不正確的地方可直接修改。儲存後，所有項目會加入你的詞語／詞組表，並標記為「自行新增」。",
+        "back": "返回",
+        "save": "儲存清單（{{count}}）",
+        "success": "已建立含 {{count}} 個項目的複習清單——{{added}} 個為新加入「我的詞彙」。",
+        "saveError": "建立複習清單失敗。"
+      },
       "addToList": "加入複習列表",
       "addTitle": "建立複習列表",
       "addDescription": "用已選的 {{count}} 個單詞建立複習列表。",
@@ -2500,6 +2540,7 @@
     "stats": {
       "total": "單詞總數",
       "own": "自己",
+      "manual": "自行新增",
       "teacher": "老師",
       "student": "學生",
       "due": "待複習",
@@ -2507,10 +2548,12 @@
       "new": "新單詞",
       "clickToFilter": "點擊以篩選表格",
       "ownHint": "顯示自己閱讀所得的單詞",
+      "manualHint": "顯示自己新增的單詞",
       "teacherHint": "顯示老師分享的單詞",
       "studentHint": "顯示學生分享的單詞",
       "totalPhrase": "詞組總數",
       "ownHintPhrase": "顯示自己閱讀所得的詞組",
+      "manualHintPhrase": "顯示自己新增的詞組",
       "teacherHintPhrase": "顯示老師分享的詞組",
       "studentHintPhrase": "顯示學生分享的詞組",
       "newPhrase": "新詞組"
@@ -2718,7 +2761,7 @@
         },
         "reviewLists": {
           "name": "複習清單",
-          "desc": "建立具名的單詞與詞組清單進行重點學習——可在此頁面建立，也可從閱讀頁面的詞彙區直接建立。可編輯、分享或刪除你的清單。學生可與同班同學和老師分享；老師及管理員則可與全校分享。"
+          "desc": "建立具名的單詞與詞組清單進行重點學習——可在此頁面建立，也可從閱讀頁面的詞彙區直接建立。也可用自己的詞語或詞組建立清單（AI 會補上解釋，並加入你的單詞／詞組表，標記為「自行新增」）。可編輯、分享或刪除你的清單。學生可與同班同學和老師分享；老師及管理員則可與全校分享。"
         },
         "share": {
           "name": "分享詞彙",

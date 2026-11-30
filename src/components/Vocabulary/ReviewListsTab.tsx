@@ -13,6 +13,7 @@ import {
   X,
   Play,
   Plus,
+  Sparkles,
   Search,
   ChevronDown,
   ChevronUp,
@@ -37,6 +38,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import CreateReviewListDialog from "./CreateReviewListDialog";
 import { RecipientPicker } from "@/components/Internal/RecipientPicker";
 import { cn } from "@/utils/style";
 import { useVocabularyStore } from "@/store/vocabulary";
@@ -94,6 +96,7 @@ function ReviewListsTab({ onReviewList, userId }: ReviewListsTabProps) {
   const [shareLoading, setShareLoading] = useState(false);
   const [shareSending, setShareSending] = useState(false);
 
+  const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -321,17 +324,46 @@ function ReviewListsTab({ onReviewList, userId }: ReviewListsTabProps) {
     );
   }
 
+  const createDialog = !userId && (
+    <CreateReviewListDialog
+      open={createOpen}
+      onOpenChange={setCreateOpen}
+      onCreated={fetchLists}
+    />
+  );
+
   if (lists.length === 0) {
     return (
-      <div className="text-center py-16 text-muted-foreground">
-        <ListChecks className="h-12 w-12 mx-auto mb-3 opacity-50" />
-        <p>{t("vocabulary.reviewLists.empty")}</p>
-      </div>
+      <>
+        <div className="text-center py-16 text-muted-foreground">
+          <ListChecks className="h-12 w-12 mx-auto mb-3 opacity-50" />
+          <p>{t("vocabulary.reviewLists.empty")}</p>
+          {!userId && (
+            <Button className="mt-4" onClick={() => setCreateOpen(true)}>
+              <Sparkles className="h-4 w-4 mr-1" />
+              {t("vocabulary.reviewLists.create.button")}
+            </Button>
+          )}
+        </div>
+        {createDialog}
+      </>
     );
   }
 
   return (
     <>
+      {!userId && (
+        <div className="flex items-center justify-between gap-3 mb-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+          <p className="text-sm text-muted-foreground">
+            {t("vocabulary.reviewLists.create.banner")}
+          </p>
+          <Button size="sm" className="shrink-0" onClick={() => setCreateOpen(true)}>
+            <Sparkles className="h-4 w-4 mr-1" />
+            {t("vocabulary.reviewLists.create.button")}
+          </Button>
+        </div>
+      )}
+      {createDialog}
       <div className="overflow-x-auto border rounded-md">
         <Table>
           <TableHeader>

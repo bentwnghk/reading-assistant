@@ -38,7 +38,8 @@ export function useDashboardMetrics(): DashboardMetrics {
     fetch("/api/vocabulary?type=stats")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        setVocabularyWordCount(typeof data?.totalWords === "number" ? data.totalWords : undefined);
+        const total = data?.totalVocabulary ?? data?.totalWords;
+        setVocabularyWordCount(typeof total === "number" ? total : undefined);
       })
       .catch(() => {
         setVocabularyWordCount(undefined);

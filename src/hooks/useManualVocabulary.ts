@@ -1,0 +1,80 @@
+"use client";
+
+import { useCallback } from "react";
+import { generateText } from "ai";
+import useModelProvider from "@/hooks/useAiProvider";
+import { useSettingStore } from "@/store/setting";
+import { generateManualVocabularyPrompt, getSystemPrompt } from "@/constants/readingPrompts";
+import { MANUAL_VOCABULARY_AI_BATCH } from "@/constants/vocabularyManual";
+import { parseManualVocabulary, type ManualVocabularyEntry } from "@/utils/vocabularyManual";
+import { stripJsonFences } from "@/utils/languageCheck";
+import { fetchAppConfig } from "@/utils/app-config";
+
+export interface ManualEnrichResult {
+  entries: Map<string, ManualVocabularyEntry>;
+  failed: string[];
+}
+
+/** AI-fills syllables, part of speech, EN/ZH definitions and an example for typed-in terms. */
+export function useManualVocabulary() {
+  const { createModelProvider } = useModelProvider();
+
+  const enrich = useCallback(
+    async (
+      terms: string[],
+      age: number,
+      opts: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void } = {}
+    ): Promise<ManualEnrichResult> => {
+      const { glossaryModel } = useSettingStore.getState();
+      const fallback = await fetchAppConfig()
+        .then((c) => c.fallbackModel)
+        .catch(() => undefined);
+
+      const run = async (model: string, batch: string[]) => {
+        const provider = await createModelProvider(model);
+        const { text } = await generateText({
+          model: provider,
+          system: getSystemPrompt(),
+          prompt: generateManualVocabularyPrompt(batch, age),
+          abortSignal: opts.signal,
+        });
+        return parseManualVocabulary(stripJsonFences(text), batch);
+      };
+
+      const entries = new Map<string, ManualVocabularyEntry>();
+      const failed: string[] = [];
+      let done = 0;
+
+      for (let i = 0; i < terms.length; i += MANUAL_VOCABULARY_AI_BATCH) {
+        if (opts.signal?.aborted) break;
+        const batch = terms.slice(i, i + MANUAL_VOCABULARY_AI_BATCH);
+        let missing = batch;
+        const attempt = async (model: string) => {
+          const r = await run(model, missing);
+          r.entries.forEach((v, k) => entries.set(k, v));
+          missing = r.missing;
+        };
+        try {
+          await attempt(glossaryModel);
+        } catch (e) {
+          if (opts.signal?.aborted) break;
+          console.warn("Manual vocabulary model failed:", e);
+        }
+        if (missing.length > 0 && fallback && fallback !== glossaryModel && !opts.signal?.aborted) {
+          try {
+            await attempt(fallback);
+          } catch (e) {
+            console.warn("Manual vocabulary fallback failed:", e);
+          }
+        }
+        failed.push(...missing);
+        done += batch.length;
+        opts.onProgress?.(done, terms.length);
+      }
+      return { entries, failed };
+    },
+    [createModelProvider]
+  );
+
+  return { enrich };
+}

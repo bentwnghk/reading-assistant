@@ -4,17 +4,20 @@ import { logVocabularyActivity } from "./vocabulary-activity";
 
 /**
  * Derives the source label from the sharer provenance. `shared_by IS NULL`
- * means the learner collected the word themselves ("own"); otherwise the
- * sharer's role decides the label — students (including classmates sharing
- * review lists) map to "student", staff roles map to "teacher".
+ * means the learner collected the word themselves: "manual" when they typed
+ * it in (manual_added_at > 0), else "own" (reading glossary / collocations).
+ * Otherwise the sharer's role decides the label — students (including
+ * classmates sharing review lists) map to "student", staff roles map to
+ * "teacher".
  * Requires the query to expose a `sharer_role` column (LEFT JOIN user_roles
  * with COALESCE(..., 'student')); missing role info defaults to "student".
  */
 function deriveVocabularySource(
   sharedBy: string | null,
-  sharerRole: string | null | undefined
+  sharerRole: string | null | undefined,
+  manualAddedAt: number = 0
 ): VocabularySource {
-  if (!sharedBy) return "own";
+  if (!sharedBy) return manualAddedAt > 0 ? "manual" : "own";
   return (sharerRole ?? "student") === "student" ? "student" : "teacher";
 }
 
@@ -43,7 +46,8 @@ function rowToVocabularyWord(row: Record<string, unknown>): VocabularyWord {
       : [],
     source: deriveVocabularySource(
       (row.shared_by as string) || null,
-      row.sharer_role as string | null | undefined
+      row.sharer_role as string | null | undefined,
+      Number(row.manual_added_at) || 0
     ),
     entryType: ((row.entry_type as string) || "word") as "word" | "phrase",
     sharedBy: (row.shared_by as string) || null,
@@ -92,6 +96,14 @@ export async function getVocabularyDueForReview(
   return rows.map(rowToVocabularyWord);
 }
 
+/**
+ * What the dashboards and leaderboard call "total vocabulary": EVERY visible
+ * item in the learner's bank — words and phrases, from reading, self-added or
+ * shared. leaderboard.ts imports this constant for its weekly/all-time
+ * figures, so the number cannot drift between pages.
+ */
+export const COUNTED_VOCABULARY_SQL = `hidden_at = 0`;
+
 export async function getVocabularyStats(
   userId: string
 ): Promise<VocabularyStats> {
@@ -100,7 +112,8 @@ export async function getVocabularyStats(
   const { rows } = await pool.query(
     `SELECT
         COUNT(*) AS total_words,
-        COUNT(*) FILTER (WHERE uv.shared_by IS NULL) AS own_words,
+        COUNT(*) FILTER (WHERE uv.shared_by IS NULL AND uv.manual_added_at = 0) AS own_words,
+        COUNT(*) FILTER (WHERE uv.shared_by IS NULL AND uv.manual_added_at > 0) AS manual_words,
         COUNT(*) FILTER (WHERE uv.shared_by IS NOT NULL AND COALESCE(ur.role, 'student') <> 'student') AS teacher_words,
         COUNT(*) FILTER (WHERE uv.shared_by IS NOT NULL AND COALESCE(ur.role, 'student') = 'student') AS student_words,
         COUNT(*) FILTER (WHERE uv.next_review_at = 0 OR uv.next_review_at <= $2) AS due_for_review,
@@ -116,9 +129,16 @@ export async function getVocabularyStats(
     [userId, now]
   );
   const r = rows[0];
+  const { rows: totalRows } = await pool.query(
+    `SELECT COUNT(*)::int AS total FROM user_vocabulary
+     WHERE user_id = $1 AND ${COUNTED_VOCABULARY_SQL}`,
+    [userId]
+  );
   return {
+    totalVocabulary: Number(totalRows[0]?.total ?? 0),
     totalWords: Number(r.total_words),
     ownWords: Number(r.own_words),
+    manualWords: Number(r.manual_words),
     teacherWords: Number(r.teacher_words),
     studentWords: Number(r.student_words),
     dueForReview: Number(r.due_for_review),
@@ -254,6 +274,110 @@ export async function upsertVocabularyFromGlossary(
       details: { count: addedPhrases, source: "reading", sessionId },
     });
   }
+}
+
+export interface ManualVocabularyInput {
+  word: string;
+  syllabification?: string;
+  partOfSpeech?: string;
+  englishDefinition?: string;
+  chineseDefinition?: string;
+  example?: string;
+}
+
+export interface ManualVocabularyResult {
+  /** Rows that are new to the visible word bank (inserted, or revived from a soft delete). */
+  added: { words: number; phrases: number };
+  /** Items already visible in the bank — left untouched (SRS state and source preserved). */
+  skipped: number;
+}
+
+/**
+ * Adds words/phrases the learner typed in themselves to user_vocabulary,
+ * tagged with manual_added_at (source "manual"). A visible duplicate is left
+ * untouched; a soft-deleted row is revived keeping its SRS history, and its
+ * (now empty-filled) definitions are refreshed. Items are lower-cased and
+ * classified word/phrase like every other write path.
+ */
+export async function addManualVocabulary(
+  userId: string,
+  items: ManualVocabularyInput[]
+): Promise<ManualVocabularyResult> {
+  const pool = getPool();
+  const now = Date.now();
+  const result: ManualVocabularyResult = {
+    added: { words: 0, phrases: 0 },
+    skipped: 0,
+  };
+  const seen = new Set<string>();
+
+  for (const item of items) {
+    const word = item.word.trim().replace(/\s+/g, " ").toLowerCase();
+    if (!word || seen.has(word)) continue;
+    seen.add(word);
+    const entryType = isMultiWordEntry(word) ? "phrase" : "word";
+
+    const { rows } = await pool.query(
+      `INSERT INTO user_vocabulary (
+        user_id, word, syllabification, part_of_speech,
+        english_definition, chinese_definition, example,
+        entry_type, manual_added_at, created_at, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $9)
+      ON CONFLICT (user_id, word) DO UPDATE SET
+        syllabification = COALESCE(NULLIF(EXCLUDED.syllabification, ''), user_vocabulary.syllabification),
+        part_of_speech = COALESCE(NULLIF(EXCLUDED.part_of_speech, ''), user_vocabulary.part_of_speech),
+        english_definition = COALESCE(NULLIF(EXCLUDED.english_definition, ''), user_vocabulary.english_definition),
+        chinese_definition = COALESCE(NULLIF(EXCLUDED.chinese_definition, ''), user_vocabulary.chinese_definition),
+        example = COALESCE(NULLIF(EXCLUDED.example, ''), user_vocabulary.example),
+        entry_type = CASE
+          WHEN user_vocabulary.entry_type = 'phrase' OR EXCLUDED.entry_type = 'phrase' THEN 'phrase'
+          ELSE user_vocabulary.entry_type
+        END,
+        hidden_at = 0,
+        manual_added_at = EXCLUDED.manual_added_at,
+        updated_at = EXCLUDED.updated_at
+      WHERE user_vocabulary.hidden_at > 0
+      RETURNING entry_type`,
+      [
+        userId,
+        word,
+        item.syllabification || "",
+        item.partOfSpeech || "",
+        item.englishDefinition || "",
+        item.chineseDefinition || "",
+        item.example || "",
+        entryType,
+        now,
+      ]
+    );
+
+    if (rows.length === 0) {
+      result.skipped++;
+    } else if (rows[0].entry_type === "phrase") {
+      result.added.phrases++;
+    } else {
+      result.added.words++;
+    }
+  }
+
+  if (result.added.words > 0) {
+    await logVocabularyActivity({
+      userId,
+      type: "words_added",
+      entryType: "word",
+      details: { count: result.added.words, source: "manual" },
+    });
+  }
+  if (result.added.phrases > 0) {
+    await logVocabularyActivity({
+      userId,
+      type: "words_added",
+      entryType: "phrase",
+      details: { count: result.added.phrases, source: "manual" },
+    });
+  }
+
+  return result;
 }
 
 type WordData = {
@@ -392,7 +516,8 @@ export async function recordSRSAction(
   const rowId = rows[0]?.id as string;
   const source: VocabularySource = deriveVocabularySource(
     (rows[0]?.shared_by as string) || null,
-    rows[0]?.sharer_role as string | null | undefined
+    rows[0]?.sharer_role as string | null | undefined,
+    Number(rows[0]?.manual_added_at) || 0
   );
 
   await pool.query(
@@ -697,7 +822,7 @@ export async function getVocabularyCountsForUsers(
   const { rows } = await pool.query(
     `SELECT user_id, COUNT(*)::int AS word_count
      FROM user_vocabulary
-     WHERE user_id = ANY($1::text[]) AND entry_type = 'word' AND hidden_at = 0
+     WHERE user_id = ANY($1::text[]) AND ${COUNTED_VOCABULARY_SQL}
      GROUP BY user_id`,
     [userIds]
   );
