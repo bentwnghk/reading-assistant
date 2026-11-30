@@ -2413,16 +2413,16 @@
     "reviewLists": {
       "create": {
         "button": "用自己的詞語建立",
-        "banner": "加入你閱讀或詞表中的詞語或詞組——AI 會補上解釋，並加入「我的詞彙」。",
+        "banner": "加入你想學習的單詞或詞組——AI 會補上解釋，並加入「我的詞彙」。",
         "title": "用自己的詞語建立複習清單",
         "step": {
-          "enter": "第 1 步（共 3 步）· 輸入你想學習的詞語或詞組。",
+          "enter": "第 1 步（共 3 步）· 輸入你想學習的單詞或詞組。",
           "generating": "第 2 步（共 3 步）· AI 正在準備內容…",
           "review": "第 3 步（共 3 步）· 檢查內容、按需修改，然後儲存。"
         },
         "namePlaceholder": "例如：小說生字、第五單元詞表",
-        "addLabel": "新增詞語或詞組",
-        "inputPlaceholder": "輸入詞語或詞組，然後按 Enter",
+        "addLabel": "新增單詞或詞組",
+        "inputPlaceholder": "輸入單詞或詞組，然後按 Enter",
         "add": "新增",
         "hint": "逐個輸入。「take off」這類詞組也可以。",
         "pasteToggle": "貼上清單",
@@ -2443,11 +2443,18 @@
         "itemCount": "{{count}} 個項目",
         "someFailed": "AI 未能完成 {{count}} 個項目。可重試，或自行填寫。",
         "retry": "重試",
-        "reviewHint": "如有不正確的地方可直接修改。儲存後，所有項目會加入你的詞語／詞組表，並標記為「自行新增」。",
+        "reviewHint": "如有不正確的地方可直接修改。儲存後，所有項目會加入你的單詞／詞組表，並標記為「自行新增」。",
         "back": "返回",
         "save": "儲存清單（{{count}}）",
         "success": "已建立含 {{count}} 個項目的複習清單——{{added}} 個為新加入「我的詞彙」。",
-        "saveError": "建立複習清單失敗。"
+        "saveError": "建立複習清單失敗。",
+      "spellWarning_one": "「{{term}}」可能拼錯或不是英文詞語。請點按建議更正，或移除後重新輸入。",
+      "spellWarning_other": "有 {{count}} 個項目可能拼錯或不是英文詞語。請點按建議更正，或移除後重新輸入。",
+      "spellBlockHint": "請先更正或移除標示的項目。",
+      "spellChecking": "正在檢查拼字…",
+      "spellTooltip": "此項目可能拼錯或不是英文詞語。請更正或移除後再繼續。",
+      "spellFixTooltip": "更改為「{{suggestion}}」",
+      "spellNote": "加入項目時會自動檢查拼字。"
       },
       "addToList": "加入複習列表",
       "addTitle": "建立複習列表",

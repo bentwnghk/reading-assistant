@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   RotateCcw,
+  SpellCheck,
   ArrowLeft,
   Info,
 } from "lucide-react";
@@ -30,7 +31,10 @@ import { useVocabularyStore } from "@/store/vocabulary";
 import { useReadingStore } from "@/store/reading";
 import { showUnlockedAchievements } from "@/store/achievements";
 import { useManualVocabulary } from "@/hooks/useManualVocabulary";
-import { MANUAL_VOCABULARY_MAX_ITEMS } from "@/constants/vocabularyManual";
+import {
+  MANUAL_VOCABULARY_MAX_ITEMS,
+  MANUAL_VOCABULARY_SPELL_DEBOUNCE_MS,
+} from "@/constants/vocabularyManual";
 import { checkManualTerm, splitPastedTerms } from "@/utils/vocabularyManual";
 import { parseError } from "@/utils/error";
 import { cn } from "@/utils/style";
@@ -66,13 +70,17 @@ export default function CreateReviewListDialog({
 }: CreateReviewListDialogProps) {
   const { t } = useTranslation();
   const K = "vocabulary.reviewLists.create";
-  const { enrich } = useManualVocabulary();
+  const { enrich, checkTerms } = useManualVocabulary();
   const bank = useVocabularyStore((s) => s.words);
 
   const [step, setStep] = useState<Step>("enter");
   const [name, setName] = useState("");
   const [input, setInput] = useState("");
   const [terms, setTerms] = useState<string[]>([]);
+  /** lower-cased term → suggested spelling ("" = no guess). Cleared when a term is fixed or removed. */
+  const [suspect, setSuspect] = useState<Map<string, string>>(new Map());
+  const [checking, setChecking] = useState(false);
+  const spellAbortRef = useRef<AbortController | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -85,10 +93,12 @@ export default function CreateReviewListDialog({
 
   const reset = () => {
     abortRef.current?.abort();
+    spellAbortRef.current?.abort();
     setStep("enter");
     setName("");
     setInput("");
     setTerms([]);
+    setSuspect(new Map());
     setPasteOpen(false);
     setPasteText("");
     setItems([]);
@@ -131,6 +141,48 @@ export default function CreateReviewListDialog({
     if (full) toast.error(t(`${K}.limitReached`, { max: MANUAL_VOCABULARY_MAX_ITEMS }));
     else if (rejected > 0) toast.error(t(`${K}.skippedInvalid`, { count: rejected }));
     else if (dupes > 0) toast.info(t(`${K}.skippedDuplicates`, { count: dupes }));
+  };
+
+  // Spell check runs in the background while the learner keeps typing:
+  // debounce the latest term list, cancel superseded calls, and keep flags
+  // only for terms that are still in the list (so removing or fixing a chip
+  // clears its warning on the next check) — the effect re-runs on every
+  // term change and drops stale results.
+  useEffect(() => {
+    if (!open || terms.length === 0) {
+      spellAbortRef.current?.abort();
+      setSuspect(new Map());
+      setChecking(false);
+      return;
+    }
+    const ac = new AbortController();
+    spellAbortRef.current?.abort();
+    spellAbortRef.current = ac;
+    const timer = setTimeout(async () => {
+      setChecking(true);
+      try {
+        const { suspect: found } = await checkTerms(terms, ac.signal);
+        if (!ac.signal.aborted) setSuspect(found);
+      } finally {
+        if (!ac.signal.aborted) setChecking(false);
+      }
+    }, MANUAL_VOCABULARY_SPELL_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+      ac.abort();
+    };
+  }, [open, terms, checkTerms]);
+
+  const applySuggestion = (term: string, suggestion: string) => {
+    const next = suggestion.trim().toLowerCase();
+    if (!checkManualTerm(next).ok) return;
+    setTerms((prev) => {
+      // Never create a duplicate when the fix matches an existing term.
+      if (prev.some((x) => x !== term && x.toLowerCase() === next)) {
+        return prev.filter((x) => x !== term);
+      }
+      return prev.map((x) => (x === term ? next : x));
+    });
   };
 
   const commitInput = () => {
@@ -267,6 +319,8 @@ export default function CreateReviewListDialog({
   const failedCount = items.filter((i) => i.failed).length;
   const newCount = terms.filter((w) => !bankByWord.has(w.toLowerCase())).length;
   const inBankCount = terms.length - newCount;
+  const suspectCount = terms.filter((w) => suspect.has(w.toLowerCase())).length;
+  const spellBlock = suspectCount > 0 || checking;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -317,7 +371,9 @@ export default function CreateReviewListDialog({
                 </Button>
               </div>
               <div className="flex items-center justify-between mt-1.5">
-                <p className="text-xs text-muted-foreground">{t(`${K}.hint`)}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t(`${K}.hint`)} {terms.length > 0 && t(`${K}.spellNote`)}
+                </p>
                 <Button
                   type="button"
                   variant="ghost"
@@ -374,19 +430,41 @@ export default function CreateReviewListDialog({
                   {terms.map((w) => {
                     const phrase = w.includes(" ");
                     const known = bankByWord.has(w.toLowerCase());
+                    const suggestion = suspect.get(w.toLowerCase());
+                    const flagged = suggestion !== undefined;
                     return (
                       <span
                         key={w}
                         className={cn(
                           "inline-flex items-center gap-1 rounded-full border pl-3 pr-1 py-1 text-sm",
-                          phrase
-                            ? "border-cyan-500/40 bg-cyan-500/10"
-                            : "border-emerald-500/40 bg-emerald-500/10"
+                          flagged
+                            ? "border-amber-500 bg-amber-500/10"
+                            : phrase
+                              ? "border-cyan-500/40 bg-cyan-500/10"
+                              : "border-emerald-500/40 bg-emerald-500/10"
                         )}
-                        title={known ? t(`${K}.alreadyInBank`) : undefined}
+                        title={
+                          known
+                            ? t(`${K}.alreadyInBank`)
+                            : flagged
+                              ? t(`${K}.spellTooltip`)
+                              : undefined
+                        }
                       >
-                        {w}
+                        {flagged && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />}
+                        <span className={cn(flagged && "line-through decoration-amber-500/70")}>{w}</span>
                         {known && <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />}
+                        {flagged && suggestion && (
+                          <button
+                            type="button"
+                            onClick={() => applySuggestion(w, suggestion)}
+                            title={t(`${K}.spellFixTooltip`, { suggestion })}
+                            className="inline-flex items-center gap-0.5 rounded-full bg-background/70 px-1.5 py-0.5 text-xs font-medium text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
+                          >
+                            <SpellCheck className="h-3 w-3" />
+                            {suggestion}
+                          </button>
+                        )}
                         <button
                           type="button"
                           aria-label={t("vocabulary.reviewLists.removeItem")}
@@ -398,6 +476,21 @@ export default function CreateReviewListDialog({
                       </span>
                     );
                   })}
+                </div>
+              )}
+              {suspectCount > 0 && (
+                <div
+                  role="alert"
+                  className="mt-1.5 flex items-start gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300"
+                >
+                  <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                  <span>
+                    {suspectCount === 1
+                      ? t(`${K}.spellWarning`, {
+                          term: terms.find((w) => suspect.has(w.toLowerCase())) ?? "",
+                        })
+                      : t(`${K}.spellWarning`, { count: suspectCount })}
+                  </span>
                 </div>
               )}
               {inBankCount > 0 && (
@@ -529,9 +622,19 @@ export default function CreateReviewListDialog({
               <Button variant="outline" onClick={() => handleOpenChange(false)}>
                 {t("share.close")}
               </Button>
-              <Button onClick={handleGenerate} disabled={!name.trim() || terms.length === 0}>
-                <Sparkles className="h-4 w-4 mr-1" />
-                {t(`${K}.generate`, { count: terms.length })}
+              <Button
+                onClick={handleGenerate}
+                disabled={!name.trim() || terms.length === 0 || spellBlock}
+                title={suspectCount > 0 ? t(`${K}.spellBlockHint`) : undefined}
+              >
+                {checking ? (
+                  <LoaderCircle className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <Sparkles className="h-4 w-4 mr-1" />
+                )}
+                {checking
+                  ? t(`${K}.spellChecking`)
+                  : t(`${K}.generate`, { count: terms.length })}
               </Button>
             </>
           )}

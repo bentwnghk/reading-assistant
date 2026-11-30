@@ -78,3 +78,58 @@ export function parseManualVocabulary(
   });
   return { entries, missing: terms.filter((t) => !entries.has(t)) };
 }
+
+const spellCheckSchema = z.object({
+  word: z.string(),
+  valid: z.boolean(),
+  suggestion: z.string().optional().default(""),
+});
+
+export interface SpellCheckResult {
+  /** lower-cased term → suggested spelling ("" when the model had no guess). */
+  suspect: Map<string, string>;
+}
+
+/**
+ * Lenient parse of the spell-check response. A term is only flagged when the
+ * model explicitly answered `valid: false` for it; anything unparsed, missing
+ * or malformed is treated as "no problem found", so a bad or partial response
+ * can never block or nag the learner.
+ *
+ * Matching: by the reply's `word`, else by its `suggestion` (models often
+ * echo the CORRECTED spelling of a misspelled term instead of the typo), and
+ * only as a last resort by position — and only when the reply has exactly one
+ * object per term, so a truncated reply is never misaligned onto other terms.
+ * A suggestion equal to the term itself is ignored.
+ */
+export function parseSpellCheck(text: string, terms: string[]): SpellCheckResult {
+  const suspect = new Map<string, string>();
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { suspect };
+  }
+  if (!Array.isArray(raw)) return { suspect };
+  type Checked = z.infer<typeof spellCheckSchema>;
+  const parsed = raw.map((r) => spellCheckSchema.safeParse(r));
+  const valid = parsed.filter((p): p is { success: true; data: Checked } => p.success).map((p) => p.data);
+  const byWord = new Map<string, Checked>();
+  const bySuggestion = new Map<string, Checked>();
+  for (const item of valid) {
+    const w = item.word.trim().toLowerCase();
+    const sg = (item.suggestion ?? "").trim().toLowerCase();
+    if (w) byWord.set(w, item);
+    if (sg) bySuggestion.set(sg, item);
+  }
+  const positional = valid.length === terms.length ? valid : null;
+
+  terms.forEach((term, i) => {
+    const key = term.toLowerCase();
+    const hit = byWord.get(key) ?? bySuggestion.get(key) ?? positional?.[i];
+    if (!hit || hit.valid) return;
+    const suggestion = (hit.suggestion ?? "").trim().toLowerCase();
+    suspect.set(key, suggestion === key ? "" : suggestion);
+  });
+  return { suspect };
+}

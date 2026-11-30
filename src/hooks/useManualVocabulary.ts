@@ -4,9 +4,21 @@ import { useCallback } from "react";
 import { generateText } from "ai";
 import useModelProvider from "@/hooks/useAiProvider";
 import { useSettingStore } from "@/store/setting";
-import { generateManualVocabularyPrompt, getSystemPrompt } from "@/constants/readingPrompts";
-import { MANUAL_VOCABULARY_AI_BATCH } from "@/constants/vocabularyManual";
-import { parseManualVocabulary, type ManualVocabularyEntry } from "@/utils/vocabularyManual";
+import {
+  generateManualVocabularyPrompt,
+  checkManualTermsPrompt,
+  getSystemPrompt,
+} from "@/constants/readingPrompts";
+import {
+  MANUAL_VOCABULARY_AI_BATCH,
+  MANUAL_VOCABULARY_SPELL_BATCH,
+} from "@/constants/vocabularyManual";
+import {
+  parseManualVocabulary,
+  parseSpellCheck,
+  type ManualVocabularyEntry,
+  type SpellCheckResult,
+} from "@/utils/vocabularyManual";
 import { stripJsonFences } from "@/utils/languageCheck";
 import { fetchAppConfig } from "@/utils/app-config";
 
@@ -76,5 +88,61 @@ export function useManualVocabulary() {
     [createModelProvider]
   );
 
-  return { enrich };
+  /**
+   * Spell check for typed-in terms: which ones are probably not real English
+   * (misspelled / non-English), and the likely intended spelling. Never
+   * throws — a failed call resolves to "no problems found" so it cannot
+   * block the learner. Debounced by the caller; `signal` cancels a superseded
+   * check.
+   */
+  const checkTerms = useCallback(
+    async (terms: string[], signal?: AbortSignal): Promise<SpellCheckResult> => {
+      const empty: SpellCheckResult = { suspect: new Map() };
+      if (terms.length === 0) return empty;
+      const { glossaryModel } = useSettingStore.getState();
+      const fallback = await fetchAppConfig()
+        .then((c) => c.fallbackModel)
+        .catch(() => undefined);
+
+      const run = async (model: string, batch: string[]) => {
+        const provider = await createModelProvider(model);
+        const { text } = await generateText({
+          model: provider,
+          system: getSystemPrompt(),
+          prompt: checkManualTermsPrompt(batch),
+          abortSignal: signal,
+        });
+        return text;
+      };
+
+      const suspect = new Map<string, string>();
+      for (let i = 0; i < terms.length; i += MANUAL_VOCABULARY_SPELL_BATCH) {
+        if (signal?.aborted) return empty;
+        const batch = terms.slice(i, i + MANUAL_VOCABULARY_SPELL_BATCH);
+        let raw: string | null = null;
+        try {
+          raw = await run(glossaryModel, batch);
+        } catch (e) {
+          if (signal?.aborted) return empty;
+          console.warn("Spell-check model failed:", e);
+        }
+        if (raw === null && fallback && fallback !== glossaryModel && !signal?.aborted) {
+          try {
+            raw = await run(fallback, batch);
+          } catch (e) {
+            console.warn("Spell-check fallback failed:", e);
+          }
+        }
+        if (raw === null) continue;
+        parseSpellCheck(stripJsonFences(raw), batch).suspect.forEach((v, k) =>
+          suspect.set(k, v)
+        );
+      }
+      if (signal?.aborted) return empty;
+      return { suspect };
+    },
+    [createModelProvider]
+  );
+
+  return { enrich, checkTerms };
 }

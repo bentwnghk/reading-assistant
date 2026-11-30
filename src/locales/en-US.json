@@ -2450,7 +2450,14 @@
         "back": "Back",
         "save": "Save list ({{count}})",
         "success": "Review list created with {{count}} item(s) — {{added}} new in My Vocabulary.",
-        "saveError": "Failed to create the review list."
+        "saveError": "Failed to create the review list.",
+      "spellWarning_one": "\"{{term}}\" may be misspelled or is not an English word. Tap the suggestion to fix it, or remove it and type it again.",
+      "spellWarning_other": "{{count}} items may be misspelled or are not English words. Tap a suggestion to fix it, or remove the item and type it again.",
+      "spellBlockHint": "Fix or remove the highlighted items first.",
+      "spellChecking": "Checking spelling…",
+      "spellTooltip": "This may be misspelled or not an English word. Fix or remove it before continuing.",
+      "spellFixTooltip": "Change to \"{{suggestion}}\"",
+      "spellNote": "Spelling is checked as you add items."
       },
       "addToList": "Add to Review List",
       "addTitle": "Create Review List",

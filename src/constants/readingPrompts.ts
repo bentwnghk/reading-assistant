@@ -2533,3 +2533,32 @@ You MUST respond with ONLY a valid JSON array, no markdown code blocks, no addit
 
 **Respond with ONLY the JSON array.`;
 }
+
+/**
+ * Spell check for terms a learner typed in themselves (My Vocabulary →
+ * Review Lists → Create list). Returns, for each term, whether it is a real
+ * English word/phrase and the most likely intended spelling otherwise.
+ * Proper nouns, idioms and inflected forms are valid — only genuinely
+ * unknown or misspelled input should be flagged.
+ */
+export function checkManualTermsPrompt(terms: string[]) {
+  return `A learner is building a vocabulary list and typed in the English terms below. For EACH term, judge whether it is a real, correctly spelled English word or phrase.
+
+<terms>
+${terms.map((w, i) => `${i + 1}. ${w}`).join("\n")}
+</terms>
+
+Rules for judging:
+- Valid: any dictionary word in any inflected form (plurals, -ed, -ing, comparatives), phrasal verbs, idioms and fixed collocations ("take off", "in spite of"), common proper nouns and names, abbreviations and acronyms, and British or American spellings alike ("colour" / "color").
+- Not valid: misspellings, non-English words, made-up words, or a phrase whose words do not combine into a meaningful English expression.
+- When a term is not valid, give "suggestion": the most likely intended English word or phrase. If there is no plausible guess, use an empty string.
+
+You MUST respond with ONLY a valid JSON array, no markdown code blocks, no additional text, with exactly one object per term in the same order:
+
+[
+  { "word": "as typed", "valid": true, "suggestion": "" },
+  { "word": "as typed", "valid": false, "suggestion": "intended spelling" }
+]
+
+**Respond with ONLY the JSON array.`;
+}
