@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { generateText } from "ai";
 import useModelProvider from "@/hooks/useAiProvider";
 import { useSettingStore } from "@/store/setting";
@@ -29,7 +29,16 @@ export interface ManualEnrichResult {
 
 /** AI-fills syllables, part of speech, EN/ZH definitions and an example for typed-in terms. */
 export function useManualVocabulary() {
+  // useModelProvider() returns a FRESH object on every render, so
+  // `createModelProvider` is a new function each time. Capturing it in a
+  // useCallback dependency would give enrich/checkTerms an unstable identity
+  // too, and any effect listing them re-runs every render (React #185 — it
+  // looped the Create Review List dialog). Both functions only need the
+  // provider at CALL time, so read it through a ref and keep the identity
+  // stable for the lifetime of the component.
   const { createModelProvider } = useModelProvider();
+  const createModelProviderRef = useRef(createModelProvider);
+  createModelProviderRef.current = createModelProvider;
 
   const enrich = useCallback(
     async (
@@ -43,7 +52,7 @@ export function useManualVocabulary() {
         .catch(() => undefined);
 
       const run = async (model: string, batch: string[]) => {
-        const provider = await createModelProvider(model);
+        const provider = await createModelProviderRef.current(model);
         const { text } = await generateText({
           model: provider,
           system: getSystemPrompt(),
@@ -85,7 +94,7 @@ export function useManualVocabulary() {
       }
       return { entries, failed };
     },
-    [createModelProvider]
+    []
   );
 
   /**
@@ -105,7 +114,7 @@ export function useManualVocabulary() {
         .catch(() => undefined);
 
       const run = async (model: string, batch: string[]) => {
-        const provider = await createModelProvider(model);
+        const provider = await createModelProviderRef.current(model);
         const { text } = await generateText({
           model: provider,
           system: getSystemPrompt(),
@@ -141,7 +150,7 @@ export function useManualVocabulary() {
       if (signal?.aborted) return empty;
       return { suspect };
     },
-    [createModelProvider]
+    []
   );
 
   return { enrich, checkTerms };

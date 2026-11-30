@@ -151,7 +151,9 @@ export default function CreateReviewListDialog({
   useEffect(() => {
     if (!open || terms.length === 0) {
       spellAbortRef.current?.abort();
-      setSuspect(new Map());
+      // Bail out when there is nothing to clear: setting a fresh Map is
+      // always a state change, which would re-render on every run.
+      setSuspect((prev) => (prev.size === 0 ? prev : new Map()));
       setChecking(false);
       return;
     }
@@ -171,6 +173,10 @@ export default function CreateReviewListDialog({
       clearTimeout(timer);
       ac.abort();
     };
+    // `checkTerms` is a stable identity (see useManualVocabulary — it holds
+    // the unstable model provider in a ref). Listing an unstable function
+    // here re-ran this effect every render; combined with the state clear in
+    // the empty-list branch that looped forever (React error #185).
   }, [open, terms, checkTerms]);
 
   const applySuggestion = (term: string, suggestion: string) => {
