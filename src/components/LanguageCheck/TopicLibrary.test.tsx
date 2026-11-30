@@ -142,7 +142,7 @@ async function openClassFilter() {
   });
 }
 
-/** Clicks a plain command item ("All classes" / "No class (personal)"). */
+/** Clicks a plain command item ("All classes" / "My Classes" / "No class"). */
 function pickOption(label: string) {
   const option = screen
     .getAllByText(label)
@@ -333,5 +333,109 @@ describe("TopicLibrary manage rights", () => {
     ).toBe(true);
     // The library still shows the admin's own topics.
     expect(screen.getByText("Climate essay")).toBeTruthy();
+  });
+});
+
+// ─── "My Classes" filter option (admins/super-admins who teach) ──────────────
+
+/** A topic created by another teacher for the class u1 does NOT teach. */
+const C2_TOPIC: LanguageCheckTopicSummary = {
+  id: "d",
+  title: "Debate task",
+  topic: "Write a debate speech",
+  essayType: "dse-part-a",
+  hasQuestionImage: false,
+  userId: "u2",
+  classId: "c2",
+  className: "S6 · English · Gp2",
+  creatorName: "Mr Wong",
+  createdAt: 0,
+  updatedAt: 0,
+};
+
+/** Classes where u1 teaches Gp1 but somebody else teaches Gp2. */
+const TAUGHT_CLASSES: ClassInfo[] = [
+  { id: "c1", name: "Gp1", subjectName: "English", gradeName: "S5", teacherId: "u1", createdAt: 0 },
+  { id: "c2", name: "Gp2", subjectName: "English", gradeName: "S6", teacherId: "u9", createdAt: 0 },
+];
+
+/** Replaces the outer class stub with one returning a specific class list. */
+function stubClasses(list: ClassInfo[]) {
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), "http://localhost");
+    if (url.pathname === "/api/classes") {
+      return { ok: true, json: async () => list } as Response;
+    }
+    throw new Error(`unexpected fetch: ${url.pathname}`);
+  }));
+}
+
+describe("TopicLibrary My Classes filter", () => {
+  it.each(["admin", "super-admin"])(
+    "lets an %s who teaches narrow to their taught classes' topics",
+    async (role) => {
+      viewer.current = { id: "u1", role };
+      useLanguageCheckStore.setState({ topics: [...TOPICS, C2_TOPIC] });
+      stubClasses(TAUGHT_CLASSES);
+      render(<TopicLibrary onUseTopic={() => {}} />);
+      await openClassFilter();
+      pickOption("classCombobox.mine");
+      // Topics for the class u1 teaches (c1) stay…
+      expect(screen.getByText("Climate essay")).toBeTruthy();
+      expect(screen.getByText("Speech task")).toBeTruthy();
+      // …personal topics and other teachers' class topics are hidden.
+      expect(screen.queryByText("Personal task")).toBeNull();
+      expect(screen.queryByText("Debate task")).toBeNull();
+    },
+  );
+
+  it("defaults an admin who teaches to My Classes once options arrive", async () => {
+    viewer.current = { id: "u1", role: "admin" };
+    useLanguageCheckStore.setState({ topics: [...TOPICS, C2_TOPIC] });
+    stubClasses(TAUGHT_CLASSES);
+    render(<TopicLibrary onUseTopic={() => {}} />);
+    // Adoption is async (the options fetch resolves) — the list narrows
+    // without any pick.
+    await waitFor(() => expect(screen.queryByText("Personal task")).toBeNull());
+    expect(screen.getByText("Climate essay")).toBeTruthy();
+    expect(screen.getByText("Speech task")).toBeTruthy();
+    expect(screen.queryByText("Debate task")).toBeNull();
+    // The trigger shows the adopted selection.
+    expect(screen.getByRole("combobox").textContent).toContain("classCombobox.mine");
+  });
+
+  it("lets an admin undo the My Classes default with All Classes", async () => {
+    viewer.current = { id: "u1", role: "admin" };
+    useLanguageCheckStore.setState({ topics: [...TOPICS, C2_TOPIC] });
+    stubClasses(TAUGHT_CLASSES);
+    render(<TopicLibrary onUseTopic={() => {}} />);
+    await waitFor(() => expect(screen.queryByText("Personal task")).toBeNull());
+    await openClassFilter();
+    pickOption("languageCheck.topics.allClasses");
+    expect(screen.getByText("Personal task")).toBeTruthy();
+    expect(screen.getByText("Debate task")).toBeTruthy();
+  });
+
+  it.each(["teacher", "student"])(
+    "does not default a %s to My Classes",
+    async (role) => {
+      viewer.current = { id: "u1", role };
+      useLanguageCheckStore.setState({ topics: [...TOPICS, C2_TOPIC] });
+      stubClasses(TAUGHT_CLASSES);
+      render(<TopicLibrary onUseTopic={() => {}} />);
+      await openClassFilter();
+      // No option…
+      expect(screen.queryByText("classCombobox.mine")).toBeNull();
+      // …and no default narrowing — every topic stays listed.
+      expect(screen.getByText("Personal task")).toBeTruthy();
+      expect(screen.getByText("Debate task")).toBeTruthy();
+    },
+  );
+
+  it("hides the My Classes option from an admin who teaches nothing", async () => {
+    viewer.current = { id: "u1", role: "admin" };
+    render(<TopicLibrary onUseTopic={() => {}} />);
+    await openClassFilter();
+    expect(screen.queryByText("classCombobox.mine")).toBeNull();
   });
 });

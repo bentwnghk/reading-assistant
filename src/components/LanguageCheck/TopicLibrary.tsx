@@ -38,7 +38,10 @@ import { parseError } from "@/utils/error";
  * role check is inlined — client components must not import the lib).
  * Topics can be created before any essay and picked to scan one. A class
  * filter and a word search (topic text or class) narrow the list
- * client-side, mirroring the staff views' filters.
+ * client-side, mirroring the staff views' filters. Admins/super-admins
+ * who teach get a "My Classes" option in that filter — also their
+ * default once the options arrive — mirroring the "Check an essay for"
+ * picker.
  */
 export default function TopicLibrary({
   onUseTopic,
@@ -63,21 +66,35 @@ export default function TopicLibrary({
   const [formOpen, setFormOpen] = useState(false);
   const [toDelete, setToDelete] = useState<LanguageCheckTopicSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
-  // Class filter (null = all, "__none__" = personal topics) and a word
-  // search across title, topic text and class name — the same client-side
-  // filtering the staff views use for their topic lists (TopicReports).
+  // Class filter (null = all, "__none__" = personal topics, "__mine__" =
+  // the classes the viewer teaches — admins/super-admins who teach only,
+  // and their default once the options arrive) and a word search across
+  // title, topic text and class name — the same client-side filtering the
+  // staff views use for their topic lists (TopicReports).
   const [classId, setClassId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [classes, setClasses] = useState<ClassInfo[]>([]);
+
+  // Classes the caller teaches — the same "My Classes" derivation as the
+  // "Check an essay for" picker and the staff filter bars (teacherId ===
+  // session user id). Offered on this filter only to admins/super-admins:
+  // their class options span the whole school (or all schools), so their
+  // own classes need a shortcut; a teacher's options are already only the
+  // classes they teach.
+  const myId = session?.user?.id;
+  const myClasses = classes.filter((c) => !!c.teacherId && c.teacherId === myId);
+  const showMineOption = managesLibrary && myClasses.length > 0;
 
   useEffect(() => {
     loadTopics().catch((e) => toast.error(parseError(e)));
   }, [loadTopics]);
 
-  // Class filter options, fetched once (non-fatal on failure — the search
-  // still filters). /api/classes mirrors the topics' visibility scope
-  // exactly (student → their classes, teacher → taught, admin → school,
-  // super-admin → all), so every option can match library topics.
+  // Class filter options, fetched once per session identity (non-fatal on
+  // failure — the search still filters). /api/classes mirrors the topics'
+  // visibility scope exactly (student → their classes, teacher → taught,
+  // admin → school, super-admin → all), so every option can match library
+  // topics. The effect re-runs when the session resolves so the "My
+  // Classes" default below is gated on the real role.
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -85,7 +102,16 @@ export default function TopicLibrary({
         const res = await fetch("/api/classes");
         if (!res.ok) return;
         const list = (await res.json()) as ClassInfo[];
-        if (!cancelled) setClasses(list);
+        if (cancelled) return;
+        setClasses(list);
+        // Adopt "My Classes" as the default once options arrive, but only
+        // while nothing has been picked — the functional update checks the
+        // latest value, so a deliberate pick (including "All Classes" /
+        // "No class") is never overridden. Same as the "Check an essay
+        // for" picker.
+        if (managesLibrary && list.some((c) => c.teacherId && c.teacherId === myId)) {
+          setClassId((prev) => (prev === null ? "__mine__" : prev));
+        }
       } catch {
         // Non-fatal: the library still works without the class filter.
       }
@@ -93,14 +119,22 @@ export default function TopicLibrary({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [managesLibrary, myId]);
 
   const visibleTopics = useMemo(() => {
     const q = query.trim().toLowerCase();
+    // "__mine__" = topics targeting one of the classes the viewer teaches.
+    const mineClassIds = new Set(
+      classes.filter((c) => !!c.teacherId && c.teacherId === myId).map((c) => c.id),
+    );
     return topics.filter((topic) => {
       if (classId === "__none__") {
         // Personal topics only (created without a class target).
         if (topic.classId) return false;
+      } else if (classId === "__mine__") {
+        // Classed topics in the viewer's own classes only — personal
+        // topics and other classes' topics are hidden.
+        if (!topic.classId || !mineClassIds.has(topic.classId)) return false;
       } else if (classId && topic.classId !== classId) {
         return false;
       }
@@ -111,7 +145,7 @@ export default function TopicLibrary({
         (topic.className ?? "").toLowerCase().includes(q)
       );
     });
-  }, [topics, classId, query]);
+  }, [topics, classId, query, classes, myId]);
 
   async function confirmDelete() {
     if (!toDelete) return;
@@ -161,6 +195,7 @@ export default function TopicLibrary({
                 value={classId}
                 onChange={setClassId}
                 allowAll
+                allowMine={showMineOption}
                 allowNone
                 allLabel={t("languageCheck.topics.allClasses")}
                 noneLabel={t("languageCheck.topics.noneClass")}
