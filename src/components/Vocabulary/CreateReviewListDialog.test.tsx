@@ -17,9 +17,26 @@ const enrich = vi.fn(
   })
 );
 
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}));
+/**
+ * `t` backed by the REAL locale files with i18next's plural rules, instead of
+ * the usual `key => key` stub. A stub hides broken lookups: a plural key
+ * called without `count` (or any typo) silently renders the raw key in the
+ * app, and the test would happily assert on it. With this mock a bad lookup
+ * renders the key, which the assertions below reject.
+ */
+vi.mock("react-i18next", async () => {
+  const { createInstance } = await import("i18next");
+  const en = (await import("@/locales/en-US.json")).default;
+  const zh = (await import("@/locales/zh-HK.json")).default;
+  const i18n = createInstance();
+  await i18n.init({
+    lng: "en-US",
+    fallbackLng: "en-US",
+    resources: { "en-US": { translation: en }, "zh-HK": { translation: zh } },
+    interpolation: { escapeValue: false },
+  });
+  return { useTranslation: () => ({ t: i18n.t, i18n }) };
+});
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
@@ -39,6 +56,11 @@ vi.mock("@/store/reading", () => ({
 }));
 
 import CreateReviewListDialog from "./CreateReviewListDialog";
+import en from "@/locales/en-US.json";
+
+const C = en.vocabulary.reviewLists.create;
+/** The string-valued keys of the dialog's locale block (nested objects excluded). */
+const T = C as unknown as Record<string, string>;
 
 beforeEach(() => {
   checkTerms.mockClear();
@@ -79,11 +101,39 @@ describe("CreateReviewListDialog", () => {
     );
     // Let any pending timers/effects flush.
     await new Promise((r) => setTimeout(r, 50));
+    // Every visible string must be a real translation, never a raw key.
     await waitFor(() =>
-      expect(screen.getByText("vocabulary.reviewLists.create.emptyItems")).toBeTruthy()
+      expect(screen.getByText(C.emptyItems)).toBeTruthy()
     );
+    expect(document.body.textContent).not.toContain("vocabulary.reviewLists.");
     expect(renders).toBeLessThan(25);
     expect(checkTerms).not.toHaveBeenCalled();
+  });
+
+  it("shows the misspelling warning as real text (plural key resolved with count)", async () => {
+    checkTerms.mockImplementationOnce(async (terms: string[]) => ({
+      suspect: new Map([[terms[0].toLowerCase(), "receive"]]),
+    }));
+    render(
+      <CreateReviewListDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} />
+    );
+    const input = screen.getByPlaceholderText(T.inputPlaceholder);
+    fireEvent.change(input, { target: { value: "recieve" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    // Singular: must render the _one text with the term interpolated, and
+    // offer the suggestion — never the raw "spellWarning" key.
+    await waitFor(() => expect(screen.getByText(T.spellWarning_one.replace("{{term}}", "recieve"))).toBeTruthy());
+    expect(screen.getByTitle(T.spellFixTooltip.replace("{{suggestion}}", "receive"))).toBeTruthy();
+    expect(document.body.textContent).not.toContain("spellWarning");
+
+    // Fixing it via the suggestion clears the warning.
+    fireEvent.click(screen.getByTitle(T.spellFixTooltip.replace("{{suggestion}}", "receive")));
+    await waitFor(() =>
+      expect(screen.queryByText(T.spellWarning_one.replace("{{term}}", "recieve"))).toBeNull()
+    );
+    expect(screen.getByText("receive")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("vocabulary.reviewLists.");
   });
 
   it("renders without an infinite update loop and checks spelling once per change", async () => {
@@ -91,7 +141,7 @@ describe("CreateReviewListDialog", () => {
       <CreateReviewListDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} />
     );
 
-    const input = screen.getByPlaceholderText("vocabulary.reviewLists.create.inputPlaceholder");
+    const input = screen.getByPlaceholderText(T.inputPlaceholder);
     fireEvent.change(input, { target: { value: "apple" } });
     fireEvent.keyDown(input, { key: "Enter" });
 

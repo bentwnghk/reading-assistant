@@ -491,11 +491,14 @@ export default function CreateReviewListDialog({
                 >
                   <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                   <span>
-                    {suspectCount === 1
-                      ? t(`${K}.spellWarning`, {
-                          term: terms.find((w) => suspect.has(w.toLowerCase())) ?? "",
-                        })
-                      : t(`${K}.spellWarning`, { count: suspectCount })}
+                    {/* i18next picks the _one/_other plural from `count`, so it
+                        must ALWAYS be passed — even for the singular, which also
+                        interpolates the flagged term. Without it the bare key is
+                        looked up and the raw key is rendered. */}
+                    {t(`${K}.spellWarning`, {
+                      count: suspectCount,
+                      term: terms.find((w) => suspect.has(w.toLowerCase())) ?? "",
+                    })}
                   </span>
                 </div>
               )}
