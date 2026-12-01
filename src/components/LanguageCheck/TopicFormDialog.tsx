@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslation } from "react-i18next";
-import { ImagePlus, LoaderCircle, X } from "lucide-react";
+import { Camera, FileText, ImagePlus, LoaderCircle, PenLine, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ClassCombobox } from "@/components/Internal/ClassCombobox";
+import GuideDialog from "@/components/Internal/GuideDialog";
 import { useLanguageCheckStore } from "@/store/languageCheck";
 import { downscaleImage, readFileAsDataURL } from "@/utils/image";
 import { parseError } from "@/utils/error";
@@ -81,6 +82,8 @@ export default function TopicFormDialog({
   const [image, setImage] = useState("");
   const [loadingImage, setLoadingImage] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Guide dialog stacked on top of this one (see onInteractOutside guard).
+  const [helpOpen, setHelpOpen] = useState(false);
 
   // Class target (null = personal). /api/classes already scopes the list by
   // role: students see the classes they are in, teachers the classes they
@@ -94,6 +97,7 @@ export default function TopicFormDialog({
 
   useEffect(() => {
     if (!open) return;
+    setHelpOpen(false);
     setTitle(topic?.title ?? "");
     setPrompt(topic?.topic ?? "");
     setEssayType(topic?.essayType ?? "");
@@ -209,12 +213,46 @@ export default function TopicFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !saving && onOpenChange(o)}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+        onInteractOutside={(e) => {
+          // The guide dialog is stacked on top: outside interactions belong
+          // to it — and the tap that closed it can arrive here after its
+          // layer unmounted mid-event (touch close race, Rules §O).
+          if (helpOpen) {
+            e.preventDefault();
+            return;
+          }
+          const target = e.detail.originalEvent.target as Node | null;
+          if (target && !target.isConnected) e.preventDefault();
+        }}
+      >
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
             {topic
               ? t("languageCheck.topics.form.editTitle")
               : t("languageCheck.topics.form.newTitle")}
+            <GuideDialog
+              titleKey="languageCheck.topics.form.help.title"
+              introKey="languageCheck.topics.form.help.intro"
+              itemsBaseKey="languageCheck.topics.form.help.items"
+              items={[
+                { key: "title", icon: PenLine, bgClass: "bg-emerald-500/10", iconClass: "text-emerald-500" },
+                { key: "class", icon: Users, bgClass: "bg-indigo-500/10", iconClass: "text-indigo-500" },
+                { key: "type", icon: FileText, bgClass: "bg-primary/10", iconClass: "text-primary" },
+                { key: "image", icon: Camera, bgClass: "bg-amber-500/10", iconClass: "text-amber-500" },
+              ]}
+              stepsTitleKey="languageCheck.topics.form.help.stepsTitle"
+              stepsKeys={[
+                "languageCheck.topics.form.help.steps.s1",
+                "languageCheck.topics.form.help.steps.s2",
+                "languageCheck.topics.form.help.steps.s3",
+                "languageCheck.topics.form.help.steps.s4",
+              ]}
+              tipTitleKey="languageCheck.topics.form.help.tipTitle"
+              tipContentKey="languageCheck.topics.form.help.tipContent"
+              onOpenChange={setHelpOpen}
+            />
           </DialogTitle>
           <DialogDescription>{t("languageCheck.topics.form.desc")}</DialogDescription>
         </DialogHeader>

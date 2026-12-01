@@ -12,6 +12,7 @@ import {
   Bookmark,
   ChevronDown,
   Save,
+  GraduationCap,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -26,6 +27,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog"
 import { RecipientPicker } from "@/components/Internal/RecipientPicker"
+import GuideDialog from "@/components/Internal/GuideDialog"
 import type { ShareTargetGroup } from "@/lib/shared-sessions"
 
 export default function PresetsSection() {
@@ -219,6 +221,8 @@ function PresetEditDialog({
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [saving, setSaving] = useState(false)
+  // Guide dialog stacked on top of this one (see onInteractOutside guard).
+  const [helpOpen, setHelpOpen] = useState(false)
 
   // Student picker state (class-grouped recipients; the selectedIds Set
   // dedupes students who belong to multiple classes)
@@ -226,7 +230,10 @@ function PresetEditDialog({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
   useEffect(() => {
-    if (!preset) return
+    if (!preset) {
+      setHelpOpen(false)
+      return
+    }
     setName(preset.name)
     setDescription(preset.description ?? "")
     setSelectedIds(new Set(preset.studentIds))
@@ -282,12 +289,45 @@ function PresetEditDialog({
 
   return (
     <Dialog open={!!preset} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent
+        className="max-w-lg"
+        onInteractOutside={(e) => {
+          // The guide dialog is stacked on top: outside interactions belong
+          // to it — and the tap that closed it can arrive here after its
+          // layer unmounted mid-event (touch close race, Rules §O).
+          if (helpOpen) {
+            e.preventDefault()
+            return
+          }
+          const target = e.detail.originalEvent.target as Node | null
+          if (target && !target.isConnected) e.preventDefault()
+        }}
+      >
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
             {isEdit
               ? t("assignments.presets.edit")
               : t("assignments.presets.create")}
+            <GuideDialog
+              titleKey="assignments.presets.help.title"
+              introKey="assignments.presets.help.intro"
+              itemsBaseKey="assignments.presets.help.items"
+              items={[
+                { key: "what", icon: Bookmark, bgClass: "bg-sky-500/10", iconClass: "text-sky-500" },
+                { key: "details", icon: Pencil, bgClass: "bg-amber-500/10", iconClass: "text-amber-500" },
+                { key: "students", icon: Users, bgClass: "bg-emerald-500/10", iconClass: "text-emerald-500" },
+                { key: "reuse", icon: GraduationCap, bgClass: "bg-indigo-500/10", iconClass: "text-indigo-500" },
+              ]}
+              stepsTitleKey="assignments.presets.help.stepsTitle"
+              stepsKeys={[
+                "assignments.presets.help.steps.s1",
+                "assignments.presets.help.steps.s2",
+                "assignments.presets.help.steps.s3",
+              ]}
+              tipTitleKey="assignments.presets.help.tipTitle"
+              tipContentKey="assignments.presets.help.tipContent"
+              onOpenChange={setHelpOpen}
+            />
           </DialogTitle>
           <DialogDescription>
             {t("assignments.presets.saveAsCurrent")}

@@ -39,6 +39,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import CreateReviewListDialog from "./CreateReviewListDialog";
+import GuideDialog from "@/components/Internal/GuideDialog";
 import { RecipientPicker } from "@/components/Internal/RecipientPicker";
 import { cn } from "@/utils/style";
 import { useVocabularyStore } from "@/store/vocabulary";
@@ -103,6 +104,8 @@ function ReviewListsTab({ onReviewList, userId }: ReviewListsTabProps) {
   const [editWords, setEditWords] = useState<ReviewListWord[]>([]);
   const [editLoading, setEditLoading] = useState(false);
   const [editSaving, setEditSaving] = useState(false);
+  // Guide dialog stacked on top of the edit dialog (see onInteractOutside guard).
+  const [editHelpOpen, setEditHelpOpen] = useState(false);
   const [addSearch, setAddSearch] = useState("");
   const vocabWords = useVocabularyStore((s) => s.words);
 
@@ -196,6 +199,7 @@ function ReviewListsTab({ onReviewList, userId }: ReviewListsTabProps) {
     setEditName(list.name);
     setEditWords([]);
     setAddSearch("");
+    setEditHelpOpen(false);
     setEditOpen(true);
     setEditLoading(true);
     try {
@@ -669,9 +673,65 @@ function ReviewListsTab({ onReviewList, userId }: ReviewListsTabProps) {
       </Dialog>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
+        <DialogContent
+          className="max-w-lg max-h-[85vh] flex flex-col"
+          onInteractOutside={(e) => {
+            // The guide dialog is stacked on top: outside interactions belong
+            // to it — and the tap that closed it can arrive here after its
+            // layer unmounted mid-event (touch close race, Rules §O).
+            if (editHelpOpen) {
+              e.preventDefault();
+              return;
+            }
+            const target = e.detail.originalEvent.target as Node | null;
+            if (target && !target.isConnected) e.preventDefault();
+          }}
+        >
           <DialogHeader>
-            <DialogTitle>{t("vocabulary.reviewLists.editTitle")}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              {t("vocabulary.reviewLists.editTitle")}
+              <GuideDialog
+                titleKey="vocabulary.reviewLists.editHelp.title"
+                introKey="vocabulary.reviewLists.editHelp.intro"
+                itemsBaseKey="vocabulary.reviewLists.editHelp.items"
+                items={[
+                  {
+                    key: "rename",
+                    icon: Pencil,
+                    bgClass: "bg-primary/10",
+                    iconClass: "text-primary",
+                  },
+                  {
+                    key: "remove",
+                    icon: X,
+                    bgClass: "bg-red-500/10",
+                    iconClass: "text-red-500",
+                  },
+                  {
+                    key: "add",
+                    icon: Search,
+                    bgClass: "bg-emerald-500/10",
+                    iconClass: "text-emerald-500",
+                  },
+                  {
+                    key: "save",
+                    icon: ListChecks,
+                    bgClass: "bg-indigo-500/10",
+                    iconClass: "text-indigo-500",
+                  },
+                ]}
+                stepsTitleKey="vocabulary.reviewLists.editHelp.stepsTitle"
+                stepsKeys={[
+                  "vocabulary.reviewLists.editHelp.steps.s1",
+                  "vocabulary.reviewLists.editHelp.steps.s2",
+                  "vocabulary.reviewLists.editHelp.steps.s3",
+                  "vocabulary.reviewLists.editHelp.steps.s4",
+                ]}
+                tipTitleKey="vocabulary.reviewLists.editHelp.tipTitle"
+                tipContentKey="vocabulary.reviewLists.editHelp.tipContent"
+                onOpenChange={setEditHelpOpen}
+              />
+            </DialogTitle>
             <DialogDescription>
               {t("vocabulary.reviewLists.editDescription")}
             </DialogDescription>

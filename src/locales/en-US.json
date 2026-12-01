@@ -2505,6 +2505,37 @@
       "addDescriptionPhrase": "Create a review list with {{count}} selected phrases.",
       "fromGlossaryTitle": "Create Review List from Glossary",
       "fromGlossaryDescription": "Choose the words and/or phrases from this text to include in a new review list in My Vocabulary.",
+      "fromGlossaryHelp": {
+        "title": "How to Create a Review List from Glossary",
+        "intro": "Turn the glossary of this text into a review list — choose what to include, remove anything you don't need, and save it for later practice.",
+        "items": {
+          "scope": {
+            "name": "Words, phrases or both",
+            "desc": "\"Include\" picks where the entries come from: single-word glossary entries (the Words tab), multi-word phrases (the Phrases tab), or everything at once. Scopes with no entries are disabled."
+          },
+          "remove": {
+            "name": "Fine-tune the preview",
+            "desc": "The preview shows exactly what will be saved — remove an entry with its X button. Changing the Include scope restores that scope's full contents, so removals don't carry across scopes."
+          },
+          "name": {
+            "name": "Name the list",
+            "desc": "The list starts named after this text — rename it to whatever helps you find it again."
+          },
+          "bank": {
+            "name": "Ready for practice",
+            "desc": "Saving creates the list under Review Lists — ready for flashcards, quizzes and spelling. Every entry keeps its syllabification, meanings and example from the glossary."
+          }
+        },
+        "stepsTitle": "How it works",
+        "steps": {
+          "s1": "Check the list name (it defaults to this text's title) and change it if you like.",
+          "s2": "Choose \"Include\": words only, phrases only, or both.",
+          "s3": "Remove any entries you don't want from the preview.",
+          "s4": "Press \"Save List\" — find your list in the Review Lists tab, ready for flashcards, quizzes and spelling."
+        },
+        "tipTitle": "Good to know",
+        "tipContent": "This list is built from this text's glossary. To type words yourself, use \"Create from my own words\" instead — or add selected words to an existing list from the My Vocabulary tables."
+      },
       "includeLabel": "Include",
       "includeWords": "Words only ({{count}})",
       "includePhrases": "Phrases only ({{count}})",
@@ -2531,6 +2562,37 @@
       "review": "Review",
       "editTitle": "Edit Review List",
       "editDescription": "Change the name, remove items, or add words and phrases from your vocabulary.",
+      "editHelp": {
+        "title": "How to Edit a Review List",
+        "intro": "Fine-tune any review list — rename it, remove items you no longer need, and add more words or phrases from your own vocabulary bank.",
+        "items": {
+          "rename": {
+            "name": "Rename the list",
+            "desc": "Change the name at the top — only the label changes; the items and the list's contents stay."
+          },
+          "remove": {
+            "name": "Remove items",
+            "desc": "Tap the X next to an item to take it out of the list. A list must keep at least one item to be saved."
+          },
+          "add": {
+            "name": "Add from My Vocabulary",
+            "desc": "Search your vocabulary bank by word or meaning, then tap + to add matching words or phrases. Items already in the list are hidden from the results."
+          },
+          "save": {
+            "name": "Ready for practice",
+            "desc": "Saving updates the list everywhere — flashcards, quizzes and spelling use the new contents immediately."
+          }
+        },
+        "stepsTitle": "How it works",
+        "steps": {
+          "s1": "Press the Edit (pencil) button on a list in the Review Lists tab.",
+          "s2": "Rename the list, or remove items you no longer need with their X button.",
+          "s3": "Use \"Add Words & Phrases\" to search your vocabulary and add more entries.",
+          "s4": "Press \"Save List\" — the updated list is ready for flashcards, quizzes and spelling."
+        },
+        "tipTitle": "Good to know",
+        "tipContent": "Removing an item from a list only takes it out of that list — it stays in My Vocabulary with all its meanings and review progress."
+      },
       "words": "Words",
       "noWords": "No items remaining. Search below to add words or phrases.",
       "addItems": "Add Words & Phrases",
@@ -4809,7 +4871,37 @@
       "error": "Failed to save roster.",
       "nameRequired": "Enter a roster name",
       "noneSelected": "Select at least one student first",
-      "manage": "Manage rosters"
+      "manage": "Manage rosters",
+      "help": {
+        "title": "How to Create a Saved Roster",
+        "intro": "Save a group of students under one name, and any teacher in your school can load the whole list with a single click when creating an assignment.",
+        "items": {
+          "what": {
+            "name": "What is a roster?",
+            "desc": "A named group of students — a whole class, a remedial group, the school team. Rosters are shared school-wide: teachers load them in the create-assignment dialog instead of hand-picking students every time."
+          },
+          "details": {
+            "name": "Name & description",
+            "desc": "Give the roster a clear name (e.g. \"2A Monday group\") and an optional description so colleagues know who belongs in it."
+          },
+          "students": {
+            "name": "Pick the students",
+            "desc": "Search or scroll the class-grouped list and tick every student to include — the badge counts the selection. Students who later leave the school's classes are skipped automatically when the roster is used."
+          },
+          "reuse": {
+            "name": "Reuse in assignments",
+            "desc": "In the create-assignment dialog, pick the roster under \"Load a saved roster\" to select the whole group at once. Admins manage rosters here; teachers only load them."
+          }
+        },
+        "stepsTitle": "How it works",
+        "steps": {
+          "s1": "Name the roster and add an optional description.",
+          "s2": "Select the students to include from the class-grouped list, then press \"Create roster\".",
+          "s3": "When creating an assignment, choose the roster under \"Load a saved roster\" to select the whole group instantly."
+        },
+        "tipTitle": "Good to know",
+        "tipContent": "Rosters are visible to everyone in your school. Editing or deleting one never affects assignments already sent — only future ones."
+      }
     },
     "error": {
       "titleRequired": "Title is required",
@@ -5126,7 +5218,38 @@
         "imageLoading": "Loading image…",
         "imageUnsupported": "Please choose an image file.",
         "imageTooLarge": "Image is too large.",
-        "save": "Save topic"
+        "save": "Save topic",
+        "help": {
+          "title": "How to Create a Writing Topic",
+          "intro": "A writing topic is the task a learner writes an essay against — give it a title, the full question, an essay type and an optional question image. AI uses them to mark and assess the essay.",
+          "items": {
+            "title": {
+              "name": "Title & prompt",
+              "desc": "The title becomes the default essay title. Paste the full question into the prompt, including the instructions — incomplete questions lead to off-task marking."
+            },
+            "class": {
+              "name": "Class targeting",
+              "desc": "A topic created for a class also appears in the topic lists of that class's students and its teacher, so they can write to it. Leave the class unset to keep the topic to yourself."
+            },
+            "type": {
+              "name": "Essay type",
+              "desc": "Choose DSE Part A or Part B — the essay type tells AI which format to expect when it checks the essay and awards the assessment."
+            },
+            "image": {
+              "name": "Question image",
+              "desc": "Optionally attach a photo or screenshot of the question paper. AI reads it together with the prompt when marking, so scanned formatting and figures are not lost."
+            }
+          },
+          "stepsTitle": "How it works",
+          "steps": {
+            "s1": "Fill in the title — it becomes the default essay title when a learner picks this topic.",
+            "s2": "Choose the essay type (DSE Part A or Part B) and paste the full question, including the instructions.",
+            "s3": "Optionally add a question image, and pick a class to share the topic with (leave it unset for a personal topic).",
+            "s4": "Save, then pick the topic above the upload area when checking an essay — it guides how the essay is marked and assessed."
+          },
+          "tipTitle": "Good to know",
+          "tipContent": "Editing or deleting a topic later never changes essays already written with it — each essay keeps its own snapshot of the task."
+        }
       }
     },
     "staging": {

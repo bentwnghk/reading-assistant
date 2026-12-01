@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { X } from "lucide-react";
+import { BookMarked, Layers, PenLine, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import GuideDialog from "@/components/Internal/GuideDialog";
 import { useReadingStore } from "@/store/reading";
 
 type IncludeChoice = "words" | "phrases" | "both";
@@ -70,6 +71,8 @@ export default function CreateReviewListDialog({
   // minus whatever the user has removed with the per-row X buttons.
   const [entries, setEntries] = useState<GlossaryEntry[]>([]);
   const [saving, setSaving] = useState(false);
+  // Guide dialog stacked on top of this one (see onInteractOutside guard).
+  const [helpOpen, setHelpOpen] = useState(false);
 
   // Reset on open: default the name to the document title (the words come
   // from this text, so it is a sensible list name the user can override) and
@@ -77,6 +80,7 @@ export default function CreateReviewListDialog({
   useEffect(() => {
     if (!open) return;
     setSaving(false);
+    setHelpOpen(false);
     const initial: IncludeChoice =
       words.length > 0 && phrases.length > 0
         ? "both"
@@ -143,9 +147,45 @@ export default function CreateReviewListDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
+      <DialogContent
+        className="max-w-lg max-h-[85vh] flex flex-col"
+        onInteractOutside={(e) => {
+          // The guide dialog is stacked on top: outside interactions belong
+          // to it — and the tap that closed it can arrive here after its
+          // layer unmounted mid-event (touch close race, Rules §O).
+          if (helpOpen) {
+            e.preventDefault();
+            return;
+          }
+          const target = e.detail.originalEvent.target as Node | null;
+          if (target && !target.isConnected) e.preventDefault();
+        }}
+      >
         <DialogHeader>
-          <DialogTitle>{t("vocabulary.reviewLists.fromGlossaryTitle")}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            {t("vocabulary.reviewLists.fromGlossaryTitle")}
+            <GuideDialog
+              titleKey="vocabulary.reviewLists.fromGlossaryHelp.title"
+              introKey="vocabulary.reviewLists.fromGlossaryHelp.intro"
+              itemsBaseKey="vocabulary.reviewLists.fromGlossaryHelp.items"
+              items={[
+                { key: "scope", icon: Layers, bgClass: "bg-primary/10", iconClass: "text-primary" },
+                { key: "remove", icon: X, bgClass: "bg-rose-500/10", iconClass: "text-rose-500" },
+                { key: "name", icon: PenLine, bgClass: "bg-amber-500/10", iconClass: "text-amber-500" },
+                { key: "bank", icon: BookMarked, bgClass: "bg-indigo-500/10", iconClass: "text-indigo-500" },
+              ]}
+              stepsTitleKey="vocabulary.reviewLists.fromGlossaryHelp.stepsTitle"
+              stepsKeys={[
+                "vocabulary.reviewLists.fromGlossaryHelp.steps.s1",
+                "vocabulary.reviewLists.fromGlossaryHelp.steps.s2",
+                "vocabulary.reviewLists.fromGlossaryHelp.steps.s3",
+                "vocabulary.reviewLists.fromGlossaryHelp.steps.s4",
+              ]}
+              tipTitleKey="vocabulary.reviewLists.fromGlossaryHelp.tipTitle"
+              tipContentKey="vocabulary.reviewLists.fromGlossaryHelp.tipContent"
+              onOpenChange={setHelpOpen}
+            />
+          </DialogTitle>
           <DialogDescription>
             {t("vocabulary.reviewLists.fromGlossaryDescription")}
           </DialogDescription>
