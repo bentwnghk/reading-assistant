@@ -40,6 +40,7 @@ import {
   CheckCircle2,
   BadgeCheck,
   Calendar,
+  CalendarDays,
   Users,
   TrendingUp,
   Download,
@@ -3205,10 +3206,13 @@ export function WordsTableMockup() {
   // Overview stat cards (word stats — the page header on the Words tab).
   // The Total Words card breaks the bank down by source: Own · Teacher · Student.
   const wordStats = [
-    { label: "Total Words", value: "128", icon: BookMarked, color: "text-[var(--lp-ink)]", sub: "Own: 96 · Teacher: 20 · Student: 12" },
-    { label: "Due for Review", value: "14", icon: Clock, color: "text-orange-500", sub: null },
-    { label: "Mastered", value: "47", icon: CheckCircle2, color: "text-green-500", sub: null },
-    { label: "New Words", value: "21", icon: Brain, color: "text-blue-500", sub: null },
+    // Word of the Day renders FIRST on the real page (VocabularyContainer) — hidden
+    // only in the staff student view, which this mockup does not depict.
+    { label: "Word of the Day", value: "gather", icon: CalendarDays, color: "text-emerald-600", sub: "🔥 3 · Tap to learn today's word", wotd: true },
+    { label: "Total Words", value: "128", icon: BookMarked, color: "text-[var(--lp-ink)]", sub: "Own: 96 · Teacher: 20 · Student: 12", wotd: false },
+    { label: "Due for Review", value: "14", icon: Clock, color: "text-orange-500", sub: null, wotd: false },
+    { label: "Mastered", value: "47", icon: CheckCircle2, color: "text-green-500", sub: null, wotd: false },
+    { label: "New Words", value: "21", icon: Brain, color: "text-blue-500", sub: null, wotd: false },
   ];
 
   // Full 7-tab strip matches the real page; static (Words active).
@@ -3269,10 +3273,14 @@ export function WordsTableMockup() {
         <HelpCircle className="h-3.5 w-3.5 text-[var(--lp-ink-soft)]" />
       </div>
 
-      {/* 4 stat cards */}
-      <div className="mt-3 grid grid-cols-4 gap-2">
+      {/* 5 stat cards — Word of the Day first, as on the real page */}
+      <div className="mt-3 grid grid-cols-5 gap-2">
         {wordStats.map((s) => (
-          <div key={s.label} className="rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-2">
+          <div key={s.label} className={
+            s.wotd
+              ? "rounded-lg border border-amber-300/70 bg-gradient-to-br from-amber-50 to-emerald-50 dark:border-amber-700/50 dark:from-amber-950/30 dark:to-emerald-950/30 p-2"
+              : "rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-2"
+          }>
             <div className="flex items-center gap-1 text-[var(--lp-ink-soft)]">
               <s.icon className={`h-3 w-3 ${s.color}`} />
               <span className="truncate text-[8px] uppercase tracking-wide">{s.label}</span>
@@ -3581,10 +3589,12 @@ export function CreateOwnListMockup() {
 // Listen & Type, Medium difficulty, Time Challenge on, Start Game).
 export function SpellingSetupMockup() {
   const wordStats = [
-    { label: "Total Words", value: "128", icon: BookMarked, color: "text-[var(--lp-ink)]", sub: "Own: 96 · Teacher: 32" },
-    { label: "Due for Review", value: "14", icon: Clock, color: "text-orange-500", sub: null },
-    { label: "Mastered", value: "47", icon: CheckCircle2, color: "text-green-500", sub: null },
-    { label: "New Words", value: "21", icon: Brain, color: "text-blue-500", sub: null },
+    // Word of the Day renders FIRST on the real page (VocabularyContainer).
+    { label: "Word of the Day", value: "gather", icon: CalendarDays, color: "text-emerald-600", sub: "🔥 3 · Tap to learn today's word", wotd: true },
+    { label: "Total Words", value: "128", icon: BookMarked, color: "text-[var(--lp-ink)]", sub: "Own: 96 · Teacher: 32", wotd: false },
+    { label: "Due for Review", value: "14", icon: Clock, color: "text-orange-500", sub: null, wotd: false },
+    { label: "Mastered", value: "47", icon: CheckCircle2, color: "text-green-500", sub: null, wotd: false },
+    { label: "New Words", value: "21", icon: Brain, color: "text-blue-500", sub: null, wotd: false },
   ];
 
   const tabs = [
@@ -3613,10 +3623,14 @@ export function SpellingSetupMockup() {
         <HelpCircle className="h-3.5 w-3.5 text-[var(--lp-ink-soft)]" />
       </div>
 
-      {/* 4 stat cards */}
-      <div className="mt-3 grid grid-cols-4 gap-2">
+      {/* 5 stat cards — Word of the Day first, as on the real page */}
+      <div className="mt-3 grid grid-cols-5 gap-2">
         {wordStats.map((s) => (
-          <div key={s.label} className="rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-2">
+          <div key={s.label} className={
+            s.wotd
+              ? "rounded-lg border border-amber-300/70 bg-gradient-to-br from-amber-50 to-emerald-50 dark:border-amber-700/50 dark:from-amber-950/30 dark:to-emerald-950/30 p-2"
+              : "rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-2"
+          }>
             <div className="flex items-center gap-1 text-[var(--lp-ink-soft)]">
               <s.icon className={`h-3 w-3 ${s.color}`} />
               <span className="truncate text-[8px] uppercase tracking-wide">{s.label}</span>

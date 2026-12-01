@@ -2736,7 +2736,7 @@
         },
         "clickableStats": {
           "name": "Tap to Filter",
-          "desc": "Every stat card is a filter. Tap Total to split by Own vs Teacher, or tap Due / Mastered / New to jump straight to that group."
+          "desc": "The four filter cards double as filters: tap Total to split by Own vs Teacher, or tap Due / Mastered / New to jump straight to that group. The Word of the Day card is not a filter — tapping it opens today's word calendar page."
         }
       },
       "review": {
