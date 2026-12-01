@@ -14,6 +14,9 @@ import {
   ChevronRight,
   ArrowLeftRight,
   BookOpen,
+  ClipboardList,
+  Users,
+  BarChart3,
 } from "lucide-react"
 import Fuse from "fuse.js"
 import {
@@ -37,6 +40,7 @@ import {
 } from "@/components/ui/select"
 import SearchArea from "@/components/Internal/SearchArea"
 import { RecipientPicker } from "@/components/Internal/RecipientPicker"
+import GuideDialog from "@/components/Internal/GuideDialog"
 import { useHistoryStore, type ReadingHistory } from "@/store/history"
 import { calculateProgress } from "@/utils/progress"
 import { cn } from "@/utils/style"
@@ -137,6 +141,8 @@ export default function CreateAssignmentDialog({
   // the teacher's own classes). Own-class students can still be toggled
   // on top; replacing the selection with another preset swaps this id.
   const [appliedPresetId, setAppliedPresetId] = useState<string | null>(null)
+  // Guide dialog stacked on top of this one (see onInteractOutside guard).
+  const [helpOpen, setHelpOpen] = useState(false)
 
   useEffect(() => {
     if (open) {
@@ -182,6 +188,7 @@ export default function CreateAssignmentDialog({
       setShowSavePreset(false)
       setPresetName("")
       setAppliedPresetId(null)
+      setHelpOpen(false)
       setSearchValue("")
       setSessionList([])
       setCurrentPage(1)
@@ -354,9 +361,45 @@ export default function CreateAssignmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col overflow-hidden">
+      <DialogContent
+        className="flex max-h-[85vh] max-w-2xl flex-col overflow-hidden"
+        onInteractOutside={(e) => {
+          // The guide dialog is stacked on top: outside interactions belong
+          // to it — and the tap that closed it can arrive here after its
+          // layer unmounted mid-event (touch close race, Rules §O).
+          if (helpOpen) {
+            e.preventDefault()
+            return
+          }
+          const target = e.detail.originalEvent.target as Node | null
+          if (target && !target.isConnected) e.preventDefault()
+        }}
+      >
         <DialogHeader className="shrink-0">
-          <DialogTitle>{t("assignments.create.title")}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            {t("assignments.create.title")}
+            <GuideDialog
+              titleKey="assignments.create.help.title"
+              introKey="assignments.create.help.intro"
+              itemsBaseKey="assignments.create.help.items"
+              items={[
+                { key: "session", icon: BookOpen, bgClass: "bg-sky-500/10", iconClass: "text-sky-500" },
+                { key: "details", icon: ClipboardList, bgClass: "bg-amber-500/10", iconClass: "text-amber-500" },
+                { key: "students", icon: Users, bgClass: "bg-emerald-500/10", iconClass: "text-emerald-500" },
+                { key: "progress", icon: BarChart3, bgClass: "bg-indigo-500/10", iconClass: "text-indigo-500" },
+              ]}
+              stepsTitleKey="assignments.create.help.stepsTitle"
+              stepsKeys={[
+                "assignments.create.help.steps.s1",
+                "assignments.create.help.steps.s2",
+                "assignments.create.help.steps.s3",
+                "assignments.create.help.steps.s4",
+              ]}
+              tipTitleKey="assignments.create.help.tipTitle"
+              tipContentKey="assignments.create.help.tipContent"
+              onOpenChange={setHelpOpen}
+            />
+          </DialogTitle>
           <DialogDescription>
             {step === "pick"
               ? t("assignments.create.pick.description")

@@ -4743,7 +4743,38 @@
       "continue": "Continue",
       "setupDescription": "Set the details and choose the students to assign.",
       "sourceSession": "Source session",
-      "changeSession": "Change"
+      "changeSession": "Change",
+      "help": {
+        "title": "How to Create an Assignment",
+        "intro": "Turn one of your reading sessions into homework in two steps: pick the session and set the details, then choose the students who receive it.",
+        "items": {
+          "session": {
+            "name": "Pick a session",
+            "desc": "Choose one of your own reading sessions — search by title or content. Only sessions you created can be assigned; repository texts and other users' sessions cannot."
+          },
+          "details": {
+            "name": "Set the details",
+            "desc": "Give the assignment a title, plus an optional subject, due date and instructions students should follow."
+          },
+          "students": {
+            "name": "Choose students",
+            "desc": "Pick students from your classes, or load a saved roster (created by school admins) to select a whole group at once."
+          },
+          "progress": {
+            "name": "Track progress",
+            "desc": "Open the assignment anytime to watch each student's progress and scores — reading test, vocabulary quiz, spelling and grammar — and export them to Excel."
+          }
+        },
+        "stepsTitle": "How it works",
+        "steps": {
+          "s1": "Click \"Create assignment\" and pick one of your reading sessions — use the search box to find it quickly, then press \"Continue\".",
+          "s2": "Fill in the title, subject, due date and instructions for the assignment.",
+          "s3": "Select the students who receive it (or load a saved roster), then press \"Create assignment\".",
+          "s4": "Students find the assignment under My Assignments; open it anytime to see their progress and scores."
+        },
+        "tipTitle": "Good to know",
+        "tipContent": "Each student receives their own working copy of the session with all answers and scores reset — your original reading session is never modified."
+      }
     },
     "edit": {
       "students": "Students",
