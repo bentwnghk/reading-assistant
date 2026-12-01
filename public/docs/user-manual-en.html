@@ -2674,33 +2674,61 @@ body.toc-noscroll{overflow:hidden}
         <tr><td><b>Student learning</b></td><td>Staff, under <b>My students</b></td><td>The same learning history, for your students (callout in §11.11).</td></tr>
       </table>
       <div class="mock">
-        <div class="mock-bar"><div class="dots"><i></i><i></i><i></i></div><span class="url">read.mr5ai.com/writing-assessment</span><span class="pill">student view</span></div>
+        <div class="mock-bar"><div class="dots"><i></i><i></i><i></i></div><span class="url">read.mr5ai.com/writing-assessment</span><span class="pill">My essays tab</span></div>
         <div class="mock-body">
-          <div class="faketab">
-            <span class="active"><svg class="ic sm"><use href="#i-library"/></svg> Topic Library</span>
-            <span><svg class="ic sm"><use href="#i-file-text"/></svg> My essays</span>
-            <span><svg class="ic sm"><use href="#i-brain"/></svg> My learning</span>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:2px">
+            <span style="display:inline-flex;align-items:center;gap:8px;font-size:19px;font-weight:700"><svg class="ic" style="color:var(--primary)"><use href="#i-spell-check"/></svg> Writing Assessment <svg class="ic sm muted"><use href="#i-info"/></svg></span>
+            <span style="display:inline-flex;gap:2px;background:var(--subtle);border-radius:8px;padding:3px;font-size:12px;font-weight:600"><span style="padding:3px 12px;border-radius:6px;color:var(--muted)">My work</span><span style="padding:3px 12px;border-radius:6px;background:#fff;box-shadow:var(--shadow)">My students</span></span>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <div style="border:2px solid var(--primary);background:var(--primary-soft);border-radius:10px;padding:10px 12px;min-width:190px">
-              <b style="font-size:12.5px">Plastic Pollution in Hong Kong</b>
-              <div style="display:flex;gap:4px;margin-top:5px"><span class="chip">Part B</span><span class="chip">with question image</span></div>
+          <p class="small" style="margin:0 0 12px">Choose a writing topic and upload a handwritten essay: a single marking gives inline corrections, an automatic AI Writing Assessment and Enhanced Essays.</p>
+          <div style="display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:14px">
+            <span style="padding:8px 16px;font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-2px;display:inline-flex;align-items:center;gap:6px"><svg class="ic sm"><use href="#i-book-marked"/></svg> Topic Library</span>
+            <span style="padding:8px 16px;font-size:13px;font-weight:600;border-bottom:2px solid var(--primary);margin-bottom:-2px;display:inline-flex;align-items:center;gap:6px"><svg class="ic sm"><use href="#i-file-text"/></svg> My essays</span>
+            <span style="padding:8px 16px;font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-2px;display:inline-flex;align-items:center;gap:6px"><svg class="ic sm"><use href="#i-graduation-cap"/></svg> My learning</span>
+          </div>
+          <div style="border:2px dashed var(--border-strong);border-radius:12px;padding:14px;background:#fff">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:12px">
+              <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--muted)"><svg class="ic sm"><use href="#i-book-marked"/></svg> Writing topic *</span>
+              <span style="flex:1;min-width:180px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px;font-size:13px;background:#fff"><b>Plastic Pollution in Hong Kong</b><svg class="ic sm muted"><use href="#i-chevron-down"/></svg></span>
+              <span class="btn sm outline"><svg class="ic sm"><use href="#i-plus"/></svg> New topic</span>
             </div>
-            <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:190px">
-              <b style="font-size:12.5px">A Letter to the Editor</b>
-              <div style="display:flex;gap:4px;margin-top:5px"><span class="chip">Part A</span></div>
+            <p class="small" style="margin:0 0 12px"><b>DSE Writing Part B</b> · S2A · By Ms Chan · More and more countries are banning single-use plastics. Write an article for your school magazine&hellip;</p>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <span style="display:inline-flex;width:44px;height:44px;flex:none;align-items:center;justify-content:center;border-radius:50%;background:rgba(37,99,235,.1)"><svg class="ic" style="color:var(--primary)"><use href="#i-image-plus"/></svg></span>
+              <span style="flex:1;min-width:180px">
+                <b style="font-size:13.5px;display:block">Drop images or a PDF here, or paste a photo</b>
+                <span class="small" style="display:block;margin-top:2px">JPG, PNG or PDF of a handwritten essay (up to 10 pages). You can crop each page before it is transcribed.</span>
+              </span>
+              <span style="display:inline-flex;gap:6px"><span class="btn sm outline"><svg class="ic sm"><use href="#i-upload"/></svg> Choose files</span><span class="btn sm outline"><svg class="ic sm"><use href="#i-image"/></svg> Take photo</span></span>
             </div>
           </div>
-          <div style="border:2px dashed var(--border-strong);border-radius:10px;padding:16px;text-align:center;background:var(--subtle);margin-top:12px">
-            <div class="dropcircle"><svg class="ic lg muted"><use href="#i-upload"/></svg></div>
-            <p style="margin:8px 0 2px;font-weight:600">Drop handwritten pages here</p>
-            <p class="small" style="margin:0">Pick a topic above first — uploading stays blocked until you choose one (§11.3).</p>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:14px 0 8px">
+            <b style="font-size:13.5px">Your essays <span style="font-weight:400;color:var(--muted)">2</span></b>
+            <span class="small">Original scans are automatically deleted 30 days after upload.</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:10px 14px;background:#fff">
+              <svg class="ic muted"><use href="#i-file-text"/></svg>
+              <span style="flex:1;min-width:0">
+                <b style="font-size:13px;display:block">Plastic Pollution in Hong Kong</b>
+                <span class="small" style="display:block">2 Nov, 14:32 · 2 scanned pages · 312 words · 14 comments · Overall score 15</span>
+              </span>
+              <span style="flex:none;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600;background:#dcfce7;color:#166534">Marked</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:10px 14px;background:#fff">
+              <svg class="ic muted"><use href="#i-file-text"/></svg>
+              <span style="flex:1;min-width:0">
+                <b style="font-size:13px;display:block">A Letter to the Editor</b>
+                <span class="small" style="display:block">28 Oct, 09:15 · 1 scanned page · 198 words</span>
+              </span>
+              <span style="flex:none;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600;background:var(--subtle);color:var(--muted)">Draft</span>
+            </div>
           </div>
         </div>
       </div>
-      <div class="mock-cap">The Writing Assessment page (student view): <b>Topic Library</b> is the landing tab, followed by <b>My essays</b> and <b>My learning</b>. Staff additionally see a <b>My work / My students</b> switch, which turns the same page into <b>Topic reports</b>, <b>Student essays</b> and <b>Student learning</b>.</div>
-      <p>Your current section — and, for staff, the <b>My work / My students</b> choice — is kept in the URL, so reloading the page or sharing a link reopens the same view. Under <b>My students</b> the staff sections share <b>one class + student filter</b>: pick a student once and flip between their essays and their learning progress (Topic reports follows the class only).</p>
-      <div class="callout warn"><strong>Scans are kept for 30 days</strong> Original scan images are deleted automatically after 30 days. Essays that were already checked keep their record — the transcript and corrections stay so you can keep reviewing them — but the <b>Review transcript</b> step and the <b>Original scan</b> / <b>Check again</b> actions are disabled. Essays that were <i>never</i> checked are removed entirely once they expire.</div>
+      <div class="mock-cap">The <b>My essays</b> tab: the required <b>Writing topic</b> picker and the drop zone live in the same card; below it, every essay is listed with its status pill (<b>Draft</b>, <b>Transcribed</b> or <b>Marked</b>), page/word/comment counts and the overall score once assessed. Staff see the same page under <b>My work</b>; the <b>My work / My students</b> switch turns the three tabs into <b>Topic reports</b>, <b>Student essays</b> and <b>Student learning</b>.</div>
+      <p>Your current tab — and, for staff, the <b>My work / My students</b> choice — is kept in the URL, so reloading the page or sharing a link reopens the same view. Under <b>My students</b> the staff sections share <b>one class + student filter</b>: pick a student once and flip between their essays and their learning progress (Topic reports follows the class only).</p>
+      <div class="callout warn"><strong>Scans are kept for 30 days</strong> Original scan images are deleted automatically after 30 days. Essays that were already checked keep their record — the transcript and corrections stay so you can keep reviewing them — but the <b>Review transcript</b> step and the <b>Original scan</b> / <b>Mark again</b> actions are disabled. Essays that were <i>never</i> checked are removed entirely once they expire.</div>
 
       <h3>11.2 From photo to feedback — the journey</h3>
       <p>Every essay follows the same seven-step journey, whether you mark your own work or a teacher follows a student's:</p>
@@ -2721,7 +2749,7 @@ body.toc-noscroll{overflow:hidden}
             </div>
             <svg class="ic sm muted" style="align-self:center"><use href="#i-arrow-right"/></svg>
             <div style="flex:1;min-width:92px;max-width:128px;border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:#fff">
-              <svg class="ic" style="color:var(--primary)"><use href="#i-spell-check"/></svg>
+              <svg class="ic" style="color:var(--primary)"><use href="#i-file-text"/></svg>
               <div style="font-weight:650;font-size:12px;margin-top:5px">Transcribe</div>
               <div class="small" style="font-size:10px">§11.5</div>
             </div>
@@ -2733,19 +2761,19 @@ body.toc-noscroll{overflow:hidden}
             </div>
             <svg class="ic sm muted" style="align-self:center"><use href="#i-arrow-right"/></svg>
             <div style="flex:1;min-width:92px;max-width:128px;border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:#fff">
-              <svg class="ic" style="color:var(--primary)"><use href="#i-highlighter"/></svg>
-              <div style="font-weight:650;font-size:12px;margin-top:5px">Check</div>
+              <svg class="ic" style="color:var(--primary)"><use href="#i-spell-check"/></svg>
+              <div style="font-weight:650;font-size:12px;margin-top:5px">Mark</div>
               <div class="small" style="font-size:10px">§11.6</div>
             </div>
             <svg class="ic sm muted" style="align-self:center"><use href="#i-arrow-right"/></svg>
             <div style="flex:1;min-width:92px;max-width:128px;border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:#fff">
-              <svg class="ic" style="color:var(--primary)"><use href="#i-gauge"/></svg>
+              <svg class="ic" style="color:var(--primary)"><use href="#i-medal"/></svg>
               <div style="font-weight:650;font-size:12px;margin-top:5px">Results</div>
               <div class="small" style="font-size:10px">§11.7&ndash;8</div>
             </div>
             <svg class="ic sm muted" style="align-self:center"><use href="#i-arrow-right"/></svg>
             <div style="flex:1;min-width:92px;max-width:128px;border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:#fff">
-              <svg class="ic" style="color:var(--primary)"><use href="#i-brain"/></svg>
+              <svg class="ic" style="color:var(--primary)"><use href="#i-graduation-cap"/></svg>
               <div style="font-weight:650;font-size:12px;margin-top:5px">Learn</div>
               <div class="small" style="font-size:10px">§11.10</div>
             </div>
@@ -2757,38 +2785,33 @@ body.toc-noscroll{overflow:hidden}
       <h3>11.3 Step 1 — Pick a topic in the Topic Library</h3>
       <p>Every essay answers a writing task. A <b>topic</b> stores that task once, so you can reuse it for every essay on the same brief:</p>
       <ul>
-        <li><b>Title, full prompt, essay type</b> (DSE Part A or Part B) and an optional <b>question image</b>. The title becomes the essay's default title, and the AI reads the task, the question image and the essay type while checking and assessing.</li>
+        <li><b>Title, full prompt, essay type</b> (DSE Writing Part A or Part B) and an optional <b>question image</b>. The title becomes the essay's default title, and the AI reads the task, the question image and the essay type while checking and assessing.</li>
         <li><b>Create once, reuse forever</b> — essays keep their own copy of the task, so editing or deleting a topic later never changes essays already checked with it.</li>
-        <li><b>Class topics</b> — the <b>New writing topic</b> dialog has an optional <b>Class</b> dropdown (before <b>Essay type</b>). A topic made for a class also appears in the topic lists of that class's students and its teacher — students see topics for the classes they are in, teachers for the classes they teach, admins for their school's classes and super-admins for everyone. Leave the class unset to keep a topic personal. Students creating a topic default to one of their classes (their English class first); staff start unassigned.</li>
+        <li><b>Class topics</b> — the <b>New topic</b> dialog has an optional <b>Class</b> dropdown (before <b>Essay type</b>). A topic made for a class also appears in the topic lists of that class's students and its teacher — students see topics for the classes they are in, teachers for the classes they teach, admins for their school's classes and super-admins for everyone. Leave the class unset to keep a topic personal. Students creating a topic default to one of their classes (their English class first); staff start unassigned.</li>
       </ul>
       <div class="mock">
-        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-library"/></svg> Topic picker</div><span class="btn sm primary"><svg class="ic sm"><use href="#i-plus"/></svg> New writing topic</span></div>
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-book-marked"/></svg> Writing topic picker</div><span class="pill">inside the upload card</span></div>
         <div class="mock-body">
-          <p class="small" style="font-weight:700;color:var(--muted);margin:0 0 6px">MY TOPICS</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-            <div style="border:2px solid var(--primary);background:var(--primary-soft);border-radius:10px;padding:10px 12px;min-width:190px">
-              <div style="display:flex;align-items:center;gap:6px"><b style="font-size:12.5px">Plastic Pollution in Hong Kong</b><svg class="ic sm" style="color:var(--green)"><use href="#i-check"/></svg></div>
-              <div style="display:flex;gap:4px;margin-top:5px"><span class="chip">Part B</span><span class="chip">with question image</span></div>
-            </div>
-            <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:190px">
-              <b style="font-size:12.5px">A Letter to the Editor</b>
-              <div style="display:flex;gap:4px;margin-top:5px"><span class="chip">Part A</span></div>
-            </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--muted)"><svg class="ic sm"><use href="#i-book-marked"/></svg> Writing topic *</span>
+            <span style="flex:1;min-width:200px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--primary);border-radius:8px;padding:7px 10px;font-size:13px;background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.12)"><b>Plastic Pollution in Hong Kong</b><svg class="ic sm muted"><use href="#i-chevron-down"/></svg></span>
+            <span class="btn sm outline"><svg class="ic sm"><use href="#i-plus"/></svg> New topic</span>
           </div>
-          <p class="small" style="font-weight:700;color:var(--muted);margin:0 0 6px">CLASS TOPICS</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:190px">
-              <b style="font-size:12.5px">Debate: Should homework be banned?</b>
-              <div style="display:flex;gap:4px;margin-top:5px"><span class="chip blue">S2A · Ms Chan</span><span class="chip">Part B</span></div>
-            </div>
+          <div style="border:1px solid var(--border-strong);border-radius:10px;background:#fff;box-shadow:var(--shadow-md);overflow:hidden;margin-bottom:12px">
+            <div style="padding:5px 12px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;background:var(--subtle)">My topics</div>
+            <div style="padding:7px 12px;font-size:13px;background:var(--primary-soft);display:flex;justify-content:space-between;align-items:center"><span>Plastic Pollution in Hong Kong</span><svg class="ic sm" style="color:var(--primary)"><use href="#i-check"/></svg></div>
+            <div style="padding:7px 12px;font-size:13px;border-top:1px solid var(--border)">A Letter to the Editor</div>
+            <div style="padding:5px 12px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;background:var(--subtle);border-top:1px solid var(--border)">Class topics</div>
+            <div style="padding:7px 12px;font-size:13px;border-top:1px solid var(--border)"><span style="text-decoration:underline dotted">Debate: Should homework be banned?</span> <span class="small" style="margin-left:4px">· S2A</span></div>
           </div>
-          <div style="border:2px dashed var(--border-strong);border-radius:10px;padding:12px;text-align:center;background:var(--subtle);margin-top:12px;opacity:.8">
-            <p style="margin:0;font-weight:600;font-size:13px"><svg class="ic sm"><use href="#i-lock"/></svg> Choose a topic to unlock the upload area</p>
+          <p class="small" style="margin:0"><b>DSE Writing Part B</b> · S2A · By Ms Chan · More and more countries are banning single-use plastics. Write an article for your school magazine&hellip;</p>
+          <div style="border:1px dashed var(--border-strong);border-radius:10px;padding:10px;text-align:center;background:var(--subtle);margin-top:12px;opacity:.85">
+            <p style="margin:0;font-weight:600;font-size:12.5px;color:var(--muted)"><svg class="ic sm"><use href="#i-lock"/></svg> Choose or create a writing topic before uploading an essay.</p>
           </div>
         </div>
       </div>
-      <div class="mock-cap">The topic picker above the upload area: your own topics under <b>My topics</b>, class-shared ones under <b>Class topics</b> with the class name and creator. The drop zone unlocks once a topic is selected.</div>
-      <p>In the Topic Library itself, class topics carry their class tag and a &ldquo;By <i>creator</i>&rdquo; label. The creator can edit or delete a topic, and admins and super-admins can also edit or delete any topic their Topic Library shows (their school's class topics). Deleting one removes it for everyone who could see it — while essays already marked with it keep their own copy of the task.</p>
+      <div class="mock-cap">The topic picker above the drop zone: a searchable list grouped into <b>My topics</b> and <b>Class topics</b> (class topics show their class and creator). Once a topic is chosen, the essay type, class, creator and full prompt appear underneath — and the drop zone unlocks.</div>
+      <p>In the Topic Library tab itself, class topics carry their class tag and a &ldquo;By <i>creator</i>&rdquo; label. The creator can edit or delete a topic, and admins and super-admins can also edit or delete any topic their Topic Library shows (their school's class topics). Deleting one removes it for everyone who could see it — while essays already marked with it keep their own copy of the task.</p>
 
       <h3>11.4 Step 2 — Upload your pages</h3>
       <p><b>Upload</b> a handwritten essay or scanned work — JPG/PNG/PDF, up to <b>10 pages</b> — in any of four ways: choose files, drag &amp; drop, paste a photo, or — on a phone — take photos with the camera (tap <b>Take another photo</b> once for each page).</p>
@@ -2799,168 +2822,244 @@ body.toc-noscroll{overflow:hidden}
         <li><b>Add more</b> pages at any time.</li>
       </ul>
       <div class="mock">
-        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-image"/></svg> Staging tray</div><span class="pill">3 pages ready</span></div>
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-image"/></svg> Pages to transcribe (3/10)</div><span class="pill">staging tray</span></div>
         <div class="mock-body">
-          <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
-            <div style="width:96px">
-              <div style="height:120px;border:1px solid var(--border-strong);border-radius:8px;background:#fff;padding:10px 8px">
-                <div style="height:4px;background:var(--border);border-radius:3px;width:85%;margin-bottom:6px"></div>
-                <div style="height:4px;background:var(--border);border-radius:3px;width:70%;margin-bottom:6px"></div>
-                <div style="height:4px;background:var(--border);border-radius:3px;width:88%;margin-bottom:6px"></div>
-                <div style="height:4px;background:var(--border);border-radius:3px;width:60%"></div>
+          <p class="small" style="margin:0 0 12px">Crop each page to just the handwriting, then add more pages if your essay continues. Pages are read in this order.</p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:14px">
+            <div style="width:104px;border:1px solid var(--border-strong);border-radius:10px;overflow:hidden;background:#fff">
+              <div style="position:relative;height:132px;background:rgba(0,0,0,.03)">
+                <div style="position:absolute;inset:8px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:10px 8px">
+                  <div style="height:3px;background:#94a3b8;border-radius:2px;width:85%;margin-bottom:6px;transform:rotate(-1deg)"></div>
+                  <div style="height:3px;background:#94a3b8;border-radius:2px;width:70%;margin-bottom:6px"></div>
+                  <div style="height:3px;background:#94a3b8;border-radius:2px;width:88%;margin-bottom:6px;transform:rotate(.5deg)"></div>
+                  <div style="height:3px;background:#94a3b8;border-radius:2px;width:60%"></div>
+                </div>
+                <span style="position:absolute;left:6px;top:6px;background:rgba(255,255,255,.92);border-radius:20px;padding:1px 8px;font-size:11px;font-weight:600;box-shadow:var(--shadow)">1</span>
               </div>
-              <div style="display:flex;justify-content:center;gap:8px;margin-top:5px;color:var(--muted)"><svg class="ic sm"><use href="#i-maximize-2"/></svg><svg class="ic sm"><use href="#i-trash-2"/></svg></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);padding:2px 4px;color:var(--muted)">
+                <span style="display:inline-flex"><svg class="ic sm" style="opacity:.4"><use href="#i-arrow-left"/></svg><svg class="ic sm"><use href="#i-arrow-right"/></svg></span>
+                <span style="display:inline-flex"><svg class="ic sm"><use href="#i-maximize-2"/></svg><svg class="ic sm"><use href="#i-trash-2"/></svg></span>
+              </div>
             </div>
-            <div style="width:96px">
-              <div style="height:120px;border:2px dashed var(--primary);border-radius:8px;background:#fff;padding:10px 8px">
-                <div style="height:4px;background:var(--border);border-radius:3px;width:80%;margin-bottom:6px"></div>
-                <div style="height:4px;background:var(--border);border-radius:3px;width:90%;margin-bottom:6px"></div>
-                <div style="height:4px;background:var(--border);border-radius:3px;width:65%;margin-bottom:6px"></div>
-                <div style="height:4px;background:var(--border);border-radius:3px;width:78%"></div>
+            <div style="width:104px;border:2px solid var(--primary);border-radius:10px;overflow:hidden;background:#fff">
+              <div style="position:relative;height:132px;background:rgba(0,0,0,.03)">
+                <div style="position:absolute;inset:8px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:10px 8px">
+                  <div style="height:3px;background:#94a3b8;border-radius:2px;width:80%;margin-bottom:6px"></div>
+                  <div style="height:3px;background:#94a3b8;border-radius:2px;width:90%;margin-bottom:6px;transform:rotate(-.5deg)"></div>
+                  <div style="height:3px;background:#94a3b8;border-radius:2px;width:65%;margin-bottom:6px"></div>
+                  <div style="height:3px;background:#94a3b8;border-radius:2px;width:78%"></div>
+                </div>
+                <span style="position:absolute;left:6px;top:6px;background:rgba(255,255,255,.92);border-radius:20px;padding:1px 8px;font-size:11px;font-weight:600;box-shadow:var(--shadow)">2</span>
+                <span style="position:absolute;right:6px;top:6px;background:var(--primary);color:#fff;border-radius:20px;padding:1px 8px;font-size:11px;font-weight:600">Cropped</span>
               </div>
-              <div style="display:flex;justify-content:center;gap:8px;margin-top:5px;color:var(--primary)"><svg class="ic sm"><use href="#i-maximize-2"/></svg><svg class="ic sm"><use href="#i-trash-2"/></svg></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);padding:2px 4px;color:var(--muted)">
+                <span style="display:inline-flex"><svg class="ic sm"><use href="#i-arrow-left"/></svg><svg class="ic sm"><use href="#i-arrow-right"/></svg></span>
+                <span style="display:inline-flex;color:var(--primary)"><svg class="ic sm"><use href="#i-maximize-2"/></svg></span>
+                <span style="display:inline-flex"><svg class="ic sm" style="color:#dc2626"><use href="#i-trash-2"/></svg></span>
+              </div>
             </div>
-            <div style="width:96px">
-              <div style="height:120px;border:1px solid var(--border-strong);border-radius:8px;background:#fff;padding:10px 8px">
-                <div style="height:4px;background:var(--border);border-radius:3px;width:75%;margin-bottom:6px"></div>
-                <div style="height:4px;background:var(--border);border-radius:3px;width:84%;margin-bottom:6px"></div>
-                <div style="height:4px;background:var(--border);border-radius:3px;width:58%"></div>
+            <div style="width:104px;border:1px solid var(--border-strong);border-radius:10px;overflow:hidden;background:#fff">
+              <div style="position:relative;height:132px;background:rgba(0,0,0,.03)">
+                <div style="position:absolute;inset:8px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:10px 8px">
+                  <div style="height:3px;background:#94a3b8;border-radius:2px;width:75%;margin-bottom:6px;transform:rotate(1deg)"></div>
+                  <div style="height:3px;background:#94a3b8;border-radius:2px;width:84%;margin-bottom:6px"></div>
+                  <div style="height:3px;background:#94a3b8;border-radius:2px;width:58%"></div>
+                </div>
+                <span style="position:absolute;left:6px;top:6px;background:rgba(255,255,255,.92);border-radius:20px;padding:1px 8px;font-size:11px;font-weight:600;box-shadow:var(--shadow)">3</span>
               </div>
-              <div style="display:flex;justify-content:center;gap:8px;margin-top:5px;color:var(--muted)"><svg class="ic sm"><use href="#i-maximize-2"/></svg><svg class="ic sm"><use href="#i-trash-2"/></svg></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);padding:2px 4px;color:var(--muted)">
+                <span style="display:inline-flex"><svg class="ic sm"><use href="#i-arrow-left"/></svg><svg class="ic sm"><use href="#i-arrow-right"/></svg></span>
+                <span style="display:inline-flex"><svg class="ic sm"><use href="#i-maximize-2"/></svg><svg class="ic sm"><use href="#i-trash-2"/></svg></span>
+              </div>
             </div>
           </div>
-          <div style="display:flex;justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap">
-            <span class="btn sm outline"><svg class="ic sm"><use href="#i-image-plus"/></svg> Take another photo</span>
-            <span class="btn sm outline"><svg class="ic sm"><use href="#i-plus"/></svg> Add files</span>
-            <span class="btn sm primary"><svg class="ic sm"><use href="#i-spell-check"/></svg> Transcribe essay</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="display:inline-flex;gap:6px;flex-wrap:wrap">
+              <span class="btn sm outline"><svg class="ic sm"><use href="#i-image-plus"/></svg> Take another photo</span>
+              <span class="btn sm outline"><svg class="ic sm"><use href="#i-upload"/></svg> Add files</span>
+              <span class="btn sm" style="border:none;background:transparent;color:var(--muted)">Discard all</span>
+            </span>
+            <span class="btn sm primary" style="box-shadow:0 0 10px 2px rgba(56,189,248,.5)"><svg class="ic sm"><use href="#i-file-text"/></svg> Transcribe essay</span>
           </div>
         </div>
       </div>
-      <div class="mock-cap">The staging tray: crop, reorder or remove pages before anything is sent. Only <b>Transcribe essay</b> starts the upload and the OCR.</div>
+      <div class="mock-cap">The staging tray: each page keeps its position number, and page 2 has been cropped (dashed border + <b>Cropped</b> badge). Use the arrows to reorder, crop or remove pages — nothing is uploaded until <b>Transcribe essay</b> starts the OCR.</div>
 
       <h3>11.5 Step 3 — Transcribe &amp; review the transcript</h3>
       <p>Pressing <b>Transcribe essay</b> sends the staged pages to the <b>OCR Model (Writing Assessment)</b> from Settings, which reads the handwriting and keeps the paragraph breaks. It is separate from the <b>Vision Model</b> used for reading-assistant uploads, and offers Claude as well as GPT vision models.</p>
       <div class="callout"><strong>Verbatim, on purpose</strong> The transcription copies your words <i>exactly</i> — spelling and grammar mistakes are kept, because they are what gets checked.</div>
-      <p>Inside an essay, a <b>Scan &rarr; Review transcript &rarr; Assessment</b> step indicator tracks progress and lets you jump back to an earlier step. <b>Review</b> the transcript beside the original scan (zoom, pan, page through), fix any misread words, then press <b>Run writing check</b>.</p>
+      <p>Inside an essay, an <b>Essay progress</b> indicator — <b>Scan &rarr; Review transcript &rarr; Assessment</b> — tracks where you are and lets you jump back to an earlier step. <b>Review</b> the transcript beside the original scan (zoom, page through), fix any misread words, then press <b>Mark writing</b>.</p>
       <div class="mock">
-        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-file-edit"/></svg> Review transcript</div><span class="btn sm outline"><svg class="ic sm"><use href="#i-refresh-cw"/></svg> Re-transcribe</span></div>
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-file-edit"/></svg> Review transcript</div><span class="pill">Plastic Pollution in Hong Kong</span></div>
         <div class="mock-body">
-          <div style="display:flex;align-items:center;gap:6px;justify-content:center;margin-bottom:14px;flex-wrap:wrap">
-            <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:4px 12px;border-radius:20px;background:var(--green-bg);color:var(--green)"><svg class="ic sm"><use href="#i-check"/></svg> 1 · Scan</span>
-            <svg class="ic sm muted"><use href="#i-arrow-right"/></svg>
-            <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:4px 12px;border-radius:20px;background:var(--primary);color:#fff">2 · Review transcript</span>
-            <svg class="ic sm muted"><use href="#i-arrow-right"/></svg>
-            <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:4px 12px;border-radius:20px;background:var(--subtle);color:var(--muted)">3 · Assessment</span>
+          <ol style="display:flex;align-items:center;gap:6px;list-style:none;margin:0 0 14px;padding:0;font-size:13px;flex-wrap:wrap">
+            <li style="display:inline-flex;align-items:center;gap:5px;color:var(--muted)"><span style="display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;border-radius:50%;background:#16a34a;color:#fff"><svg class="ic" style="width:11px;height:11px"><use href="#i-check"/></svg></span> Scan</li>
+            <li style="display:inline-block;width:16px;height:1px;background:var(--border)"></li>
+            <li style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;border-radius:50%;background:var(--primary);color:#fff;font-size:11px;font-weight:700">2</span><span style="display:inline-flex;align-items:center;border-radius:20px;padding:2px 9px;background:rgba(37,99,235,.1);font-weight:600">Review transcript</span></li>
+            <li style="display:inline-block;width:16px;height:1px;background:var(--border)"></li>
+            <li style="display:inline-flex;align-items:center;gap:5px;color:var(--muted)"><span style="display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--border-strong);font-size:11px">3</span> Assessment</li>
+          </ol>
+          <p class="small" style="margin:0 0 10px">Compare the transcript with the original scan and fix any misread words.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;justify-content:flex-end">
+            <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><span style="display:inline-block;width:30px;height:17px;border-radius:20px;background:var(--border);position:relative"><span style="position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:var(--shadow)"></span></span> Double-check transcription</span>
+            <span class="btn sm outline"><svg class="ic sm"><use href="#i-refresh-cw"/></svg> Re-transcribe</span>
+            <span class="btn sm primary" style="box-shadow:0 0 10px 2px rgba(56,189,248,.5)"><svg class="ic sm"><use href="#i-spell-check"/></svg> Mark writing</span>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <div style="flex:1;min-width:180px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--subtle)">
-              <p class="small" style="font-weight:700;margin:0 0 6px">ORIGINAL SCAN</p>
-              <div style="height:86px;border:1px dashed var(--border-strong);border-radius:8px;background:#fff;padding:10px 8px">
-                <div style="height:3px;background:#94a3b8;border-radius:2px;width:82%;margin-bottom:7px;transform:rotate(-1deg)"></div>
-                <div style="height:3px;background:#94a3b8;border-radius:2px;width:68%;margin-bottom:7px"></div>
-                <div style="height:3px;background:#94a3b8;border-radius:2px;width:88%;margin-bottom:7px;transform:rotate(.5deg)"></div>
-                <div style="height:3px;background:#94a3b8;border-radius:2px;width:55%"></div>
+            <div style="flex:1;min-width:200px;border:1px solid var(--border);border-radius:12px;padding:10px;background:#fff">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                <b style="font-size:13px">Original scan</b>
+                <span style="display:inline-flex;gap:3px;color:var(--muted)"><svg class="ic sm"><use href="#i-arrow-left"/></svg><span class="small" style="margin:0 2px">Page 1 / 2</span><svg class="ic sm"><use href="#i-arrow-right"/></svg></span>
               </div>
-              <div style="display:flex;gap:4px;justify-content:flex-end;margin-top:6px"><span class="chip"><svg class="ic sm"><use href="#i-search"/></svg>+</span><span class="chip">&minus;</span></div>
+              <div style="height:120px;border:1px dashed var(--border-strong);border-radius:8px;background:#fff;padding:12px 10px">
+                <div style="height:3px;background:#94a3b8;border-radius:2px;width:82%;margin-bottom:8px;transform:rotate(-1deg)"></div>
+                <div style="height:3px;background:#94a3b8;border-radius:2px;width:68%;margin-bottom:8px"></div>
+                <div style="height:3px;background:#94a3b8;border-radius:2px;width:88%;margin-bottom:8px;transform:rotate(.5deg)"></div>
+                <div style="height:3px;background:#94a3b8;border-radius:2px;width:55%;margin-bottom:8px"></div>
+                <div style="height:3px;background:#94a3b8;border-radius:2px;width:74%"></div>
+              </div>
+              <div style="display:flex;gap:4px;justify-content:flex-end;margin-top:6px;color:var(--muted)"><span class="chip">&minus;</span><span class="chip">60%</span><span class="chip">+</span><span class="chip"><svg class="ic sm"><use href="#i-rotate-ccw"/></svg></span></div>
             </div>
-            <div style="flex:1;min-width:180px;border:1px solid var(--border);border-radius:10px;padding:10px;background:#fff">
-              <p class="small" style="font-weight:700;margin:0 0 6px">TRANSCRIPT (editable)</p>
-              <p style="font-size:13px;line-height:1.7;margin:0">Last Sunday, I went to the beach with my friends. The <code style="background:#fef9c3;border-color:#fde047">[?]</code> was very hot, so we swam in the sea.</p>
-              <p class="small" style="margin:8px 0 0;color:var(--muted)"><code>[?]</code> = a word the AI could not read — replace it by hand (it is ignored by the check if you leave it).</p>
+            <div style="flex:1;min-width:200px;border:1px solid var(--border);border-radius:12px;padding:10px;background:#fff">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                <b style="font-size:13px">Transcript</b>
+                <span class="small" style="margin:0">128 words</span>
+              </div>
+              <div style="min-height:120px;border:1px solid var(--border-strong);border-radius:8px;padding:10px;font-size:13px;line-height:1.75;background:#fff">Last Sunday, I went to the beach with my friends. The <code style="background:#fef9c3;border-color:#fde047">[?]</code> was very hot, so we swam in the sea all afternoon.<br><br>At lunchtime, we ate sandwiches&hellip;</div>
+              <p class="small" style="margin:6px 0 0">Separate paragraphs with a blank line.</p>
             </div>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap;gap:8px">
-            <span class="chip">Double-check transcription: off</span>
-            <span class="btn sm primary"><svg class="ic sm"><use href="#i-highlighter"/></svg> Run writing check</span>
           </div>
         </div>
       </div>
-      <div class="mock-cap">Review the transcript beside the original scan — zoom and pan the scan, fix misreads, then run the check. <code>[?]</code> marks unreadable words; <b>Double-check transcription</b> adds a second verification pass per page.</div>
+      <div class="mock-cap">The Review transcript step: the <b>Essay progress</b> indicator on top, then the resizable split — <b>Original scan</b> (page through, zoom) beside the editable <b>Transcript</b> with its word count. <code>[?]</code> marks unreadable words; <b>Double-check transcription</b> adds a second verification pass per page.</div>
       <ul>
+        <li><code>[?]</code> marks a word the AI could not read — replace it by hand; it is ignored by the check if you leave it.</li>
         <li>Turn on <b>Double-check transcription</b> before (re-)transcribing if you find the AI quietly corrects spelling or grammar mistakes while reading: a second pass per page compares the text with the scan and restores anything that was changed. It is slower and uses twice the vision-model calls.</li>
-        <li>The results step has three tabs — <b>AI Writing Assessment</b> opens first (§11.7), the <b>Corrections &amp; explanations</b> tab holds the marked-up essay (§11.6), and <b>Enhanced Essays</b> generates improved versions of your writing on request (§11.8).</li>
+        <li>The results step has three tabs — <b>AI Writing Assessment</b> opens first (§11.7), the <b>Corrections &amp; Explanations</b> tab holds the marked-up essay (§11.6), and <b>Enhanced Essays</b> generates improved versions of your writing on request (§11.8).</li>
       </ul>
 
-      <h3>11.6 Step 4 — Corrections &amp; explanations</h3>
+      <h3>11.6 Step 4 — Corrections &amp; Explanations</h3>
       <p>The check marks the essay <b>inline</b> — colour-coded by category with a numbered superscript — in <b>two tiers</b>:</p>
       <table class="ref">
         <tr><th>Tier</th><th>What it covers</th><th>How it looks</th></tr>
-        <tr><td><b>Errors</b></td><td>Things that are wrong: subject&ndash;verb agreement, tense, articles, prepositions, run-ons, spelling, punctuation and more.</td><td>Coloured highlight + number</td></tr>
+        <tr><td><b>Errors</b></td><td>Things that are wrong: subject&ndash;verb agreement, tense, articles, prepositions, run-ons, spelling, punctuation and more.</td><td>Solid colour highlight + number</td></tr>
         <tr><td><b>Suggestions</b></td><td>Grammatical but unclear or improvable text: <i>Unclear / awkward phrasing</i>, <i>Chinglish (literal translation)</i>, <i>Wordy &ndash; be more concise</i>, <i>Stronger word choice</i>.</td><td><b>Dotted underline</b> + number</td></tr>
       </table>
-      <p><b>Hover or tap</b> a highlight for a quick card showing the correction and a short grammar note; the side cards give the detail — <b>Original</b> as a red-strikethrough &rarr; green change, the <b>Correction</b> and the <b>Explanation</b>. Suggestion cards are tagged <b>Suggestion</b> and add a <b>Clearer version</b>, up to three <b>Other ways to say it</b>, and a <b>Why this reads better</b> note that explains, from the reader's point of view, why the original is confusing, unnatural or wordy.</p>
+      <p><b>Hover or tap</b> a highlight for a quick popover showing the category, the correction and a short grammar note; the side cards give the full detail. Suggestion cards are tagged <b>Suggestion</b> and add a <b>Clearer version</b>, up to three <b>Other ways to say it</b>, and a <b>Why this reads better</b> note that explains, from the reader's point of view, why the original is confusing, unnatural or wordy.</p>
       <div class="mock">
-        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-highlighter"/></svg> Corrections &amp; explanations</div><span class="pill">1 error · 1 suggestion</span></div>
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-spell-check"/></svg> Corrections &amp; Explanations</div><span class="pill" style="display:inline-flex;align-items:center;gap:5px;border-radius:20px;border:1px solid var(--border-strong);padding:3px 10px;font-size:12px"><span style="font-weight:600">English</span><span style="display:inline-block;width:30px;height:17px;border-radius:20px;background:var(--border);position:relative"><span style="position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:var(--shadow)"></span></span><span style="color:var(--muted)">繁體中文</span></span></div>
         <div class="mock-body">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px">
-            <span class="chip">Tense 1</span><span class="chip yellow">Wordy 1</span>
-            <span class="small" style="margin-left:auto">Hide all / Show all</span>
-          </div>
-          <p style="font-size:13.5px;line-height:2;background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:0 0 12px">Last Sunday I <span style="background:rgba(239,68,68,.1);text-decoration:underline wavy #dc2626;text-underline-offset:4px">have gone</span><sup style="color:#dc2626;font-weight:700">1</sup> to the beach with my friends. The weather was <span style="border-bottom:2px dotted #d97706">very very hot</span><sup style="color:#d97706;font-weight:700">2</sup>, so we swam in the sea all afternoon.</p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <div style="flex:1;min-width:220px;border:1px solid var(--border);border-left:4px solid #dc2626;border-radius:10px;padding:12px;background:#fff">
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><b style="font-size:12.5px">1 · Tense</b></div>
-              <p style="margin:0 0 5px;font-size:13px"><s style="color:#dc2626">have gone</s> <svg class="ic sm" style="color:var(--muted)"><use href="#i-arrow-right"/></svg> <b style="color:#16a34a">went</b></p>
-              <p class="small" style="margin:0"><b>Explanation:</b> &ldquo;Last Sunday&rdquo; is a finished time — use the past simple.</p>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span style="font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--muted);margin-right:4px">ERRORS</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border-strong);border-radius:20px;padding:3px 10px;font-size:12px;background:#fff"><span style="width:10px;height:10px;border-radius:50%;background:#f97316;display:inline-block"></span> Tense / time frame <b style="color:var(--muted)">1</b></span>
+              <span class="btn sm" style="border:none;background:transparent;color:var(--muted);padding:2px 6px">Hide group</span>
             </div>
-            <div style="flex:1;min-width:220px;border:1px solid var(--border);border-left:4px solid #d97706;border-radius:10px;padding:12px;background:#fff">
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><b style="font-size:12.5px">2 · Wordy &ndash; be more concise</b><span class="chip yellow">Suggestion</span></div>
-              <p style="margin:0 0 5px;font-size:13px"><b>Clearer version:</b> <b style="color:#16a34a">scorching</b></p>
-              <p class="small" style="margin:0 0 5px"><b>Other ways to say it:</b> boiling · sweltering</p>
-              <p class="small" style="margin:0"><b>Why this reads better:</b> one strong adjective beats a repeated weak one.</p>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span style="font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--muted);margin-right:4px">SUGGESTIONS</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border-strong);border-radius:20px;padding:3px 10px;font-size:12px;background:#fff"><span style="width:10px;height:10px;border-radius:50%;background:#a7b620;display:inline-block"></span> Wordy &ndash; be more concise <b style="color:var(--muted)">1</b></span>
+              <span class="btn sm" style="border:none;background:transparent;color:var(--muted);padding:2px 6px">Hide group</span>
             </div>
           </div>
-          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:11.5px">
-            <span style="display:inline-flex;align-items:center;gap:5px"><i style="width:12px;height:12px;border-radius:3px;background:rgba(239,68,68,.35);display:inline-block"></i> <b>Errors</b> — hide/show</span>
-            <span style="display:inline-flex;align-items:center;gap:5px"><i style="width:12px;height:12px;border-radius:3px;border-bottom:2px dotted #d97706;display:inline-block"></i> <b>Suggestions</b> — hide/show</span>
+          <div style="display:grid;gap:14px;grid-template-columns:minmax(0,1fr)">
+            <div style="border:1px solid var(--border);border-radius:12px;background:#fff;padding:20px">
+              <p style="font-size:15px;line-height:2.3;margin:0">Last Sunday I <span style="background:#fed7aa;border:1px solid rgba(0,0,0,.1);border-radius:6px;padding:1px 4px">have gone<sup style="font-size:9px;font-weight:600;opacity:.8"> (1)</sup></span> to the beach with my friends. The weather was <span style="background:#eef1b4;border:1px solid rgba(0,0,0,.1);border-radius:6px;padding:1px 4px;text-decoration:underline dotted #a7b620 2px;text-underline-offset:4px">very very hot<sup style="font-size:9px;font-weight:600;opacity:.8"> (2)</sup></span>, so we swam in the sea all afternoon.</p>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <div style="flex:1;min-width:230px;border:1px solid var(--border);border-left:4px solid #f97316;border-radius:12px;padding:14px;background:#fff;box-shadow:var(--shadow)">
+                <div style="display:flex;align-items:center;gap:7px">
+                  <span style="display:inline-flex;min-width:20px;height:20px;align-items:center;justify-content:center;border-radius:50%;background:#ea580c;color:#fff;font-size:11px;font-weight:700;padding:0 4px">1</span>
+                  <span style="font-size:12.5px;color:var(--muted)">Tense / time frame</span>
+                </div>
+                <p style="margin:10px 0 2px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--muted)">ORIGINAL</p>
+                <p style="margin:2px 0 0;font-size:13px;line-height:1.6">Last Sunday I <span style="background:#fee2e2;border-radius:3px;padding:0 2px;font-weight:600;color:#b91c1c">have gone</span> to the beach&hellip;</p>
+                <div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px"><span style="background:#fee2e2;border-radius:4px;padding:1px 6px;font-weight:600;color:#b91c1c;text-decoration:line-through">have gone</span><svg class="ic sm muted"><use href="#i-arrow-right"/></svg><span style="background:#dcfce7;border-radius:4px;padding:1px 6px;font-weight:500;color:#166534">went</span></div>
+                <p style="margin:10px 0 2px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#15803d">CORRECTIONS</p>
+                <p style="margin:2px 0 0;font-size:13px;line-height:1.6;color:#15803d">Last Sunday I <b>went</b> to the beach&hellip;</p>
+                <p style="margin:10px 0 2px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--muted)">EXPLANATION</p>
+                <p style="margin:2px 0 0;font-size:13px;line-height:1.6">&ldquo;Last Sunday&rdquo; is a finished time — use the past simple to describe a completed action.</p>
+              </div>
+              <div style="flex:1;min-width:230px;border:1px solid var(--border);border-left:4px solid #a7b620;border-radius:12px;padding:14px;background:#fff;box-shadow:var(--shadow)">
+                <div style="display:flex;align-items:center;gap:7px">
+                  <span style="display:inline-flex;min-width:20px;height:20px;align-items:center;justify-content:center;border-radius:50%;background:#7f8b18;color:#fff;font-size:11px;font-weight:700;padding:0 4px">2</span>
+                  <span style="font-size:12.5px;color:var(--muted)">Wordy &ndash; be more concise</span>
+                  <span style="margin-left:auto;border:1px dashed var(--border-strong);border-radius:20px;padding:1px 8px;font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--muted)">SUGGESTION</span>
+                </div>
+                <p style="margin:10px 0 2px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--muted)">ORIGINAL</p>
+                <p style="margin:2px 0 0;font-size:13px;line-height:1.6">The weather was <span style="background:#fee2e2;border-radius:3px;padding:0 2px;font-weight:600;color:#b91c1c">very very hot</span>, so&hellip;</p>
+                <p style="margin:10px 0 2px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#15803d">CLEARER VERSION</p>
+                <p style="margin:2px 0 0;font-size:13px;line-height:1.6;color:#15803d">The weather was <b>scorching</b>, so&hellip;</p>
+                <p style="margin:10px 0 2px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--muted)">OTHER WAYS TO SAY IT</p>
+                <div style="display:flex;flex-direction:column;gap:4px"><span style="border:1px solid var(--border);border-radius:6px;background:rgba(0,0,0,.02);padding:3px 8px;font-size:12.5px">boiling</span><span style="border:1px solid var(--border);border-radius:6px;background:rgba(0,0,0,.02);padding:3px 8px;font-size:12.5px">sweltering</span></div>
+                <p style="margin:10px 0 2px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--muted)">WHY THIS READS BETTER</p>
+                <p style="margin:2px 0 0;font-size:13px;line-height:1.6">One strong adjective beats a repeated weak one — the sentence reads faster and sounds more precise.</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      <div class="mock-cap">A marked-up essay with an error (wavy underline) and a suggestion (dotted underline), their side cards, and the two-row legend below.</div>
-      <p>The legend has an <b>Errors</b> row and a <b>Suggestions</b> row, each with its own hide/show button. Click a <b>category chip</b> above the essay to hide or show that error type (highlights and cards together), or use <b>Hide all / Show all</b> to toggle every category. Numbers stay the same while you filter, and the filter is only a view — it resets when you open another essay, and the Word export always includes everything.</p>
-      <p>Suggestions are optional polish: the clean <b>Corrected essay</b> applies errors only, while a separate <b>Polished essay</b> section applies the suggestions too.</p>
+      <div class="mock-cap">The Corrections &amp; Explanations tab: the two-tier legend (each chip toggles its category; <b>Hide group</b> hides a whole tier), the marked essay, and the matching side cards. Highlight <span style="white-space:nowrap">(1)</span> ↔ card <span style="white-space:nowrap">(1)</span> are cross-linked — clicking one scrolls to the other.</div>
+      <p>The legend has an <b>Errors</b> row and a <b>Suggestions</b> row, each with its own <b>Hide group / Show group</b> button. Click a <b>category chip</b> to hide or show that error type (highlights and cards together), or hide every category one by one — a counter shows <i>&ldquo;Showing X of Y&rdquo;</i> while anything is hidden. Numbers stay the same while you filter, and the filter is only a view — it resets when you open another essay, and the Word export always includes everything.</p>
+      <p>Suggestions are optional polish: the clean <b>Corrected essay</b> in the Word export applies errors only, while a separate <b>Polished essay</b> section applies the suggestions too.</p>
 
       <h3>11.7 The AI Writing Assessment — HKDSE band scores</h3>
-      <p>The <b>AI Writing Assessment</b> tab scores the writing against the HKDSE marking scheme, and it fills in <b>automatically right after the check</b>: the AI — taking the role of an HKDSE English Language Paper 2 marker — reads the detected error counts as evidence and awards a <b>0&ndash;7 band for each criterion</b> — <b>Content (C)</b>, <b>Language (L)</b> and <b>Organization (O)</b> — plus an <b>overall 0&ndash;21</b> band, the sum of the three criterion scores. Running <b>Check again</b> re-runs it the same way.</p>
+      <p>The <b>AI Writing Assessment</b> tab scores the writing against the HKDSE marking scheme, and it fills in <b>automatically right after the check</b>: the AI — taking the role of an HKDSE English Language Paper 2 marker — reads the detected error counts as evidence and awards a <b>0&ndash;7 band for each criterion</b> — <b>Content (C)</b>, <b>Language (L)</b> and <b>Organization (O)</b> — plus an <b>overall 0&ndash;21</b> band, the sum of the three criterion scores. Running <b>Mark again</b> re-runs it the same way.</p>
       <div class="mock">
-        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-gauge"/></svg> AI Writing Assessment</div><span class="btn sm" style="background:var(--green);border-color:var(--green);color:#fff">Overall 14 / 21</span></div>
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-medal"/></svg> AI Writing Assessment tab</div><span class="pill">results step</span></div>
         <div class="mock-body">
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-            <div style="flex:1;min-width:140px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff">
-              <div style="display:flex;justify-content:space-between;font-size:12px"><b>Content (C)</b><b style="color:var(--primary)">5 / 7</b></div>
-              <div class="progress" style="margin-top:8px"><i style="width:71%"></i></div>
+          <div style="border:1px solid var(--border);border-radius:12px;padding:16px;background:linear-gradient(135deg,#f5f3ff,#f0f9ff)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <div style="display:flex;align-items:center;gap:9px;min-width:0">
+                <svg class="ic lg" style="color:#7c3aed;flex:none"><use href="#i-medal"/></svg>
+                <div>
+                  <b style="font-size:14px;display:block">AI Writing Assessment</b>
+                  <span class="small" style="display:block">Each HKDSE Writing criterion (Content, Language, Organization) is scored 0&ndash;7; the overall is their sum, out of 21 · Assessed 2 Nov, 14:32</span>
+                </div>
+              </div>
+              <span class="btn sm outline"><svg class="ic sm"><use href="#i-refresh-cw"/></svg> Re-assess</span>
             </div>
-            <div style="flex:1;min-width:140px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff">
-              <div style="display:flex;justify-content:space-between;font-size:12px"><b>Language (L)</b><b style="color:var(--primary)">6 / 7</b></div>
-              <div class="progress" style="margin-top:8px"><i style="width:86%"></i></div>
+            <div style="display:grid;gap:10px;grid-template-columns:9rem minmax(0,1fr);margin-top:14px">
+              <div style="border:1px solid var(--border);border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px">
+                <span style="font-size:10.5px;font-weight:600;letter-spacing:.06em;color:var(--muted);text-transform:uppercase">Overall</span>
+                <span style="font-size:34px;font-weight:700;line-height:1.15">14 <span style="font-size:15px;font-weight:400;color:var(--muted)">/ 21</span></span>
+              </div>
+              <div style="display:grid;gap:10px;grid-template-columns:repeat(3,1fr)">
+                <div style="border:1px solid var(--border);border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;text-align:center"><span class="small" style="margin-bottom:2px">Content (C)</span><span style="font-size:22px;font-weight:700">5 <span style="font-size:13px;font-weight:400;color:var(--muted)">/ 7</span></span></div>
+                <div style="border:1px solid var(--border);border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;text-align:center"><span class="small" style="margin-bottom:2px">Language (L)</span><span style="font-size:22px;font-weight:700">6 <span style="font-size:13px;font-weight:400;color:var(--muted)">/ 7</span></span></div>
+                <div style="border:1px solid var(--border);border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;text-align:center"><span class="small" style="margin-bottom:2px">Organization (O)</span><span style="font-size:22px;font-weight:700">3 <span style="font-size:13px;font-weight:400;color:var(--muted)">/ 7</span></span></div>
+              </div>
             </div>
-            <div style="flex:1;min-width:140px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff">
-              <div style="display:flex;justify-content:space-between;font-size:12px"><b>Organization (O)</b><b style="color:var(--primary)">3 / 7</b></div>
-              <div class="progress" style="margin-top:8px"><i style="width:43%"></i></div>
-            </div>
-          </div>
-          <p class="small" style="font-weight:700;color:var(--muted);margin:0 0 6px">LANGUAGE SUB-SCORES</p>
-          <div style="display:flex;flex-direction:column;gap:5px">
-            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px"><span style="width:150px;color:var(--muted)">Grammar</span><div class="progress" style="flex:1;height:6px"><i style="width:83%;background:#2563eb"></i></div><b style="width:16px;text-align:right">5</b></div>
-            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px"><span style="width:150px;color:var(--muted)">Sentence Structure</span><div class="progress" style="flex:1;height:6px"><i style="width:83%;background:#7c3aed"></i></div><b style="width:16px;text-align:right">5</b></div>
-            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px"><span style="width:150px;color:var(--muted)">Vocabulary</span><div class="progress" style="flex:1;height:6px"><i style="width:100%;background:#0891b2"></i></div><b style="width:16px;text-align:right">6</b></div>
-            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px"><span style="width:150px;color:var(--muted)">Spelling &amp; Punctuation</span><div class="progress" style="flex:1;height:6px"><i style="width:100%;background:#ea580c"></i></div><b style="width:16px;text-align:right">6</b></div>
-            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px"><span style="width:150px;color:var(--muted)">Register, Tone &amp; Style</span><div class="progress" style="flex:1;height:6px"><i style="width:100%;background:#db2777"></i></div><b style="width:16px;text-align:right">6</b></div>
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-            <div style="flex:1;min-width:200px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--green-bg)">
-              <b style="font-size:12px;color:var(--green)">Strengths</b>
-              <p class="small" style="margin:4px 0 0">&ldquo;You use a good range of vocabulary to describe the scene&hellip;&rdquo;</p>
-            </div>
-            <div style="flex:1;min-width:200px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--amber-bg)">
-              <b style="font-size:12px;color:var(--amber)">Areas to improve</b>
-              <p class="small" style="margin:4px 0 0">&ldquo;Link your paragraphs more clearly with connectors&hellip;&rdquo;</p>
+            <div style="border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.6);padding:12px;margin-top:12px">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+                <b style="font-size:13px">Language (L)</b>
+                <span style="border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;background:rgba(124,58,237,.1);color:#6d28d9">6 / 7</span>
+              </div>
+              <div style="border:1px solid var(--border);border-radius:10px;background:#fff;padding:10px 12px;margin-bottom:10px">
+                <p style="margin:0 0 8px;font-size:10.5px;font-weight:600;letter-spacing:.06em;color:var(--muted);text-transform:uppercase">Sub-scores</p>
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  <div style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span style="width:150px;flex:none">Grammar</span><div style="flex:1;height:8px;border-radius:20px;background:var(--border);overflow:hidden"><i style="display:block;height:100%;width:86%;border-radius:20px;background:#10b981"></i></div><b style="width:14px;text-align:right;font-size:12px">6</b></div>
+                  <div style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span style="width:150px;flex:none">Sentence Structure</span><div style="flex:1;height:8px;border-radius:20px;background:var(--border);overflow:hidden"><i style="display:block;height:100%;width:71%;border-radius:20px;background:#0ea5e9"></i></div><b style="width:14px;text-align:right;font-size:12px">5</b></div>
+                  <div style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span style="width:150px;flex:none">Vocabulary</span><div style="flex:1;height:8px;border-radius:20px;background:var(--border);overflow:hidden"><i style="display:block;height:100%;width:86%;border-radius:20px;background:#10b981"></i></div><b style="width:14px;text-align:right;font-size:12px">6</b></div>
+                  <div style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span style="width:150px;flex:none">Spelling &amp; Punctuation</span><div style="flex:1;height:8px;border-radius:20px;background:var(--border);overflow:hidden"><i style="display:block;height:100%;width:71%;border-radius:20px;background:#0ea5e9"></i></div><b style="width:14px;text-align:right;font-size:12px">5</b></div>
+                  <div style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span style="width:150px;flex:none">Register, Tone &amp; Style</span><div style="flex:1;height:8px;border-radius:20px;background:var(--border);overflow:hidden"><i style="display:block;height:100%;width:86%;border-radius:20px;background:#10b981"></i></div><b style="width:14px;text-align:right;font-size:12px">6</b></div>
+                </div>
+              </div>
+              <div style="display:grid;gap:10px;grid-template-columns:1fr 1fr">
+                <div style="border:1px solid var(--border);border-radius:10px;background:#fff;padding:10px 12px">
+                  <p style="margin:0 0 4px;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:#047857"><svg class="ic sm"><use href="#i-check-circle-2"/></svg> Strengths</p>
+                  <ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.55"><li>You use a good range of vocabulary to describe the scene.</li></ul>
+                </div>
+                <div style="border:1px solid var(--border);border-radius:10px;background:#fff;padding:10px 12px">
+                  <p style="margin:0 0 4px;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:#b45309"><svg class="ic sm"><use href="#i-alert-triangle"/></svg> Areas to improve</p>
+                  <ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.55"><li>Link your paragraphs more clearly with connectors.</li></ul>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-      <div class="mock-cap">The AI Writing Assessment panel: a 0&ndash;7 band per criterion, the overall 0&ndash;21 in the header, colour-coded sub-score bars and bilingual strengths / areas to improve quoting your own sentences.</div>
-      <p>Each criterion also gets the <b>sub-scores</b> shown above, plus bilingual <b>Strengths</b> / <b>Areas to improve</b> bullets that quote your own sentences:</p>
+      <div class="mock-cap">The AI Writing Assessment panel: the overall out of 21 beside a card per criterion; each criterion expands into colour-coded <b>Sub-scores</b> bars and bilingual <b>Strengths</b> / <b>Areas to improve</b> bullets that quote your own sentences. Students see this tab read-only once the assessment is saved.</div>
+      <p>Each criterion also gets the <b>sub-scores</b> shown above (bar colour tracks the band), plus bilingual <b>Strengths</b> / <b>Areas to improve</b> bullets that quote your own sentences:</p>
       <table class="ref">
         <tr><th>Criterion</th><th>Sub-scores</th></tr>
         <tr><td><b>Language (L)</b></td><td>Grammar · Sentence Structure · Vocabulary · Spelling &amp; Punctuation · Register, Tone &amp; Style</td></tr>
@@ -2983,19 +3082,34 @@ body.toc-noscroll{overflow:hidden}
         <tr><td><b>Heavy Enhancement</b></td><td>An <b>aspirational model answer</b> — rewrites sentences with advanced vocabulary, varied structures (inversions, complex clauses) and stronger transitions, lifting the register toward top-tier <b>HKDSE Level 5**</b> while preserving your core arguments and task points, so you can see higher-level alternatives built on your own ideas.</td></tr>
       </table>
       <div class="mock">
-        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-wand-2"/></svg> Enhanced Essays</div><span style="display:inline-flex;border:1px solid var(--border-strong);border-radius:8px;overflow:hidden;font-size:11px;font-weight:700"><span style="padding:4px 14px;background:var(--primary);color:#fff">Light</span><span style="padding:4px 14px;color:var(--muted)">Heavy</span></span></div>
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-wand-2"/></svg> Enhanced Essays tab</div><span class="pill">results step</span></div>
         <div class="mock-body">
-          <p style="font-size:13px;line-height:1.8;background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px;margin:0 0 10px">Last Sunday I went to the beach with my friends. The weather was scorching, so we swam in the sea all afternoon&hellip;</p>
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-            <span class="small" style="margin:0">Your draft, cleaned up — same voice, same ideas.</span>
-            <span class="btn sm primary"><svg class="ic sm"><use href="#i-book-open"/></svg> Use as reading text</span>
+          <div style="border:1px solid var(--border);border-radius:12px;padding:16px;background:linear-gradient(135deg,#fffbeb,#fff1f2)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <div style="display:flex;align-items:center;gap:9px;min-width:0">
+                <svg class="ic lg" style="color:#d97706;flex:none"><use href="#i-wand-2"/></svg>
+                <div>
+                  <b style="font-size:14px;display:block">Enhanced Essays</b>
+                  <span class="small" style="display:block">Two improved versions of your essay, generated on request · Generated 2 Nov, 14:40</span>
+                </div>
+              </div>
+              <span class="btn sm outline"><svg class="ic sm"><use href="#i-refresh-cw"/></svg> Regenerate</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px">
+              <span style="display:inline-flex;gap:2px;background:var(--subtle);border-radius:8px;padding:3px;font-size:12.5px;font-weight:600"><span style="padding:4px 12px;border-radius:6px;background:#fff;box-shadow:var(--shadow)">Light Enhancement</span><span style="padding:4px 12px;border-radius:6px;color:var(--muted)">Heavy Enhancement</span></span>
+              <span class="btn sm primary" style="box-shadow:0 0 10px 2px rgba(56,189,248,.5)"><svg class="ic sm"><use href="#i-book-open"/></svg> Use as reading text</span>
+            </div>
+            <p class="small" style="margin:10px 0 0">Polishing and minor corrections: fixes slips, typos, awkward phrasing and punctuation while keeping your own voice, sentence structures and ideas.</p>
+            <div style="border:1px solid var(--border);border-radius:12px;background:#fff;padding:18px;margin-top:10px">
+              <p style="font-size:14px;line-height:2;margin:0">Last Sunday I went to the beach with my friends. The weather was scorching, so we swam in the sea all afternoon&hellip;</p>
+            </div>
           </div>
         </div>
       </div>
-      <div class="mock-cap">Enhanced Essays — <b>Light</b> is your cleaned-up draft; switch to <b>Heavy</b> for the Level 5** model answer. Either version can be loaded back into the reading workspace.</div>
+      <div class="mock-cap">The Enhanced Essays panel: the <b>Light / Heavy Enhancement</b> switcher (each shows a one-line description of the version), the essay text, and <b>Use as reading text</b> to load the selected version back into the reading workspace.</div>
       <ul>
         <li><b>Students get one generation per essay</b> — once saved, the panel becomes read-only and only staff can regenerate.</li>
-        <li><b>Re-generating is a staff action</b> (from the <b>Student essays</b> view); a fresh <b>transcription</b> or <b>check</b> resets the panel so it can be generated again against the new text.</li>
+        <li><b>Re-generating is a staff action</b> (<b>Regenerate</b>, from the <b>Student essays</b> view); a fresh <b>transcription</b> or <b>check</b> resets the panel so it can be generated again against the new text.</li>
         <li>The wording follows the <b>English / 繁體中文</b> switch, and it is generated by the same <b>Writing Assessment Model</b> as the corrections and assessment.</li>
         <li>Press <b>Use as reading text</b> to load the selected version into the main page's <b>Select Text</b> section as a new reading text, marked <b>From Writing</b> — the lesson continues with the mind map, adapted text and every other reading activity (§4.3).</li>
       </ul>
@@ -3004,7 +3118,7 @@ body.toc-noscroll{overflow:hidden}
       <ul>
         <li>The <b>English / 繁體中文</b> switch changes the language of the grammar notes instantly.</li>
         <li><b>Export to Word</b> produces the marked essay, a clean corrected copy, numbered notes and the AI Writing Assessment.</li>
-        <li><b>Original scan</b> and <b>Check again</b> live in the <b>&ldquo;More actions&rdquo;</b> menu.</li>
+        <li><b>Original scan</b> and <b>Mark again</b> live in the <b>&ldquo;More actions&rdquo;</b> menu.</li>
         <li>The <b>Learn from mistakes</b> button in the same toolbar turns the corrections into lessons — see §11.10.</li>
       </ul>
       <div class="callout"><strong>Choosing the model</strong> Pick the <b>Writing Assessment Model</b> in Settings &rarr; Models (<code>gpt-6.2-sol</code> by default; <code>gpt-6.1-sol</code>, <code>gpt-6.1-terra</code>, <code>deepseek-flash</code>, <code>gemini-4-hydrogen</code> and <code>gemini-3.8-flash</code> are also available to every user. <code>claude-sonnet-5-5</code> is a preview model — offered only to admins/super-admins and Meter users). Corrections follow HKDSE Writing &ldquo;Language&rdquo; expectations and favour minimal edits that keep the student's own meaning and voice.</div>
@@ -3015,28 +3129,75 @@ body.toc-noscroll{overflow:hidden}
         <li>Pick up to <b>6 categories</b> from the essay's corrections — errors and suggestions are listed separately, and <b>Top 3</b> selects the most frequent for you.</li>
         <li>Set your level on the <b>age slider</b> — lessons and exercises are written for that level.</li>
       </ul>
-      <p>Each category becomes a topic whose <b>three stages unlock in order</b>:</p>
       <div class="mock">
-        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-brain"/></svg> Learn from mistakes — Tenses</div><span class="pill">topic 1 of 3</span></div>
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-graduation-cap"/></svg> Learn from your mistakes — setup</div><span class="pill">one dialog</span></div>
         <div class="mock-body">
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <div style="flex:1;min-width:150px;border:1px solid var(--green);border-radius:10px;padding:12px;background:var(--green-bg)">
-              <div style="display:flex;align-items:center;gap:6px"><svg class="ic sm" style="color:var(--green)"><use href="#i-book-open"/></svg><b style="font-size:12.5px">1 · Lesson</b><svg class="ic sm" style="color:var(--green);margin-left:auto"><use href="#i-check"/></svg></div>
-              <p class="small" style="margin:6px 0 0">Rules, examples and your own mistakes</p>
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px"><svg class="ic"><use href="#i-graduation-cap"/></svg><b style="font-size:14px">Learn from your mistakes</b></div>
+          <p class="small" style="margin:0 0 12px">Pick the kinds of mistakes you want to understand. You will get a short lesson, practice exercises and a quiz for each one, built from your own essay.</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <b style="font-size:13px">What do you want to learn about?</b>
+            <span style="display:inline-flex;gap:4px"><span class="btn sm outline" style="border:none;background:transparent;color:var(--muted);padding:2px 8px">Top 3</span><span class="btn sm outline" style="border:none;background:transparent;color:var(--muted);padding:2px 8px">Clear</span></span>
+          </div>
+          <p style="margin:0 0 5px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--muted)">ERRORS</p>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+            <div style="display:flex;align-items:center;gap:10px;border:2px solid var(--primary);border-radius:10px;padding:8px 12px;background:rgba(37,99,235,.05)">
+              <span style="width:15px;height:15px;border:1px solid var(--border-strong);border-radius:4px;background:var(--primary);display:inline-flex;align-items:center;justify-content:center;color:#fff"><svg style="width:10px;height:10px"><use href="#i-check"/></svg></span>
+              <span style="width:10px;height:10px;border-radius:50%;background:#f97316;display:inline-block"></span>
+              <span style="flex:1;font-size:13px;font-weight:500">Tense / time frame</span>
+              <span style="border-radius:20px;background:var(--subtle);padding:2px 9px;font-size:11.5px;font-weight:600;color:var(--muted)">4 mistakes</span>
             </div>
-            <div style="flex:1;min-width:150px;border:2px solid var(--primary);border-radius:10px;padding:12px;background:var(--primary-soft)">
-              <div style="display:flex;align-items:center;gap:6px"><svg class="ic sm" style="color:var(--primary)"><use href="#i-pencil"/></svg><b style="font-size:12.5px">2 · Practice</b></div>
-              <p class="small" style="margin:6px 0 0">Hints, retries, instant feedback</p>
-              <div class="progress" style="margin-top:8px"><i style="width:60%"></i></div>
+            <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:#fff">
+              <span style="width:15px;height:15px;border:1px solid var(--border-strong);border-radius:4px;display:inline-block"></span>
+              <span style="width:10px;height:10px;border-radius:50%;background:#d97706;display:inline-block"></span>
+              <span style="flex:1;font-size:13px;font-weight:500">Articles</span>
+              <span style="border-radius:20px;background:var(--subtle);padding:2px 9px;font-size:11.5px;font-weight:600;color:var(--muted)">2 mistakes</span>
             </div>
-            <div style="flex:1;min-width:150px;border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--subtle);opacity:.75">
-              <div style="display:flex;align-items:center;gap:6px"><svg class="ic sm muted"><use href="#i-lock"/></svg><b style="font-size:12.5px">3 · Quiz</b></div>
-              <p class="small" style="margin:6px 0 0">Unlocks after practice</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--border);padding-top:12px">
+            <div style="flex:1;min-width:200px">
+              <b style="font-size:13px;display:block">Your level</b>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+                <span class="small" style="margin:0">8</span>
+                <div style="flex:1;height:6px;background:var(--border);border-radius:20px;position:relative"><span style="position:absolute;left:0;top:0;height:100%;width:45%;background:var(--primary);border-radius:20px"></span><i style="position:absolute;left:45%;top:50%;transform:translate(-50%,-50%);width:16px;height:16px;background:#fff;border:3px solid var(--primary);border-radius:50%;box-shadow:var(--shadow)"></i></div>
+                <span class="small" style="margin:0">18</span>
+                <b style="font-size:12px;color:var(--primary)">13</b>
+              </div>
+              <p class="small" style="margin:4px 0 0">Lessons and exercises are written for this level (age 13).</p>
+            </div>
+            <span style="display:inline-flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="small" style="margin:0">2 of 6 selected</span><span class="btn sm primary"><svg class="ic sm"><use href="#i-play"/></svg> Start learning</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">The setup dialog: category rows show their colour dot and how many times the mistake appeared; <b>Top 3</b> pre-selects the most frequent, and the <b>Your level</b> age slider calibrates the writing.</div>
+      <p>Each category becomes a topic in a <b>Learning path</b> whose <b>three stages unlock in order</b>:</p>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-graduation-cap"/></svg> Learning path</div><span class="pill">learn page sidebar</span></div>
+        <div class="mock-body">
+          <div style="display:flex;gap:14px;flex-wrap:wrap">
+            <div style="flex:1;min-width:230px;max-width:300px;border:1px solid var(--border);border-radius:12px;background:#fff;padding:12px;box-shadow:var(--shadow)">
+              <p style="display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;font-weight:600"><span style="width:10px;height:10px;border-radius:50%;background:#f97316;display:inline-block"></span><span style="flex:1">Tense / time frame</span><svg class="ic sm" style="color:#16a34a"><use href="#i-check"/></svg></p>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="display:flex;align-items:center;gap:8px;border-radius:8px;padding:5px 8px;font-size:12.5px;color:var(--muted)"><svg class="ic sm"><use href="#i-book-open"/></svg><span style="flex:1">Lesson</span><svg class="ic sm" style="color:#16a34a"><use href="#i-check"/></svg></div>
+                <div style="display:flex;align-items:center;gap:8px;border-radius:8px;padding:5px 8px;font-size:12.5px;background:var(--primary);color:#fff"><svg class="ic sm"><use href="#i-pencil"/></svg><span style="flex:1">Practice</span><b style="font-size:11px">60%</b></div>
+                <div style="display:flex;align-items:center;gap:8px;border-radius:8px;padding:5px 8px;font-size:12.5px;color:var(--muted);opacity:.6"><svg class="ic sm"><use href="#i-lock"/></svg><span style="flex:1">Quiz</span></div>
+              </div>
+            </div>
+            <div style="flex:1;min-width:230px;max-width:300px;border:1px solid var(--border);border-radius:12px;background:#fff;padding:12px">
+              <p style="display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;font-weight:600"><span style="width:10px;height:10px;border-radius:50%;background:#a7b620;display:inline-block"></span><span style="flex:1">Wordy &ndash; be more concise</span></p>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="display:flex;align-items:center;gap:8px;border-radius:8px;padding:5px 8px;font-size:12.5px;color:var(--muted);opacity:.6"><svg class="ic sm"><use href="#i-lock"/></svg><span style="flex:1">Lesson</span></div>
+                <div style="display:flex;align-items:center;gap:8px;border-radius:8px;padding:5px 8px;font-size:12.5px;color:var(--muted);opacity:.6"><svg class="ic sm"><use href="#i-lock"/></svg><span style="flex:1">Practice</span></div>
+                <div style="display:flex;align-items:center;gap:8px;border-radius:8px;padding:5px 8px;font-size:12.5px;color:var(--muted);opacity:.6"><svg class="ic sm"><use href="#i-lock"/></svg><span style="flex:1">Quiz</span></div>
+              </div>
+            </div>
+            <div style="flex:1;min-width:170px;max-width:230px;display:flex;flex-direction:column;gap:10px">
+              <div style="border:1px solid var(--border);border-radius:12px;background:var(--subtle);padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted);opacity:.7"><svg class="ic sm"><use href="#i-lock"/></svg> Summary</div>
+              <div style="border:1px solid var(--border);border-radius:12px;background:#fff;padding:10px 12px;font-size:12px;color:var(--muted)"><b style="display:block;font-size:12.5px;color:var(--fg)">Wordy &ndash; be more concise</b>unlocks once the first topic's quiz is done — each finished topic warms up the next one's lesson in the background.</div>
             </div>
           </div>
         </div>
       </div>
-      <div class="mock-cap">Each topic unlocks Lesson &rarr; Practice &rarr; Quiz in order; the next topic's lesson is prepared in the background while you work.</div>
+      <div class="mock-cap">The Learning path: one card per topic with its three stages — done stages get a check, the active stage is highlighted, locked stages stay greyed. <b>Summary</b> unlocks when every quiz is finished.</div>
       <table class="ref">
         <tr><th>Stage</th><th>How it works</th></tr>
         <tr><td><b>Lesson</b></td><td>Starts from the mistakes you actually made in the essay, then explains the rule with examples, wrong/right contrasts, a note on why Chinese speakers often make this mistake, and self-check tips.</td></tr>
@@ -3065,75 +3226,150 @@ body.toc-noscroll{overflow:hidden}
 
       <h3>11.12 For teachers — the Student essays log <span class="tag-teacher"></span></h3>
       <p>Teachers, admins and super-admins see their learners' work under <b>My students &rarr; Student essays</b> — the <b>Essay activity log</b> of uploads and corrections across their classes, their school or all users. Staff never see the original scans.</p>
-      <p>Four summary cards sit above the table — <b>Topics</b>, <b>Essays</b>, <b>Students</b> and <b>Average score</b> (the mean assessed overall out of 21, shown as &ldquo;&mdash;&rdquo; while nothing in the filtered set has been assessed). Narrow the list by <b>status</b> and by <b>writing topic</b> — a searchable dropdown (changing the class or student resets it, and its options follow the class filter).</p>
+      <p>Four summary cards sit above the table — <b>Topics</b>, <b>Essays</b>, <b>Students</b> and <b>Average score</b> (the mean assessed overall, shown as &ldquo;&mdash;&rdquo; while nothing in the filtered set has been assessed; the maximum varies by essay type). Narrow the list by <b>class</b>, <b>student</b> (the shared filter), <b>topic</b> and <b>status</b> — changing the class or student resets the topic filter, whose options follow the class.</p>
       <div class="mock">
-        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-users"/></svg> My students — Student essays</div><span class="pill">S2A · all students</span></div>
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-users"/></svg> Student essays — Essay activity log</div><span class="pill">staff view</span></div>
         <div class="mock-body">
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-            <div class="card-mini" style="flex:1;min-width:90px;text-align:center"><div class="ttl" style="font-size:10.5px;color:var(--muted)">TOPICS</div><b style="font-size:17px">12</b></div>
-            <div class="card-mini" style="flex:1;min-width:90px;text-align:center"><div class="ttl" style="font-size:10.5px;color:var(--muted)">ESSAYS</div><b style="font-size:17px">48</b></div>
-            <div class="card-mini" style="flex:1;min-width:90px;text-align:center"><div class="ttl" style="font-size:10.5px;color:var(--muted)">STUDENTS</div><b style="font-size:17px">26</b></div>
-            <div class="card-mini" style="flex:1;min-width:110px;text-align:center"><div class="ttl" style="font-size:10.5px;color:var(--muted)">AVERAGE SCORE</div><b style="font-size:17px">13.4 <span style="font-size:11px;color:var(--muted)">/ 21</span></b></div>
+          <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-bottom:12px">
+            <div style="border:1px solid var(--border);border-radius:10px;background:rgba(0,0,0,.02);padding:8px 12px"><p style="margin:0;display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)"><svg class="ic sm" style="color:#f59e0b"><use href="#i-book-marked"/></svg> Topics</p><p style="margin:2px 0 0;font-size:19px;font-weight:600">12</p></div>
+            <div style="border:1px solid var(--border);border-radius:10px;background:rgba(0,0,0,.02);padding:8px 12px"><p style="margin:0;display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)"><svg class="ic sm" style="color:#0ea5e9"><use href="#i-pencil"/></svg> Essays</p><p style="margin:2px 0 0;font-size:19px;font-weight:600">48</p></div>
+            <div style="border:1px solid var(--border);border-radius:10px;background:rgba(0,0,0,.02);padding:8px 12px"><p style="margin:0;display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)"><svg class="ic sm" style="color:#6366f1"><use href="#i-users"/></svg> Students</p><p style="margin:2px 0 0;font-size:19px;font-weight:600">26</p></div>
+            <div style="border:1px solid var(--border);border-radius:10px;background:rgba(0,0,0,.02);padding:8px 12px"><p style="margin:0;display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)"><svg class="ic sm" style="color:#22c55e"><use href="#i-trophy"/></svg> Average score</p><p style="margin:2px 0 0;font-size:19px;font-weight:600">13.4</p><p style="margin:0;font-size:10.5px;color:var(--muted)">marks (max varies by essay type)</p></div>
           </div>
-          <table class="ref" style="margin:0">
-            <tr><th>Student <svg class="ic sm"><use href="#i-arrow-down"/></svg></th><th>Title</th><th>Overall</th><th>Updated</th><th></th></tr>
-            <tr><td>Choi Ka Yan</td><td>Plastic Pollution in Hong Kong</td><td><span class="badge b-green">15 / 21</span></td><td>2 Nov</td><td style="white-space:nowrap"><svg class="ic sm muted"><use href="#i-eye"/></svg> <svg class="ic sm muted"><use href="#i-download"/></svg> <svg class="ic sm muted"><use href="#i-trash-2"/></svg></td></tr>
-            <tr><td>Lee Chun Hei</td><td>A Letter to the Editor</td><td><span class="badge b-slate">not assessed</span></td><td>28 Oct</td><td style="white-space:nowrap"><svg class="ic sm muted"><use href="#i-eye"/></svg> <svg class="ic sm muted"><use href="#i-download"/></svg> <svg class="ic sm muted"><use href="#i-trash-2"/></svg></td></tr>
-          </table>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <span style="display:inline-flex;justify-content:space-between;align-items:center;border:1px solid var(--border-strong);border-radius:8px;padding:5px 10px;font-size:12.5px;background:#fff;min-width:120px">S2A <svg class="ic sm muted"><use href="#i-chevron-down"/></svg></span>
+            <span style="display:inline-flex;justify-content:space-between;align-items:center;border:1px solid var(--border-strong);border-radius:8px;padding:5px 10px;font-size:12.5px;background:#fff;min-width:130px">All students <svg class="ic sm muted"><use href="#i-chevron-down"/></svg></span>
+            <span style="display:inline-flex;justify-content:space-between;align-items:center;border:1px solid var(--border-strong);border-radius:8px;padding:5px 10px;font-size:12.5px;background:#fff;min-width:120px">All topics <svg class="ic sm muted"><use href="#i-chevron-down"/></svg></span>
+            <span style="display:inline-flex;justify-content:space-between;align-items:center;border:1px solid var(--border-strong);border-radius:8px;padding:5px 10px;font-size:12.5px;background:#fff;min-width:130px">All statuses <svg class="ic sm muted"><use href="#i-chevron-down"/></svg></span>
+            <span class="btn sm" style="border:none;background:transparent;color:var(--muted);margin-left:auto"><svg class="ic sm"><use href="#i-refresh-cw"/></svg> Refresh</span>
+          </div>
+          <div style="border:1px solid var(--border);border-radius:12px;background:#fff;padding:4px 12px;overflow:hidden">
+            <table class="ref" style="margin:6px 0;font-size:12.5px">
+              <tr>
+                <th>STUDENT</th><th>TITLE</th><th>STATUS</th><th>PAGES</th><th>WORDS</th><th>COMMENTS</th><th>OVERALL</th><th>UPDATED</th><th></th>
+              </tr>
+              <tr>
+                <td><b style="display:block">Choi Ka Yan</b><span class="small" style="display:block">choky11@school.edu.hk</span></td>
+                <td><span style="display:inline-flex;align-items:center;gap:4px">Plastic Pollution in Hong Kong <svg class="ic sm muted"><use href="#i-pencil"/></svg></span></td>
+                <td><span style="border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600;background:#dcfce7;color:#166534">Marked</span></td>
+                <td>2</td><td>312</td><td>14</td><td><b>15</b></td><td style="color:var(--muted);white-space:nowrap">2 Nov, 14:32</td>
+                <td style="white-space:nowrap"><span class="btn sm" style="border:none;background:transparent;color:var(--muted)"><svg class="ic sm"><use href="#i-eye"/></svg> View</span> <svg class="ic sm muted" style="color:#dc2626"><use href="#i-trash-2"/></svg></td>
+              </tr>
+              <tr>
+                <td><b style="display:block">Lee Chun Hei</b><span class="small" style="display:block">lch2009@school.edu.hk</span></td>
+                <td>A Letter to the Editor <svg class="ic sm muted"><use href="#i-pencil"/></svg></td>
+                <td><span style="border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600;background:#fef3c7;color:#92400e">Transcribed</span></td>
+                <td>1</td><td>198</td><td>&mdash;</td><td>&mdash;</td><td style="color:var(--muted);white-space:nowrap">28 Oct, 09:15</td>
+                <td style="white-space:nowrap"><span class="btn sm" style="border:none;background:transparent;color:var(--muted)"><svg class="ic sm"><use href="#i-eye"/></svg> View</span> <svg class="ic sm muted" style="color:#dc2626"><use href="#i-trash-2"/></svg></td>
+              </tr>
+            </table>
+          </div>
         </div>
       </div>
-      <div class="mock-cap">The essay activity log: four summary cards, status and topic filters, and a sortable table. The row actions open the read-only dialog, export to Word, or delete the essay.</div>
+      <div class="mock-cap">The essay activity log: four summary cards, the class/student filter shared with Student learning, topic and status filters, and a sortable table (click <b>Student</b>, <b>Title</b>, <b>Overall</b> or <b>Updated</b>; essays without an assessed overall always stay last under <b>Overall</b>). The pencil renames the essay in place; <b>View</b> opens the read-only dialog; the trash deletes.</div>
       <ul>
         <li><b>Open any essay</b> for a read-only view of its transcript, corrections and <b>AI Writing Assessment</b> — you can run or re-run the assessment there (students get one assessment per essay), regenerate the student's <b>Enhanced Essays</b> the same way, and <b>export the essay to Word</b> from the same dialog.</li>
-        <li><b>Sort</b> the table by <b>Student</b>, <b>Title</b>, <b>Overall</b> or <b>Updated</b> — click a column header to sort by it (essays without an assessed overall always stay last under <b>Overall</b>), and click again to flip the direction.</li>
+        <li><b>Sort</b> the table by <b>Student</b>, <b>Title</b>, <b>Overall</b> or <b>Updated</b> — click a column header to sort by it (essays without an assessed overall always stay last under <b>Overall</b>), and click again to flip the direction. The pencil icon renames an essay; the link icon re-links it to a different topic.</li>
         <li><b>Delete</b> a student's essay with the trash icon at the end of its row, always within your own scope (your classes, your school, or all users). It asks for confirmation first, and any &ldquo;Learn from your mistakes&rdquo; sessions the student already started from it are kept.</li>
       </ul>
 
       <h3>11.13 For teachers — Topic reports &amp; the Class Assessment Report <span class="tag-teacher"></span></h3>
       <h4>Topic reports</h4>
-      <p><b>Topic reports</b> (the staff landing tab) puts the writing topics themselves centre stage: one card per topic showing its class and essay type, how many students have a checked essay out of the class size (with a progress bar) and the average overall score. Search the cards and sort them by recency, completion, average score or title.</p>
+      <p><b>Topic reports</b> (the staff landing tab) puts the writing topics themselves centre stage. Three summary cards — <b>Topics</b>, <b>Marked essays</b> and <b>Fully marked</b> (topics where every class student is done) — sit above a search box and a sort dropdown (most recent, completion, average score or title). Each topic gets one card showing its class and essay type, how many students have a checked essay out of the class size (with a progress bar) and the average overall score.</p>
       <div class="mock">
-        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-library"/></svg> Topic reports</div><span class="pill">sorted by completion</span></div>
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-bar-chart-3"/></svg> Topic reports</div><span class="pill">staff landing tab</span></div>
         <div class="mock-body">
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <div style="flex:1;min-width:210px;border:1px solid var(--border);border-radius:10px;padding:12px;background:#fff">
-              <b style="font-size:13px">Plastic Pollution in Hong Kong</b>
-              <div style="display:flex;gap:4px;margin:6px 0"><span class="chip blue">S2A</span><span class="chip">Part B</span></div>
-              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>18 of 24 checked</span><span>avg 12.8 / 21</span></div>
-              <div class="progress" style="margin-top:5px"><i style="width:75%"></i></div>
+          <div style="display:grid;gap:8px;grid-template-columns:repeat(3,1fr);margin-bottom:12px">
+            <div style="border:1px solid var(--border);border-radius:10px;background:rgba(0,0,0,.02);padding:8px 12px"><p style="margin:0;display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)"><svg class="ic sm" style="color:#f59e0b"><use href="#i-book-marked"/></svg> Topics</p><p style="margin:2px 0 0;font-size:19px;font-weight:600">12</p></div>
+            <div style="border:1px solid var(--border);border-radius:10px;background:rgba(0,0,0,.02);padding:8px 12px"><p style="margin:0;display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)"><svg class="ic sm" style="color:#22c55e"><use href="#i-check-circle-2"/></svg> Marked essays</p><p style="margin:2px 0 0;font-size:19px;font-weight:600">48</p></div>
+            <div style="border:1px solid var(--border);border-radius:10px;background:rgba(0,0,0,.02);padding:8px 12px"><p style="margin:0;display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)"><svg class="ic sm" style="color:#6366f1"><use href="#i-trophy"/></svg> Fully marked</p><p style="margin:2px 0 0;font-size:19px;font-weight:600">2</p><p style="margin:0;font-size:10.5px;color:var(--muted)">Every class student done</p></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <span style="flex:1;min-width:180px;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px;font-size:12.5px;background:#fff;color:var(--muted)"><svg class="ic sm"><use href="#i-search"/></svg> Search topics or classes&hellip;</span>
+            <span style="display:inline-flex;justify-content:space-between;align-items:center;border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px;font-size:12.5px;background:#fff;min-width:130px">Most recent <svg class="ic sm muted"><use href="#i-chevron-down"/></svg></span>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:210px;border:1px solid var(--border);border-radius:12px;background:#fff;padding:14px;box-shadow:var(--shadow)">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px">
+                <b style="font-size:13.5px;line-height:1.4">Plastic Pollution in Hong Kong</b>
+                <svg class="ic sm muted"><use href="#i-arrow-right"/></svg>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 10px">
+                <span style="display:inline-flex;align-items:center;gap:4px;border-radius:20px;background:var(--subtle);padding:2px 9px;font-size:11.5px;color:var(--muted)"><svg class="ic sm"><use href="#i-school"/></svg> S2A</span>
+                <span style="border-radius:20px;background:#ede9fe;color:#6d28d9;padding:2px 9px;font-size:11.5px;font-weight:600">DSE Writing Part B</span>
+              </div>
+              <div style="display:flex;align-items:baseline;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span style="display:inline-flex;align-items:center;gap:5px;color:var(--muted)"><svg class="ic sm"><use href="#i-users"/></svg> Marked essays</span><b>18</b></div>
+              <div style="height:8px;border-radius:20px;background:var(--border);overflow:hidden"><i style="display:block;height:100%;width:75%;background:var(--green);border-radius:20px"></i></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px"><span>75% done</span><span>Avg <b style="color:#15803d">12.8 / 21</b></span></div>
             </div>
-            <div style="flex:1;min-width:210px;border:1px solid var(--border);border-radius:10px;padding:12px;background:#fff">
-              <b style="font-size:13px">A Letter to the Editor</b>
-              <div style="display:flex;gap:4px;margin:6px 0"><span class="chip blue">S2B</span><span class="chip">Part A</span></div>
-              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>9 of 26 checked</span><span>avg 11.2 / 21</span></div>
-              <div class="progress" style="margin-top:5px"><i style="width:35%"></i></div>
+            <div style="flex:1;min-width:210px;border:1px solid var(--border);border-radius:12px;background:#fff;padding:14px">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px">
+                <b style="font-size:13.5px;line-height:1.4">A Letter to the Editor</b>
+                <svg class="ic sm muted"><use href="#i-arrow-right"/></svg>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 10px">
+                <span style="display:inline-flex;align-items:center;gap:4px;border-radius:20px;background:var(--subtle);padding:2px 9px;font-size:11.5px;color:var(--muted)"><svg class="ic sm"><use href="#i-school"/></svg> S2B</span>
+                <span style="border-radius:20px;background:#ede9fe;color:#6d28d9;padding:2px 9px;font-size:11.5px;font-weight:600">DSE Writing Part A</span>
+              </div>
+              <div style="display:flex;align-items:baseline;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span style="display:inline-flex;align-items:center;gap:5px;color:var(--muted)"><svg class="ic sm"><use href="#i-users"/></svg> Marked essays</span><b>9</b></div>
+              <div style="height:8px;border-radius:20px;background:var(--border);overflow:hidden"><i style="display:block;height:100%;width:35%;background:var(--amber);border-radius:20px"></i></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px"><span>35% done</span><span>Avg <b style="color:#b45309">11.2 / 21</b></span></div>
             </div>
           </div>
         </div>
       </div>
-      <div class="mock-cap">One card per topic — class, essay type, checked/total with a progress bar, and the average overall score. Click through for the full class report.</div>
-      <p>Clicking a card opens the <b>class report</b> — average <b>Content / Language / Organization / Features</b> scores as progress rings (plus average overall, highest &amp; lowest, average word count), a score-distribution chart, the most common error categories, and one card per student with their name, email, word count and sub-scores. Clicking a student opens their essay in the same read-only dialog as <b>Student essays</b>; class members who have not finished yet are listed underneath as chips so nothing is missed.</p>
+      <div class="mock-cap">One card per topic — class, essay type, marked/total with a progress bar, and the average overall score. Click through for the full class report.</div>
+      <p>Clicking a card opens the <b>class report</b> — average <b>Content / Language / Organization / Features</b> scores as progress rings (plus <b>Average overall</b>, <b>Marked essays</b> with the completion percentage, <b>Highest / lowest</b> and <b>Avg. word count</b>), a score-distribution chart, the most common error categories, and one card per student with their name, email, word count and sub-scores. Clicking a student opens their essay in the same read-only dialog as <b>Student essays</b>; class members who have not finished yet are listed underneath as chips so nothing is missed.</p>
       <h4>The Class Assessment Report</h4>
       <p>From any topic report, <b>Generate AI assessment report</b> — disabled until at least one essay is checked, and renamed <b>Show AI assessment report</b> once one exists — opens the <b>Class Assessment Report</b>. The <b>Writing Assessment Model</b> reads the class's evidence — every student's <i>latest</i> checked essay, anonymously aggregated into error categories with real examples, plus the marker notes from the individual assessments — and writes a teaching report, usually in under a minute:</p>
       <div class="mock">
         <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-clipboard-check"/></svg> Class Assessment Report — Plastic Pollution in Hong Kong</div><span class="btn sm outline"><svg class="ic sm"><use href="#i-download"/></svg> Print / PDF</span></div>
         <div class="mock-body">
-          <div style="border-left:4px solid var(--primary);padding:8px 12px;background:var(--primary-soft);border-radius:0 8px 8px 0;margin-bottom:12px">
-            <b style="font-size:13px">A class that plans well but needs tense work</b>
-            <p class="small" style="margin:3px 0 0">26 essays · average overall 12.8 / 21 · most common category: Tense</p>
+          <div style="border:1px solid var(--border);border-radius:16px;padding:18px;background:linear-gradient(135deg,#f5f3ff,#f0f9ff)">
+            <p style="margin:0 0 8px;display:flex;align-items:center;gap:6px;font-size:16px;font-weight:700;color:#6d28d9"><svg class="ic sm"><use href="#i-sparkles"/></svg> Overview</p>
+            <p style="margin:0 0 4px;font-size:16px;font-weight:600;line-height:1.4">A class that plans well but needs tense work</p>
+            <p class="small" style="margin:0 0 12px">Organisation and relevant details are emerging strengths, while tense control and paragraph linking hold most essays back.</p>
+            <div style="display:grid;gap:10px;grid-template-columns:1fr 150px">
+              <div style="display:grid;gap:8px;grid-template-columns:1fr 1fr">
+                <div style="border:1px solid var(--border);border-radius:10px;background:#fff;padding:8px 12px"><p class="small" style="margin:0">Average overall</p><p style="margin:0;font-size:20px;font-weight:700;color:#15803d">12.8 <span style="font-size:12px;font-weight:400;color:var(--muted)">/ 21</span></p></div>
+                <div style="border:1px solid var(--border);border-radius:10px;background:#fff;padding:8px 12px"><p class="small" style="margin:0">Highest / lowest</p><p style="margin:0;font-size:20px;font-weight:700">18 <span style="font-size:12px;font-weight:400;color:var(--muted)">/ 6</span></p></div>
+                <div style="border:1px solid var(--border);border-radius:10px;background:#fff;padding:8px 12px"><p class="small" style="margin:0">Avg. word count</p><p style="margin:0;font-size:20px;font-weight:700">289</p></div>
+                <div style="border:1px solid var(--border);border-radius:10px;background:#fff;padding:8px 12px"><p class="small" style="margin:0">Avg. comments / essay</p><p style="margin:0;font-size:20px;font-weight:700">11.4</p></div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:center">
+                <svg width="130" height="130" viewBox="0 0 120 120" style="max-width:100%">
+                  <polygon points="100,60 60,100 20,60 60,20" fill="none" stroke="var(--border)" stroke-width="1"></polygon>
+                  <polygon points="87,60 60,87 33,60 60,33" fill="none" stroke="var(--border)" stroke-width="1"></polygon>
+                  <polygon points="73,60 60,73 47,60 60,47" fill="none" stroke="var(--border)" stroke-width="1"></polygon>
+                  <line x1="60" y1="60" x2="100" y2="60" stroke="var(--border)" stroke-width="1"></line>
+                  <line x1="60" y1="60" x2="60" y2="100" stroke="var(--border)" stroke-width="1"></line>
+                  <line x1="60" y1="60" x2="20" y2="60" stroke="var(--border)" stroke-width="1"></line>
+                  <line x1="60" y1="60" x2="60" y2="20" stroke="var(--border)" stroke-width="1"></line>
+                  <polygon points="92,60 60,96 38,60 60,30" fill="rgba(124,58,237,.15)" stroke="#8b5cf6" stroke-width="1.5"></polygon>
+                  <text x="104" y="56" font-size="8" fill="currentColor">C</text>
+                  <text x="57" y="110" font-size="8" fill="currentColor">O</text>
+                  <text x="11" y="56" font-size="8" fill="currentColor">L</text>
+                  <text x="57" y="15" font-size="8" fill="currentColor">F</text>
+                </svg>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
+              <span style="border-radius:20px;padding:2px 10px;font-size:11.5px;font-weight:600;background:#dcfce7;color:#166534">Content · Strength</span>
+              <span style="border-radius:20px;padding:2px 10px;font-size:11.5px;font-weight:600;background:#fef3c7;color:#92400e">Language · Developing</span>
+              <span style="border-radius:20px;padding:2px 10px;font-size:11.5px;font-weight:600;background:#fee2e2;color:#991b1b">Organization · Priority</span>
+            </div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
-            <span class="badge b-green">Content · Strength</span><span class="badge b-amber">Language · Developing</span><span class="badge b-red">Organization · Priority</span>
-          </div>
-          <p class="small" style="font-weight:700;color:var(--muted);margin:0 0 5px">DIFFERENTIATION GROUPS</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <span class="chip" style="background:var(--red-bg)">Needs support · 6 students</span>
-            <span class="chip" style="background:var(--amber-bg)">Developing · 14 students</span>
-            <span class="chip" style="background:var(--green-bg)">Secure · 4 students</span>
+          <div style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:12px">
+            <p style="margin:0 0 8px;font-size:13px;font-weight:600">Differentiation: who needs what</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #fecaca;border-radius:10px;background:rgba(254,226,226,.6);padding:5px 10px;font-size:12px"><span style="width:9px;height:9px;border-radius:50%;background:#ef4444;display:inline-block"></span> <b>Needs support</b> · 6 students <span class="small" style="margin:0">Below 40% — small-group reteaching</span></span>
+              <span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #fde68a;border-radius:10px;background:rgba(254,243,199,.6);padding:5px 10px;font-size:12px"><span style="width:9px;height:9px;border-radius:50%;background:#f59e0b;display:inline-block"></span> <b>Developing</b> · 14 students <span class="small" style="margin:0">40–69% — targeted practice</span></span>
+              <span style="display:inline-flex;align-items:center;gap:6px;border:1px solid #bbf7d0;border-radius:10px;background:rgba(220,252,231,.6);padding:5px 10px;font-size:12px"><span style="width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block"></span> <b>Secure</b> · 4 students <span class="small" style="margin:0">70%+ — extend and stretch</span></span>
+            </div>
           </div>
         </div>
       </div>
-      <div class="mock-cap">The Class Assessment Report (abridged): a headline overview, per-criterion tags and the three differentiation groups.</div>
+      <div class="mock-cap">The report's Overview hero: headline, summary, four class statistics and a criteria radar, with per-criterion tags and the three differentiation groups below. The full report continues with the sections listed underneath.</div>
       <table class="ref">
         <tr><th>Section of the report</th><th>What it contains</th></tr>
         <tr><td><b>Overview</b></td><td>A headline, a plain-language summary, class statistics and a criteria radar.</td></tr>
