@@ -304,7 +304,11 @@
         },
         "vocabularyPage": {
           "title": "My Vocabulary Hub",
-          "desc": "A dedicated page for all your words! Spaced repetition scheduling, mastery tracking, smart auto-selection, review lists, flashcard/spelling/quiz modes, review history, vocabulary sharing, and export as Word/PDF/image. Share review lists with your classmates and teachers — teachers and admins can share school-wide!"
+          "desc": "A dedicated page for all your words! Spaced repetition scheduling, mastery tracking, smart auto-selection, review lists (build one straight from your own words — AI fills the meanings), flashcard/spelling/quiz modes, review history, vocabulary sharing, and export as Word/PDF/image. Share review lists with your classmates and teachers — teachers and admins can share school-wide!"
+        },
+        "ownWords": {
+          "title": "Create Lists from Your Own Words",
+          "desc": "Reading a novel or revising from a word list? Build a review list without a reading session — type or paste up to 100 words and phrases, AI fills in syllables, part of speech, bilingual definitions and an example, and a spell check flags typos with one-tap fixes. Saved items join My Vocabulary tagged \"Added\"."
         },
         "dailyWord": {
           "title": "Word of the Day",
@@ -521,6 +525,7 @@
           "Adaptive targeted practice from your skill profile",
           "Leaderboards & achievements",
           "My Vocabulary hub with mastery tracking",
+          "Review lists built straight from your own words — AI fills the meanings",
           "Word of the Day with daily streaks & rewards",
           "Learning Journey dashboard with progress charts"
         ],
@@ -532,6 +537,7 @@
           "achievements": "Achievements",
           "leaderboard": "Leaderboard ranking",
           "words": "My Vocabulary: Words",
+          "ownWords": "Create a list from your own words",
           "spelling": "Spelling game setup",
           "journeyOverview": "Learning Journey · Overview",
           "journeyCharts": "Learning Journey · Scores & growth",

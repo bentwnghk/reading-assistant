@@ -3408,7 +3408,174 @@ export function WordsTableMockup() {
   );
 }
 
-/* ── 8b. VOCABULARY — Spelling game setup screen (faithful, static) ── */
+/* ── 8b. VOCABULARY — Create Review List from My Own Words dialog (faithful, static) ── */
+// Mirrors CreateReviewListDialog.tsx on the Review Lists tab at step 3
+// (review): the AI-filled entry cards (word vs phrase pills, syllables, PoS,
+// bilingual definitions, example), one failed item with Retry, and the
+// Back / Save list footer. The provenance row above ties the dialog to its
+// green banner entry point on the Review Lists tab.
+export function CreateOwnListMockup() {
+  return (
+    <div className="w-full">
+      {/* provenance row — where the dialog opens from */}
+      <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[10px] text-[var(--lp-ink-soft)]">
+        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--lp-rule)] bg-[var(--lp-paper-2)] px-2 py-0.5 font-medium text-[var(--lp-ink)]">
+          <ListPlus className="h-3 w-3 text-[var(--lp-accent)]" />
+          Review Lists tab
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/5 px-2 py-0.5 font-medium text-emerald-600 dark:text-emerald-400">
+          <Sparkles className="h-3 w-3" />
+          Create from my own words
+        </span>
+        <span className="ml-auto inline-flex items-center gap-1 font-mono">
+          <Keyboard className="h-3 w-3" /> type · paste · AI meanings
+        </span>
+      </div>
+
+      <MockupFrame label="MY VOCABULARY · CREATE REVIEW LIST">
+        {/* dialog header — Sparkles + title + the ? guide added in v8.41 */}
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-4 w-4 shrink-0 text-emerald-500" />
+          <span className="min-w-0 truncate font-display text-sm font-semibold text-[var(--lp-ink)]">
+            Create Review List from My Own Words
+          </span>
+          <HelpCircle className="ml-auto h-3.5 w-3.5 shrink-0 text-[var(--lp-ink-soft)]" />
+        </div>
+        <p className="mt-1 text-[10px] text-[var(--lp-ink-soft)]">
+          Step 3 of 3 · Check the entries, edit anything, then save.
+        </p>
+
+        {/* list name + item count */}
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className="truncate text-[11px] font-medium text-[var(--lp-ink)]">Words from my novel</span>
+          <span className="shrink-0 text-[9px] text-[var(--lp-ink-soft)]">3 items</span>
+        </div>
+
+        {/* failed banner — AI couldn't finish one item */}
+        <div className="mt-2 flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[9px] text-amber-700 dark:text-amber-300">
+          <TriangleAlert className="h-3 w-3 shrink-0 text-amber-500" />
+          <span className="flex-1">AI couldn&rsquo;t finish 1 item. Retry, or fill them in yourself.</span>
+          <span className="inline-flex shrink-0 items-center gap-0.5 rounded border border-amber-500/50 bg-[var(--lp-surface)] px-1 py-0.5 font-medium">
+            <RefreshCw className="h-2.5 w-2.5" /> Retry
+          </span>
+        </div>
+        <p className="mt-1.5 text-[9px] text-[var(--lp-ink-soft)]">
+          Edit anything that looks wrong. Saving adds every item to your Words/Phrases tables, tagged
+          &ldquo;Added&rdquo;.
+        </p>
+
+        {/* entry card 1 — word */}
+        <div className="mt-2 rounded-lg border border-[var(--lp-rule)] p-2">
+          <div className="flex items-center gap-1.5">
+            <span className="min-w-0 break-words text-[11px] font-semibold text-[var(--lp-ink)]">grudge</span>
+            <span className="shrink-0 rounded bg-[var(--lp-paper-2)] px-1 py-0.5 text-[8px] font-medium text-[var(--lp-ink-soft)]">
+              Word
+            </span>
+            <X className="ml-auto h-3 w-3 shrink-0 text-[var(--lp-ink-soft)]" />
+          </div>
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+            <div className="min-w-0 rounded border border-[var(--lp-rule)] px-1.5 py-1">
+              <div className="text-[7px] font-medium uppercase tracking-wide text-[var(--lp-ink-soft)]">
+                Syllabification
+              </div>
+              <div className="truncate text-[9px] text-[var(--lp-ink)]">grudge</div>
+            </div>
+            <div className="min-w-0 rounded border border-[var(--lp-rule)] px-1.5 py-1">
+              <div className="text-[7px] font-medium uppercase tracking-wide text-[var(--lp-ink-soft)]">
+                Part of Speech
+              </div>
+              <div className="truncate text-[9px] text-[var(--lp-ink)]">noun</div>
+            </div>
+          </div>
+          <div className="mt-1.5 rounded border border-[var(--lp-rule)] px-1.5 py-1">
+            <div className="text-[7px] font-medium uppercase tracking-wide text-[var(--lp-ink-soft)]">
+              English Definition
+            </div>
+            <div className="truncate text-[9px] text-[var(--lp-ink)]">
+              a persistent feeling of resentment or ill will
+            </div>
+          </div>
+          <div className="mt-1 grid grid-cols-2 gap-1.5">
+            <div className="min-w-0 rounded border border-[var(--lp-rule)] px-1.5 py-1">
+              <div className="text-[7px] font-medium uppercase tracking-wide text-[var(--lp-ink-soft)]">
+                中文解釋
+              </div>
+              <div className="truncate text-[9px] text-[var(--lp-ink)]">怨恨；芥蒂</div>
+            </div>
+            <div className="min-w-0 rounded border border-[var(--lp-rule)] px-1.5 py-1">
+              <div className="text-[7px] font-medium uppercase tracking-wide text-[var(--lp-ink-soft)]">Example</div>
+              <div className="truncate text-[9px] text-[var(--lp-ink)]">&ldquo;She held a grudge for years.&rdquo;</div>
+            </div>
+          </div>
+        </div>
+
+        {/* entry card 2 — phrase (cyan pill mirrors the real phrase tag) */}
+        <div className="mt-1.5 rounded-lg border border-[var(--lp-rule)] p-2">
+          <div className="flex items-center gap-1.5">
+            <span className="min-w-0 break-words text-[11px] font-semibold text-[var(--lp-ink)]">take off</span>
+            <span className="shrink-0 rounded bg-cyan-500/10 px-1 py-0.5 text-[8px] font-medium text-cyan-600 dark:text-cyan-400">
+              Phrase
+            </span>
+            <span className="shrink-0 text-[8px] text-[var(--lp-ink-soft)]">Already in My Vocabulary</span>
+            <X className="ml-auto h-3 w-3 shrink-0 text-[var(--lp-ink-soft)]" />
+          </div>
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+            <div className="min-w-0 rounded border border-[var(--lp-rule)] px-1.5 py-1">
+              <div className="text-[7px] font-medium uppercase tracking-wide text-[var(--lp-ink-soft)]">
+                Part of Speech
+              </div>
+              <div className="truncate text-[9px] text-[var(--lp-ink)]">phrasal verb</div>
+            </div>
+            <div className="min-w-0 rounded border border-[var(--lp-rule)] px-1.5 py-1">
+              <div className="text-[7px] font-medium uppercase tracking-wide text-[var(--lp-ink-soft)]">
+                English Definition
+              </div>
+              <div className="truncate text-[9px] text-[var(--lp-ink)]">to leave the ground and fly</div>
+            </div>
+          </div>
+          <div className="mt-1 grid grid-cols-2 gap-1.5">
+            <div className="min-w-0 rounded border border-[var(--lp-rule)] px-1.5 py-1">
+              <div className="text-[7px] font-medium uppercase tracking-wide text-[var(--lp-ink-soft)]">
+                中文解釋
+              </div>
+              <div className="truncate text-[9px] text-[var(--lp-ink)]">起飛</div>
+            </div>
+            <div className="min-w-0 rounded border border-[var(--lp-rule)] px-1.5 py-1">
+              <div className="text-[7px] font-medium uppercase tracking-wide text-[var(--lp-ink-soft)]">Example</div>
+              <div className="truncate text-[9px] text-[var(--lp-ink)]">&ldquo;The plane took off on time.&rdquo;</div>
+            </div>
+          </div>
+        </div>
+
+        {/* entry card 3 — the failed item, amber border + empty fields */}
+        <div className="mt-1.5 rounded-lg border border-amber-500/50 p-2">
+          <div className="flex items-center gap-1.5">
+            <span className="min-w-0 break-words text-[11px] font-semibold text-[var(--lp-ink)]">serendipity</span>
+            <span className="shrink-0 rounded bg-[var(--lp-paper-2)] px-1 py-0.5 text-[8px] font-medium text-[var(--lp-ink-soft)]">
+              Word
+            </span>
+            <X className="ml-auto h-3 w-3 shrink-0 text-[var(--lp-ink-soft)]" />
+          </div>
+          <div className="mt-1.5 rounded border border-dashed border-[var(--lp-rule)] px-1.5 py-1.5 text-center text-[8px] text-[var(--lp-ink-soft)]">
+            Empty — press Retry, or type the meanings yourself
+          </div>
+        </div>
+
+        {/* footer */}
+        <div className="mt-2.5 flex items-center justify-end gap-2">
+          <span className="inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] px-2.5 py-1.5 text-[10px] font-medium text-[var(--lp-ink)]">
+            <ArrowLeft className="h-3 w-3" /> Back
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-[var(--lp-accent)] px-2.5 py-1.5 text-[10px] font-medium text-white shadow-sm">
+            Save list (3)
+          </span>
+        </div>
+      </MockupFrame>
+    </div>
+  );
+}
+
+/* ── 8c. VOCABULARY — Spelling game setup screen (faithful, static) ── */
 // Mirrors the My Vocabulary page with the Spelling tab active: page header +
 // 7-tab strip (Spelling active) + the frozen initial spelling setup (Solo,
 // Listen & Type, Medium difficulty, Time Challenge on, Start Game).
@@ -3578,7 +3745,7 @@ export function SpellingSetupMockup() {
   );
 }
 
-/* ── 8c. VOCABULARY — Student analytics (faithful, static) ──
+/* ── 8d. VOCABULARY — Student analytics (faithful, static) ──
 // Mirrors /vocabulary?view=analytics (staff view) with the Overview tab
 // active, split across two shorter slides: shared chrome (page header +
 // My vocabulary/Student analytics switch, the staff filter bar, the
