@@ -37,6 +37,12 @@ export interface GuideDialogProps {
   tipContentKey?: string;
   /** Extra classes for the trigger button */
   triggerClassName?: string;
+  /**
+   * Notified when the guide dialog opens/closes. Parents that render this
+   * inside another Dialog need it to guard `onInteractOutside` while the
+   * guide is stacked on top (touch close race — see Architectural Rules §O).
+   */
+  onOpenChange?: (open: boolean) => void;
 }
 
 function IconCard({
@@ -86,15 +92,21 @@ export default function GuideDialog({
   tipTitleKey,
   tipContentKey,
   triggerClassName,
+  onOpenChange,
 }: GuideDialogProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => handleOpenChange(true)}
         aria-label={t(titleKey)}
         className={cn(
           "text-muted-foreground hover:text-foreground transition-colors",
@@ -103,7 +115,7 @@ export default function GuideDialog({
       >
         <HelpCircle className="h-4 w-4" />
       </button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto scrollbar-hide">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">

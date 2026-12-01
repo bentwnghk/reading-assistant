@@ -2457,7 +2457,38 @@
         "spellChecking": "Checking spelling…",
         "spellTooltip": "This may be misspelled or not an English word. Fix or remove it before continuing.",
         "spellFixTooltip": "Change to \"{{suggestion}}\"",
-        "spellNote": "Spelling is checked as you add items."
+        "spellNote": "Spelling is checked as you add items.",
+        "help": {
+          "title": "How to Create a Review List from My Own Words",
+          "intro": "Build a review list from anything you read or any word list — type the words or phrases, and AI fills in the syllables, meanings and examples for you.",
+          "items": {
+            "type": {
+              "name": "Type or paste",
+              "desc": "Add words one at a time (press Enter after each), or switch to \"Paste a list\" to drop in many at once — one per line or separated by commas. Phrases like \"take off\" are fine, and each list holds up to 100 items."
+            },
+            "spell": {
+              "name": "Spelling check",
+              "desc": "As you add items, a quick AI check flags anything that looks misspelled or isn't English. Flagged chips turn amber — tap one to apply the suggested fix, or remove the item. \"Generate meanings\" stays locked until the list is clean."
+            },
+            "ai": {
+              "name": "AI meanings",
+              "desc": "Press \"Generate meanings\" and AI prepares the syllabification, part of speech, English and Chinese definitions and an example sentence for every new item."
+            },
+            "bank": {
+              "name": "Joins My Vocabulary",
+              "desc": "Saving adds every item to your Words/Phrases tables tagged \"Added\" and creates the list under Review Lists — ready for flashcards, quizzes and spelling."
+            }
+          },
+          "stepsTitle": "How it works",
+          "steps": {
+            "s1": "Name your list, then type a word or phrase and press Enter — or paste a whole list at once.",
+            "s2": "Press \"Generate meanings\" and wait while AI prepares your entries.",
+            "s3": "Review each entry and edit anything that looks wrong (you can retry items the AI couldn't finish), then press \"Save list\".",
+            "s4": "Find your list in the Review Lists tab — every item is also in My Vocabulary, tagged \"Added\"."
+          },
+          "tipTitle": "Good to know",
+          "tipContent": "Words already in My Vocabulary keep their existing meanings and review progress — the AI only fills in the new ones."
+        }
       },
       "addToList": "Add to Review List",
       "addTitle": "Create Review List",

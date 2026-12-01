@@ -15,6 +15,8 @@ import {
   SpellCheck,
   ArrowLeft,
   Info,
+  Keyboard,
+  BookMarked,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +33,7 @@ import { useVocabularyStore } from "@/store/vocabulary";
 import { useReadingStore } from "@/store/reading";
 import { showUnlockedAchievements } from "@/store/achievements";
 import { useManualVocabulary } from "@/hooks/useManualVocabulary";
+import GuideDialog from "@/components/Internal/GuideDialog";
 import {
   MANUAL_VOCABULARY_MAX_ITEMS,
   MANUAL_VOCABULARY_SPELL_DEBOUNCE_MS,
@@ -88,12 +91,15 @@ export default function CreateReviewListDialog({
   const [saving, setSaving] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Guide dialog stacked on top of this one (see onInteractOutside guard).
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const bankByWord = new Map(bank.map((w) => [w.word.toLowerCase(), w]));
 
   const reset = () => {
     abortRef.current?.abort();
     spellAbortRef.current?.abort();
+    setHelpOpen(false);
     setStep("enter");
     setName("");
     setInput("");
@@ -330,11 +336,45 @@ export default function CreateReviewListDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-xl max-h-[88vh] flex flex-col">
+      <DialogContent
+        className="max-w-xl max-h-[88vh] flex flex-col"
+        onInteractOutside={(e) => {
+          // The guide dialog is stacked on top: outside interactions belong
+          // to it — and the tap that closed it can arrive here after its
+          // layer unmounted mid-event (touch close race, Rules §O).
+          if (helpOpen) {
+            e.preventDefault();
+            return;
+          }
+          const target = e.detail.originalEvent.target as Node | null;
+          if (target && !target.isConnected) e.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-emerald-500" />
             {t(`${K}.title`)}
+            <GuideDialog
+              titleKey={`${K}.help.title`}
+              introKey={`${K}.help.intro`}
+              itemsBaseKey={`${K}.help.items`}
+              items={[
+                { key: "type", icon: Keyboard, bgClass: "bg-emerald-500/10", iconClass: "text-emerald-500" },
+                { key: "spell", icon: SpellCheck, bgClass: "bg-amber-500/10", iconClass: "text-amber-500" },
+                { key: "ai", icon: Sparkles, bgClass: "bg-primary/10", iconClass: "text-primary" },
+                { key: "bank", icon: BookMarked, bgClass: "bg-indigo-500/10", iconClass: "text-indigo-500" },
+              ]}
+              stepsTitleKey={`${K}.help.stepsTitle`}
+              stepsKeys={[
+                `${K}.help.steps.s1`,
+                `${K}.help.steps.s2`,
+                `${K}.help.steps.s3`,
+                `${K}.help.steps.s4`,
+              ]}
+              tipTitleKey={`${K}.help.tipTitle`}
+              tipContentKey={`${K}.help.tipContent`}
+              onOpenChange={setHelpOpen}
+            />
           </DialogTitle>
           <DialogDescription>{t(`${K}.step.${step}`)}</DialogDescription>
         </DialogHeader>
