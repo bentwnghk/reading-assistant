@@ -1176,7 +1176,7 @@ body.toc-noscroll{overflow:hidden}
         <tr><td><b>上傳</b></td><td>拖放圖片（PNG/JPG）或 PDF。每頁由視覺 AI OCR 讀取並合併為文字。縮圖顯示每個檔案的操作（放大、刪除）。會自動產生文件標題。</td></tr>
         <tr><td><b>文本庫</b></td><td>從學校／班別／公開文本庫選取預先分享的文章（由老師加入）。</td></tr>
         <tr><td><b>AI 生成</b></td><td>讓 AI 撰寫全新文章：選主題、文體、字數及 CEFR 級別（按年齡自動建議）。標記為「AI Generated」。</td></tr>
-        <tr><td><b>來自寫作</b></td><td>不是分頁——在寫作評估（§11.1）開啟你作文的<b>優化文章</b>分頁，按<b>用作閱讀文本</b>。輕度或深度優化版本會載入此處成為新的閱讀文本，標示琥珀色的<b>來自寫作</b>徽章，所有閱讀活動（心智圖、改寫文本、閱讀測驗、遊戲……）都可在它之上運作。</td></tr>
+        <tr><td><b>來自寫作</b></td><td>不是分頁——在寫作評估（§11.8）開啟你作文的<b>優化文章</b>分頁，按<b>用作閱讀文本</b>。輕度或深度優化版本會載入此處成為新的閱讀文本，標示琥珀色的<b>來自寫作</b>徽章，所有閱讀活動（心智圖、改寫文本、閱讀測驗、遊戲……）都可在它之上運作。</td></tr>
       </table>
       <div class="mock">
         <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-upload"/></svg> 選擇文本 — 上傳分頁</div><span class="btn sm outline"><svg class="ic sm"><use href="#i-plus"/></svg> 新文本</span></div>
@@ -2660,44 +2660,510 @@ body.toc-noscroll{overflow:hidden}
         <p class="small">作文 OCR 轉錄、AI 批改與 HKDSE 評估、優化文章、全班評估報告，以及從錯誤中學習。</p>
       </div>
 
-      <h3>11.1 寫作評估 <span style="font-weight:400;font-size:.8em">(<code>/writing-assessment</code>)</span></h3>
-      <p>從導航選單開啟<b>寫作評估</b>——桌面版用<b>側邊欄</b>，手機版用 <svg class="ic sm"><use href="#i-menu"/></svg> ☰ 選單。此功能獨立於閱讀記錄：作文有自己的清單，不會影響閱讀工作區。頁面分為三個部分：<b>題目庫</b>（可重用的寫作題目——見下方第 1 步；亦是進入頁面時的預設分頁）、<b>我的作文</b>（上載及管理作文）與<b>我的學習</b>（儲存的學習環節、進度儀表板及活動記錄——見 11.2）。教師、管理員和超級管理員另有<b>我的作業／我的學生</b>切換；在「我的學生」下，部分會變成<b>題目報告</b>（預設分頁）、<b>學生作文</b>與<b>學生學習</b>，並共用同一班級及學生篩選（題目報告只跟隨班級）。範圍與所在部分會保存在網址中，重新載入或分享連結都會回到同一畫面。原始掃描圖片只會保留 30 天，到期後會自動刪除；已檢查的作文會保留記錄（文字記錄與批改結果），方便日後溫習：到期作文會停用<b>核對轉錄</b>步驟及「更多操作」中的<b>原始掃描</b>與<b>重新檢查</b>。從未檢查的作文到期後會整篇刪除。</p>
-      <p>教師、管理員和超級管理員可在「我的學生」下查看學生的習作。<b>學生作文</b>即<b>作文活動記錄</b>：按其班級、學校或所有用戶的範圍查看作文和更正，附四張摘要卡——<b>題目</b>、<b>作文</b>、<b>學生</b>及<b>平均分</b>（已評估作文的總分平均，滿分 21；篩選範圍內尚未有已評估作文時顯示「—」）——並可按狀態及<b>寫作題目</b>（可搜尋的下拉選單，取代舊有的標題搜尋；變更班級或學生會重設此篩選，其選項亦會跟隨班級篩選）收窄列表。各部分上方共用同一班級＋學生篩選，選定學生後即可在其作文與學習進度之間隨意切換；點開任何作文可唯讀查看其文字稿、更正內容及 <b>AI 寫作評估</b>（可即場執行或重新評估——學生每篇作文只可獲評估一次），亦可以同樣方式為學生重新生成<b>優化文章</b>，並可在同一對話框<b>匯出至 Word</b>；表格的<b>學生</b>、<b>標題</b>、<b>總分</b>及<b>更新</b>欄均可排序——點一下欄位標題即按該欄排序（未有總分的作文在「總分」欄下永遠排最後），再點一下則反轉次序。教職員亦可按該行末的垃圾桶圖示<b>刪除</b>學生的作文（只限自己範圍內的作文——教師限其班級、管理員限其學校）——刪除前會先要求確認，學生已由此開始的「從錯誤中學習」記錄會保留。職員不會看到原始掃描圖片。</p>
-      <p><b>題目報告</b>（中間的分頁）以寫作題目為本：每個題目一張卡片，顯示其班別及文體、班內已檢查作文人數（連進度條）及平均總分。卡片可搜尋，並可按最近、完成度、平均分或標題排序。點開卡片即進入全班報告——以進度圓環顯示<b>內容／語言／組織／特色</b>平均分（另有平均總分、最高與最低分、平均字數）、分數分佈圖、最常見錯誤類別，以及每位學生一張卡片（姓名、電郵、字數及分項分數）。點擊學生卡會以與<b>學生作文</b>相同的唯讀對話框開啟其作文；尚未完成的班內學生會以小標籤列於下方，一目了然。</p>
-      <p>在任何題目報告按<b>生成 AI 評估報告</b>（最少要有一份已批改作文；儲存後按鈕會變成<b>查看 AI 評估報告</b>），即進入<b>全班評估報告</b>：<b>寫作評估模型</b>會閱讀全班的批改證據——每位學生<i>最新</i>一篇已批改作文，匿名匯整為錯誤類別（附真實例子）及個別評估中的批改備註——通常一分鐘內寫成一份教學報告。內容包括：<b>總覽</b>（標題、淺白摘要、班級統計數據及準則雷達圖）；<b>各評分範疇表現</b>，每項標示<i>強項</i>、<i>發展中</i>或<i>優先改善</i>，附發現及具體下一步；<b>全班做得好的地方</b>；<b>錯誤有多普遍？</b>（每個類別的學生比例，建議類別亦計算在內）；<b>常見錯誤及背後規則</b>，引用全班作文中真實的錯誤 &rarr; 更正句子，每項附教學貼士；編號的<b>教學重點</b>，附建議活動及約需時間；<b>分層教學：誰需要什麼</b>——<i>需要支援</i>（低於 40%）、<i>發展中</i>（40–69%）、<i>已掌握</i>（70% 或以上）——並標示每位學生最弱的範疇；以及<b>教學小提示</b>。報告跟隨 <b>English / 繁體中文</b> 開關，<b>列印 / PDF</b>可整潔列印，並會按題目儲存、可即時重開——每位教職員一份，只涵蓋其範圍內的作文。報告生成後若有新的已批改作文，頁頂會顯示提示，可按<b>重新生成</b>重寫；頁尾註明所用模型，提醒你分享前先審閱 AI 生成的報告。</p>
-      <p>報告頁亦可製作<b>跟進練習</b>。只要報告列有常見錯誤，按<b>生成跟進練習</b>即可針對這些錯誤模式——最多五項，程度按「從錯誤中學習」的年齡滑桿設定——自動下載一份 Word 工作紙（<code>&lt;題目&gt; - follow-up exercise.docx</code>）：頂部為學校名稱及姓名／班別／日期欄；<b>第一部分 · 我們的常見錯誤</b>重溫每條規則，並附全班作文的錯誤／正確句子對照；<b>第二部分 · 練習</b>共十題——<b>甲、找出並改正錯誤</b>（在錯處下方畫線並把改正寫在上方）及<b>乙、填空</b>。<b>教師參考答案</b>（可接受答案及背後規則）另起一頁附於末端，同一份檔案既可派發亦方便批改。生成後按鈕會變成選單，可<b>再次下載工作紙</b>或<b>重新生成練習題</b>；重新生成報告會重設工作紙，確保練習永遠對應最新結果。</p>
-      <p>每項編號的<b>教學重點</b>亦設有專屬的<b>學生講義</b>按鈕。一鍵即可把該項重點——連同報告中相關的錯誤與準則發現，程度按「從錯誤中學習」的年齡滑桿設定——製成以學生為對象的可列印 Word 講義（<code>&lt;題目&gt; - handout &lt;n&gt; - &lt;重點&gt;.docx</code>）：頂部橫額列出重點編號、講義標題及<b>學習目標</b>，下方為姓名／班別／日期欄；<b>學習筆記</b>——核心概念與重要性、編號規則卡（每張附句式及正確例子）、錯誤 &rarr; 正確對照、關於粵語／中文遷移成因的提示，以及自我檢查清單；改編自卡片建議課堂活動的短小<b>試試看</b>任務；十道<b>練習</b>由淺入深，混合選擇、填空、句子重組、改錯、校對及一題重寫，每題附提示；另起一頁的<b>答案</b>，重列每題的答案及背後規則。與跟進工作紙一樣，講義會隨報告儲存——按鈕會變成選單，可<b>再次下載講義</b>或<b>重新生成講義</b>；重新生成報告會清除講義，確保永遠對應最新結果。一次只會製作一份講義，製作期間其他卡片的按鈕會暫時停用。</p>
-      <ol>
-        <li>先從上載區上方的<b>題目庫</b><b>選擇題目</b>——未選擇題目前無法上載。每篇作文都對應一個寫作任務：題目儲存標題、完整題目要求、可選的題目圖片及作文類型（DSE Part A 或 Part B）。題目標題會成為作文的預設名稱，AI 在檢查及評估時也會參考題目、題目圖片及作文類型。題目只需建立一次，即可重用於同一任務的每篇作文；作文會保留自己的任務副本，之後修改題目庫也不會影響已檢查的作文。題目亦可<b>指定班級</b>：「新增寫作題目」對話框在<b>作文類型</b>前有一個可選的<b>班級</b>下拉選單，為班級建立的題目會同時出現在該班學生及其老師的題目清單——學生看到所屬班級的題目，教師看到所教班級的題目，管理員看到全校的班級，超級管理員則全部可見。上載區上方的題目清單會把你的題目歸入「我的題目」，共用題目歸入「班級題目」（附班級名稱及建立者）；題目庫會為班級題目加上班級標籤及「由 <i>建立者</i> 建立」。建立者可編輯或刪除題目；管理員及超級管理員則可編輯或刪除其題目庫中的任何題目（即所屬學校班級的題目）——刪除後，所有能看見此題目的人都會失去它，但已使用此題目批改的作文會保留自己的題目副本。班級留空即為個人題目——學生建立題目時預設選其中一個所屬班級（英文班優先），教職員則預設不指定。</li>
-        <li><b>上載</b>手寫作文或掃描習作（JPG/PNG/PDF，最多 10 頁），可選擇檔案、拖放、貼上相片，或在手機用相機逐頁拍照（每頁按一下<b>再拍一張</b>）。頁面會先放在<b>待轉錄頁面</b>區：可將每頁裁剪至只剩手寫內容、調整次序或移除頁面，再按<b>轉錄作文</b>。開始轉錄前不會上載任何內容。</li>
-        <li>設定中的<b>OCR 模型（寫作評估）</b>會辨識手寫內容並保留段落。此模型獨立於用於閱讀助理上傳的<b>視覺模型</b>，除 GPT 視覺模型外，亦可選用 Claude 模型。轉錄時會<i>逐字照抄</i>，拼寫及文法錯誤會被保留，因為那正是檢查的對象。</li>
-        <li>進入作文後，頂部的<b>掃描 → 核對轉錄 → 評估</b>步驟指示器會顯示進度，並可跳回之前的步驟。在原稿旁<b>核對</b>轉錄文字（可縮放、拖曳、翻頁），修正辨識錯誤後按<b>開始寫作檢查</b>。AI 無法辨認的字會顯示為 <code>[?]</code>，請手動補上（若保留，檢查時會略過）。如發現 AI 在辨識時悄悄改正了拼寫或文法錯誤，可在（重新）轉錄前開啟<b>覆核謄寫內容</b>：每頁會多做一次與原稿的比對，還原被改動的字詞。此選項較慢，並會多用一倍視覺模型呼叫次數。</li>
-        <li>結果步驟會先開啟<b>AI 寫作評估</b>分頁；第二個分頁<b>更正及說明</b>則載有標示後的作文；第三個分頁<b>優化文章</b>可按需生成你自己文章的改良版本（見下）。回饋分為<b>兩層</b>，均會以<b>行內標示</b>並按類別配色，附有上標編號。<b>錯誤</b>是確實有誤的地方（主謂一致、時態、冠詞、介詞、連寫句、拼寫、標點等）；<b>建議</b>則針對文法正確但不夠清晰或可改進的字句，以<b>點線底線</b>標示：<i>表達不清／生硬</i>、<i>中式英語（逐字翻譯）</i>、<i>冗長，宜精簡</i>、<i>更精準的用詞</i>。<b>滑過或點按</b>標示可看到更正及簡短語法說明；右側卡片顯示<b>原文</b>、紅色刪除線 &rarr; 綠色的修改、<b>更正</b>及<b>說明</b>。建議卡片會標示「建議」，並提供<b>較清晰的寫法</b>、最多三個<b>其他說法</b>，以及<b>為何這樣更好</b>的說明，從讀者角度解釋原句為何令人費解、不自然或冗長。</li>
-        <li>圖例分為<b>錯誤</b>與<b>表達建議</b>兩行，各有隱藏／顯示按鈕。點按作文上方的<b>類別標籤</b>可隱藏或顯示該類錯誤（標示與卡片同步）；<b>全部隱藏／全部顯示</b>可一次切換所有類別。篩選時編號不變，而且只影響畫面，開啟另一篇作文時會重設，匯出 Word 時仍包含所有內容。建議屬選擇性：乾淨的「更正後的作文」只套用錯誤更正，另有<b>潤飾版作文</b>一節會連同建議一併套用。</li>
-        <li><b>AI 寫作評估</b>分頁按 HKDSE 評分準則為文章評分，並且會在<b>檢查完成後自動進行</b>：AI 以 HKDSE 英文科卷二（寫作）閱卷員的角度，參考檢出的錯誤數目作為證據，為每項準則——<b>內容 (C)</b>、<b>語言 (L)</b>及<b>組織 (O)</b>——各評 <b>0–7 分</b>，另設<b>0–21 總分</b>（三項準則分數之和）。按<b>重新檢查</b>亦會以同樣方式自動重新評估。每項準則附有以顏色長條顯示的<b>分項分數</b>（語言：<b>文法</b>、<b>句子結構</b>、<b>詞彙</b>、<b>拼寫及標點</b>、<b>語域、語氣及風格</b>；內容：<b>內容要求</b>、<b>切題程度</b>、<b>意念發展</b>、<b>創意及原創性</b>、<b>吸引讀者</b>；組織：<b>組織成效</b>、<b>相關支持細節</b>、<b>連貫性（銜接）</b>、<b>條理性（連貫）</b>），並附中英對照的<b>優點</b>／<b>待改善之處</b>說明，引用你作文中的原句。如自動評估未能完成（在此功能推出前檢查的作文，或自動步驟失敗），可按<b>獲取 AI 評估</b>手動執行。結果會連同評估日期與作文一併儲存，總分亦會顯示在「我的作文」清單。學生每篇作文可獲<b>一次評估</b>：結果儲存後面板即變為唯讀（分數及回饋仍可查看）；只有教職員可按<b>重新評估</b>——在「學生作文」視圖中，或另行檢查後進行。在加入「內容」及「組織」之前完成的評估只涵蓋語言，並附有提示——重新評估即可取得三項準則的評分。面板會保持展開、標題列常駐顯示總分，文字會跟隨 <b>English / 繁體中文</b> 開關切換。評估與更正使用同一個<b>寫作評估模型</b>。</li>
-        <li><b>優化文章</b>分頁可生成<b>你自己文章的兩個改良版本</b>——你不按<b>生成優化文章</b>就不會生成，結果會與作文一併保存。面板內的<b>輕度／深度</b>開關可自由切換：<b>輕度優化</b>只作潤飾——修正文法筆誤、錯字、生硬表達及標點，同時嚴格保留你的語氣、句式及想法，展示原文清理後的模樣；<b>深度優化</b>則是理想水平的範文示範——以進階詞彙、多樣句式（倒裝、複雜從句）及更強的過渡重寫句子，把語域提升至頂級 <b>HKDSE 5**</b> 水平，同時保留你的核心論點及題目要點，展示建基於你自己想法的更高層次寫法。學生每篇作文只可<b>生成一次</b>：結果一經保存，面板即變為唯讀，只有教職員可重新生成。<b>重新生成屬教職員動作</b>（於「學生作文」視圖內進行）；重新<b>轉錄</b>或<b>檢查</b>會重設面板，以便對新文字再次生成。文字會跟隨 <b>English / 繁體中文</b> 開關切換，並與更正及評估使用同一個<b>寫作評估模型</b>。按<b>用作閱讀文本</b>可將現時選定的版本載入主頁的<b>選擇文本</b>區，成為標示<b>來自寫作</b>的新閱讀文本——課堂可以繼續進行心智圖、改寫文本及所有其他閱讀活動（§4.3）。</li>
-        <li>以 <b>English / 繁體中文</b> 開關即時切換語法說明的語言。<b>匯出至 Word</b> 會產生批改後的作文、乾淨的更正版本、編號說明及 AI 寫作評估；<b>原始掃描</b>與<b>重新檢查</b>位於「更多操作」選單。同一工具列的<b>從錯誤中學習</b>按鈕可將批改結果變成課堂——見 11.2。</li>
-      </ol>
+      <p><b>寫作評估</b>是獨立於閱讀流程的作文批改工作區：作文有自己的清單，絕不會影響閱讀記錄。你只需為手寫作文拍照，AI 便會<i>逐字</i>轉錄——錯處保留——再如閱卷員般行內標示、按 HKDSE 評分準則評分，並把每個錯誤變成個人化的課堂。此外，教師還有班級層面的功能：作文活動記錄、按題目的<b>題目報告</b>，以及附可列印跟進材料的 AI<b>全班評估報告</b>。</p>
+
+      <h3>11.1 頁面總覽</h3>
+      <p>從導航選單開啟<b>寫作評估</b>——桌面版用<b>側邊欄</b>，手機版用 <svg class="ic sm"><use href="#i-menu"/></svg> ☰ 選單。頁面分為三個部分；教師、管理員和超級管理員透過<b>我的作業／我的學生</b>切換，還可看到另外三個：</p>
+      <table class="ref">
+        <tr><th>分區</th><th>誰可見</th><th>內容</th></tr>
+        <tr><td><b>題目庫</b></td><td>所有人（預設分頁）</td><td>可重用的寫作任務——每篇作文對應的題目（§11.3）。</td></tr>
+        <tr><td><b>我的作文</b></td><td>所有人</td><td>上載及管理你自己的作文（§11.4&ndash;11.9）。</td></tr>
+        <tr><td><b>我的學習</b></td><td>所有人</td><td>已儲存的學習記錄、進度儀表板及活動紀錄（§11.10&ndash;11.11）。</td></tr>
+        <tr><td><b>題目報告</b></td><td>教職員，於「我的學生」下（預設分頁）</td><td>按題目的全班報告及 AI 全班評估報告（§11.13）。</td></tr>
+        <tr><td><b>學生作文</b></td><td>教職員，於「我的學生」下</td><td>學生的作文活動記錄（§11.12）。</td></tr>
+        <tr><td><b>學生學習</b></td><td>教職員，於「我的學生」下</td><td>學生的同一份學習記錄（§11.11 的提示框）。</td></tr>
+      </table>
+      <div class="mock">
+        <div class="mock-bar"><div class="dots"><i></i><i></i><i></i></div><span class="url">read.mr5ai.com/writing-assessment</span><span class="pill">學生檢視</span></div>
+        <div class="mock-body">
+          <div class="faketab">
+            <span class="active"><svg class="ic sm"><use href="#i-library"/></svg> 題目庫</span>
+            <span><svg class="ic sm"><use href="#i-file-text"/></svg> 我的作文</span>
+            <span><svg class="ic sm"><use href="#i-brain"/></svg> 我的學習</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div style="border:2px solid var(--primary);background:var(--primary-soft);border-radius:10px;padding:10px 12px;min-width:190px">
+              <b style="font-size:12.5px">香港的塑膠污染問題</b>
+              <div style="display:flex;gap:4px;margin-top:5px"><span class="chip">Part B</span><span class="chip">附題目圖片</span></div>
+            </div>
+            <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:190px">
+              <b style="font-size:12.5px">給編輯的信</b>
+              <div style="display:flex;gap:4px;margin-top:5px"><span class="chip">Part A</span></div>
+            </div>
+          </div>
+          <div style="border:2px dashed var(--border-strong);border-radius:10px;padding:16px;text-align:center;background:var(--subtle);margin-top:12px">
+            <div class="dropcircle"><svg class="ic lg muted"><use href="#i-upload"/></svg></div>
+            <p style="margin:8px 0 2px;font-weight:600">在此拖放手寫頁面</p>
+            <p class="small" style="margin:0">先在上方選擇題目——未選擇題目前無法上載（§11.3）。</p>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">寫作評估頁面（學生檢視）：<b>題目庫</b>是預設分頁，其後為<b>我的作文</b>與<b>我的學習</b>。教職員另設<b>我的作業／我的學生</b>切換，把同一頁面變成<b>題目報告</b>、<b>學生作文</b>與<b>學生學習</b>。</div>
+      <p>你目前所在的分區——教職員亦包括<b>我的作業／我的學生</b>的選擇——會保存在網址中，重新載入或分享連結都會回到同一畫面。在「我的學生」下，各教職員分區共用<b>同一班級＋學生篩選</b>：選定學生一次，即可在其作文與學習進度之間隨意切換（題目報告只跟隨班級）。</p>
+      <div class="callout warn"><strong>掃描圖片只保留 30 天</strong>原始掃描圖片會在 30 天後自動刪除。已檢查的作文會保留記錄——文字稿與批改結果仍在，方便日後溫習——但<b>核對轉錄</b>步驟及<b>原始掃描</b>／<b>重新檢查</b>會被停用。<i>從未</i>檢查的作文到期後會整篇刪除。</div>
+
+      <h3>11.2 由相片到回饋——流程全覽</h3>
+      <p>每篇作文都遵循同一個七步流程——無論你自己批改，還是教師跟進學生的習作：</p>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-pen-tool"/></svg> 作文流程</div><span class="pill">一篇作文，七個步驟</span></div>
+        <div class="mock-body">
+          <div style="display:flex;align-items:stretch;gap:4px;flex-wrap:wrap;justify-content:center">
+            <div style="flex:1;min-width:92px;max-width:128px;border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:#fff">
+              <svg class="ic" style="color:var(--primary)"><use href="#i-library"/></svg>
+              <div style="font-weight:650;font-size:12px;margin-top:5px">題目</div>
+              <div class="small" style="font-size:10px">§11.3</div>
+            </div>
+            <svg class="ic sm muted" style="align-self:center"><use href="#i-arrow-right"/></svg>
+            <div style="flex:1;min-width:92px;max-width:128px;border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:#fff">
+              <svg class="ic" style="color:var(--primary)"><use href="#i-upload"/></svg>
+              <div style="font-weight:650;font-size:12px;margin-top:5px">上載</div>
+              <div class="small" style="font-size:10px">§11.4</div>
+            </div>
+            <svg class="ic sm muted" style="align-self:center"><use href="#i-arrow-right"/></svg>
+            <div style="flex:1;min-width:92px;max-width:128px;border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:#fff">
+              <svg class="ic" style="color:var(--primary)"><use href="#i-spell-check"/></svg>
+              <div style="font-weight:650;font-size:12px;margin-top:5px">轉錄</div>
+              <div class="small" style="font-size:10px">§11.5</div>
+            </div>
+            <svg class="ic sm muted" style="align-self:center"><use href="#i-arrow-right"/></svg>
+            <div style="flex:1;min-width:92px;max-width:128px;border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:#fff">
+              <svg class="ic" style="color:var(--primary)"><use href="#i-eye"/></svg>
+              <div style="font-weight:650;font-size:12px;margin-top:5px">核對</div>
+              <div class="small" style="font-size:10px">§11.5</div>
+            </div>
+            <svg class="ic sm muted" style="align-self:center"><use href="#i-arrow-right"/></svg>
+            <div style="flex:1;min-width:92px;max-width:128px;border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:#fff">
+              <svg class="ic" style="color:var(--primary)"><use href="#i-highlighter"/></svg>
+              <div style="font-weight:650;font-size:12px;margin-top:5px">檢查</div>
+              <div class="small" style="font-size:10px">§11.6</div>
+            </div>
+            <svg class="ic sm muted" style="align-self:center"><use href="#i-arrow-right"/></svg>
+            <div style="flex:1;min-width:92px;max-width:128px;border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:#fff">
+              <svg class="ic" style="color:var(--primary)"><use href="#i-gauge"/></svg>
+              <div style="font-weight:650;font-size:12px;margin-top:5px">結果</div>
+              <div class="small" style="font-size:10px">§11.7&ndash;8</div>
+            </div>
+            <svg class="ic sm muted" style="align-self:center"><use href="#i-arrow-right"/></svg>
+            <div style="flex:1;min-width:92px;max-width:128px;border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:#fff">
+              <svg class="ic" style="color:var(--primary)"><use href="#i-brain"/></svg>
+              <div style="font-weight:650;font-size:12px;margin-top:5px">學習</div>
+              <div class="small" style="font-size:10px">§11.10</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">七步流程。第 11.3&ndash;11.11 節會逐一詳述每個階段。</div>
+
+      <h3>11.3 第 1 步——在題目庫選擇題目</h3>
+      <p>每篇作文都對應一個寫作任務。<b>題目</b>把任務儲存一次，同一題目的每篇作文都可重用：</p>
+      <ul>
+        <li><b>標題、完整題目要求、作文類型</b>（DSE Part A 或 Part B）及可選的<b>題目圖片</b>。題目標題會成為作文的預設名稱，AI 在檢查及評估時也會參考題目、題目圖片及作文類型。</li>
+        <li><b>建立一次，永久重用</b>——作文會保留自己的任務副本，之後修改或刪除題目都不會影響已用它檢查的作文。</li>
+        <li><b>班級題目</b>——「新增寫作題目」對話框在<b>作文類型</b>前有一個可選的<b>班級</b>下拉選單。為班級建立的題目會同時出現在該班學生及其老師的題目清單——學生看到所屬班級的題目，教師看到所教班級的題目，管理員看到全校的班級，超級管理員則全部可見。班級留空即為個人題目。學生建立題目時預設選其中一個所屬班級（英文班優先），教職員則預設不指定。</li>
+      </ul>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-library"/></svg> 題目選擇器</div><span class="btn sm primary"><svg class="ic sm"><use href="#i-plus"/></svg> 新增寫作題目</span></div>
+        <div class="mock-body">
+          <p class="small" style="font-weight:700;color:var(--muted);margin:0 0 6px">我的題目</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <div style="border:2px solid var(--primary);background:var(--primary-soft);border-radius:10px;padding:10px 12px;min-width:190px">
+              <div style="display:flex;align-items:center;gap:6px"><b style="font-size:12.5px">香港的塑膠污染問題</b><svg class="ic sm" style="color:var(--green)"><use href="#i-check"/></svg></div>
+              <div style="display:flex;gap:4px;margin-top:5px"><span class="chip">Part B</span><span class="chip">附題目圖片</span></div>
+            </div>
+            <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:190px">
+              <b style="font-size:12.5px">給編輯的信</b>
+              <div style="display:flex;gap:4px;margin-top:5px"><span class="chip">Part A</span></div>
+            </div>
+          </div>
+          <p class="small" style="font-weight:700;color:var(--muted);margin:0 0 6px">班級題目</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:190px">
+              <b style="font-size:12.5px">辯題：應否禁止功課？</b>
+              <div style="display:flex;gap:4px;margin-top:5px"><span class="chip blue">S2A · 陳老師</span><span class="chip">Part B</span></div>
+            </div>
+          </div>
+          <div style="border:2px dashed var(--border-strong);border-radius:10px;padding:12px;text-align:center;background:var(--subtle);margin-top:12px;opacity:.8">
+            <p style="margin:0;font-weight:600;font-size:13px"><svg class="ic sm"><use href="#i-lock"/></svg> 選擇題目以解鎖上載區</p>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">上載區上方的題目選擇器：自己的題目歸入「我的題目」，班級共用的歸入「班級題目」（附班級名稱及建立者）。選定題目後，拖放區即會解鎖。</div>
+      <p>在題目庫本身，班級題目會加上班級標籤及「由 <i>建立者</i> 建立」字樣。建立者可編輯或刪除題目；管理員及超級管理員亦可編輯或刪除其題目庫顯示的任何題目（即所屬學校班級的題目）。刪除後，所有能看見此題目的人都會失去它——但已使用此題目批改的作文會保留自己的任務副本。</p>
+
+      <h3>11.4 第 2 步——上載頁面</h3>
+      <p><b>上載</b>手寫作文或掃描習作——JPG/PNG/PDF，最多 <b>10 頁</b>——共有四種方式：選擇檔案、拖放、貼上相片，或在手機用相機逐頁拍照（每頁按一下<b>再拍一張</b>）。</p>
+      <p>內容不會即時上載。已選的頁面會先放在<b>待轉錄頁面</b>區，你可以：</p>
+      <ul>
+        <li>把每頁<b>裁剪</b>至只剩手寫內容；</li>
+        <li><b>調整</b>頁面次序，或<b>移除</b>模糊的頁面；</li>
+        <li>隨時<b>加入</b>更多頁面。</li>
+      </ul>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-image"/></svg> 待轉錄頁面</div><span class="pill">3 頁待轉錄</span></div>
+        <div class="mock-body">
+          <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+            <div style="width:96px">
+              <div style="height:120px;border:1px solid var(--border-strong);border-radius:8px;background:#fff;padding:10px 8px">
+                <div style="height:4px;background:var(--border);border-radius:3px;width:85%;margin-bottom:6px"></div>
+                <div style="height:4px;background:var(--border);border-radius:3px;width:70%;margin-bottom:6px"></div>
+                <div style="height:4px;background:var(--border);border-radius:3px;width:88%;margin-bottom:6px"></div>
+                <div style="height:4px;background:var(--border);border-radius:3px;width:60%"></div>
+              </div>
+              <div style="display:flex;justify-content:center;gap:8px;margin-top:5px;color:var(--muted)"><svg class="ic sm"><use href="#i-maximize-2"/></svg><svg class="ic sm"><use href="#i-trash-2"/></svg></div>
+            </div>
+            <div style="width:96px">
+              <div style="height:120px;border:2px dashed var(--primary);border-radius:8px;background:#fff;padding:10px 8px">
+                <div style="height:4px;background:var(--border);border-radius:3px;width:80%;margin-bottom:6px"></div>
+                <div style="height:4px;background:var(--border);border-radius:3px;width:90%;margin-bottom:6px"></div>
+                <div style="height:4px;background:var(--border);border-radius:3px;width:65%;margin-bottom:6px"></div>
+                <div style="height:4px;background:var(--border);border-radius:3px;width:78%"></div>
+              </div>
+              <div style="display:flex;justify-content:center;gap:8px;margin-top:5px;color:var(--primary)"><svg class="ic sm"><use href="#i-maximize-2"/></svg><svg class="ic sm"><use href="#i-trash-2"/></svg></div>
+            </div>
+            <div style="width:96px">
+              <div style="height:120px;border:1px solid var(--border-strong);border-radius:8px;background:#fff;padding:10px 8px">
+                <div style="height:4px;background:var(--border);border-radius:3px;width:75%;margin-bottom:6px"></div>
+                <div style="height:4px;background:var(--border);border-radius:3px;width:84%;margin-bottom:6px"></div>
+                <div style="height:4px;background:var(--border);border-radius:3px;width:58%"></div>
+              </div>
+              <div style="display:flex;justify-content:center;gap:8px;margin-top:5px;color:var(--muted)"><svg class="ic sm"><use href="#i-maximize-2"/></svg><svg class="ic sm"><use href="#i-trash-2"/></svg></div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap">
+            <span class="btn sm outline"><svg class="ic sm"><use href="#i-image-plus"/></svg> 再拍一張</span>
+            <span class="btn sm outline"><svg class="ic sm"><use href="#i-plus"/></svg> 加入檔案</span>
+            <span class="btn sm primary"><svg class="ic sm"><use href="#i-spell-check"/></svg> 轉錄作文</span>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">待轉錄頁面區：送出前可裁剪、調次序或移除頁面。只有按<b>轉錄作文</b>才會開始上載及 OCR。</div>
+
+      <h3>11.5 第 3 步——轉錄與核對文字稿</h3>
+      <p>按<b>轉錄作文</b>後，待轉錄頁面會送到設定中的<b>OCR 模型（寫作評估）</b>，辨識手寫內容並保留段落。此模型獨立於用於閱讀助理上傳的<b>視覺模型</b>，除 GPT 視覺模型外，亦可選用 Claude 模型。</p>
+      <div class="callout"><strong>逐字照抄，刻意為之</strong>轉錄會<i>逐字</i>照抄你的字句——拼寫及文法錯誤會被保留，因為那正是檢查的對象。</div>
+      <p>進入作文後，頂部的<b>掃描 &rarr; 核對轉錄 &rarr; 評估</b>步驟指示器會顯示進度，並可跳回之前的步驟。在原稿旁<b>核對</b>文字稿（可縮放、拖曳、翻頁），修正辨識錯誤後按<b>開始寫作檢查</b>。</p>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-file-edit"/></svg> 核對轉錄</div><span class="btn sm outline"><svg class="ic sm"><use href="#i-refresh-cw"/></svg> 重新轉錄</span></div>
+        <div class="mock-body">
+          <div style="display:flex;align-items:center;gap:6px;justify-content:center;margin-bottom:14px;flex-wrap:wrap">
+            <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:4px 12px;border-radius:20px;background:var(--green-bg);color:var(--green)"><svg class="ic sm"><use href="#i-check"/></svg> 1 · 掃描</span>
+            <svg class="ic sm muted"><use href="#i-arrow-right"/></svg>
+            <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:4px 12px;border-radius:20px;background:var(--primary);color:#fff">2 · 核對轉錄</span>
+            <svg class="ic sm muted"><use href="#i-arrow-right"/></svg>
+            <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:4px 12px;border-radius:20px;background:var(--subtle);color:var(--muted)">3 · 評估</span>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <div style="flex:1;min-width:180px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--subtle)">
+              <p class="small" style="font-weight:700;margin:0 0 6px">原始掃描</p>
+              <div style="height:86px;border:1px dashed var(--border-strong);border-radius:8px;background:#fff;padding:10px 8px">
+                <div style="height:3px;background:#94a3b8;border-radius:2px;width:82%;margin-bottom:7px;transform:rotate(-1deg)"></div>
+                <div style="height:3px;background:#94a3b8;border-radius:2px;width:68%;margin-bottom:7px"></div>
+                <div style="height:3px;background:#94a3b8;border-radius:2px;width:88%;margin-bottom:7px;transform:rotate(.5deg)"></div>
+                <div style="height:3px;background:#94a3b8;border-radius:2px;width:55%"></div>
+              </div>
+              <div style="display:flex;gap:4px;justify-content:flex-end;margin-top:6px"><span class="chip"><svg class="ic sm"><use href="#i-search"/></svg>+</span><span class="chip">&minus;</span></div>
+            </div>
+            <div style="flex:1;min-width:180px;border:1px solid var(--border);border-radius:10px;padding:10px;background:#fff">
+              <p class="small" style="font-weight:700;margin:0 0 6px">文字稿（可編輯）</p>
+              <p style="font-size:13px;line-height:1.7;margin:0">Last Sunday, I went to the beach with my friends. The <code style="background:#fef9c3;border-color:#fde047">[?]</code> was very hot, so we swam in the sea.</p>
+              <p class="small" style="margin:8px 0 0;color:var(--muted)"><code>[?]</code> ＝ AI 無法辨認的字——請手動補上（若保留，檢查時會略過）。</p>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap;gap:8px">
+            <span class="chip">覆核謄寫內容：關</span>
+            <span class="btn sm primary"><svg class="ic sm"><use href="#i-highlighter"/></svg> 開始寫作檢查</span>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">在原始掃描旁核對文字稿——縮放、拖曳掃描圖，修正錯處後執行檢查。<code>[?]</code> 標示無法辨認的字；<b>覆核謄寫內容</b>會為每頁多做一次驗證。</div>
+      <ul>
+        <li>如發現 AI 在辨識時悄悄改正了拼寫或文法錯誤，可在（重新）轉錄前開啟<b>覆核謄寫內容</b>：每頁會多做一次與原稿的比對，還原被改動的字詞。此選項較慢，並會多用一倍視覺模型呼叫次數。</li>
+        <li>結果步驟共有三個分頁——<b>AI 寫作評估</b>會先開啟（§11.7），<b>更正及說明</b>分頁載有標示後的作文（§11.6），<b>優化文章</b>則按需生成你文章的改良版本（§11.8）。</li>
+      </ul>
+
+      <h3>11.6 第 4 步——更正及說明</h3>
+      <p>檢查會把作文<b>行內標示</b>——按類別配色並附上標編號——分為<b>兩層</b>：</p>
+      <table class="ref">
+        <tr><th>層級</th><th>涵蓋內容</th><th>外觀</th></tr>
+        <tr><td><b>錯誤</b></td><td>確實有誤的地方：主謂一致、時態、冠詞、介詞、連寫句、拼寫、標點等。</td><td>彩色標示＋編號</td></tr>
+        <tr><td><b>建議</b></td><td>文法正確但不夠清晰或可改進的字句：<i>表達不清／生硬</i>、<i>中式英語（逐字翻譯）</i>、<i>冗長，宜精簡</i>、<i>更精準的用詞</i>。</td><td><b>點線底線</b>＋編號</td></tr>
+      </table>
+      <p><b>滑過或點按</b>標示可看到即時卡片，顯示更正及簡短語法說明；側邊卡片則提供詳情——<b>原文</b>以紅色刪除線 &rarr; 綠色修改呈現，另有<b>更正</b>及<b>說明</b>。建議卡片會標示「<b>建議</b>」，並附<b>較清晰的寫法</b>、最多三個<b>其他說法</b>，以及<b>為何這樣更好</b>的說明，從讀者角度解釋原句為何令人費解、不自然或冗長。</p>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-highlighter"/></svg> 更正及說明</div><span class="pill">1 項錯誤 · 1 項建議</span></div>
+        <div class="mock-body">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+            <span class="chip">時態 1</span><span class="chip yellow">冗長 1</span>
+            <span class="small" style="margin-left:auto">全部隱藏／全部顯示</span>
+          </div>
+          <p style="font-size:13.5px;line-height:2;background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:0 0 12px">Last Sunday I <span style="background:rgba(239,68,68,.1);text-decoration:underline wavy #dc2626;text-underline-offset:4px">have gone</span><sup style="color:#dc2626;font-weight:700">1</sup> to the beach with my friends. The weather was <span style="border-bottom:2px dotted #d97706">very very hot</span><sup style="color:#d97706;font-weight:700">2</sup>, so we swam in the sea all afternoon.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <div style="flex:1;min-width:220px;border:1px solid var(--border);border-left:4px solid #dc2626;border-radius:10px;padding:12px;background:#fff">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><b style="font-size:12.5px">1 · 時態</b></div>
+              <p style="margin:0 0 5px;font-size:13px"><s style="color:#dc2626">have gone</s> <svg class="ic sm" style="color:var(--muted)"><use href="#i-arrow-right"/></svg> <b style="color:#16a34a">went</b></p>
+              <p class="small" style="margin:0"><b>說明：</b>「Last Sunday」是已完成的時間——應用簡單過去式。</p>
+            </div>
+            <div style="flex:1;min-width:220px;border:1px solid var(--border);border-left:4px solid #d97706;border-radius:10px;padding:12px;background:#fff">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><b style="font-size:12.5px">2 · 冗長，宜精簡</b><span class="chip yellow">建議</span></div>
+              <p style="margin:0 0 5px;font-size:13px"><b>較清晰的寫法：</b><b style="color:#16a34a">scorching</b></p>
+              <p class="small" style="margin:0 0 5px"><b>其他說法：</b>boiling · sweltering</p>
+              <p class="small" style="margin:0"><b>為何這樣更好：</b>一個有力的形容詞勝過重複的弱形容詞。</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:11.5px">
+            <span style="display:inline-flex;align-items:center;gap:5px"><i style="width:12px;height:12px;border-radius:3px;background:rgba(239,68,68,.35);display:inline-block"></i> <b>錯誤</b>——隱藏／顯示</span>
+            <span style="display:inline-flex;align-items:center;gap:5px"><i style="width:12px;height:12px;border-radius:3px;border-bottom:2px dotted #d97706;display:inline-block"></i> <b>建議</b>——隱藏／顯示</span>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">標示後的作文：錯誤（波浪底線）與建議（點線底線）、各自的側邊卡片，以及下方的兩行圖例。</div>
+      <p>圖例分為<b>錯誤</b>與<b>建議</b>兩行，各有隱藏／顯示按鈕。點按作文上方的<b>類別標籤</b>可隱藏或顯示該類錯誤（標示與卡片同步），<b>全部隱藏／全部顯示</b>則可一次切換所有類別。篩選時編號不變，而且只影響畫面——開啟另一篇作文時會重設，匯出 Word 時仍包含所有內容。</p>
+      <p>建議屬選擇性的潤飾：乾淨的<b>更正後的作文</b>只套用錯誤更正，另有<b>潤飾版作文</b>一節會連同建議一併套用。</p>
+
+      <h3>11.7 AI 寫作評估——HKDSE 分級</h3>
+      <p><b>AI 寫作評估</b>分頁按 HKDSE 評分準則為文章評分，並且會在<b>檢查完成後自動進行</b>：AI 以 HKDSE 英文科卷二（寫作）閱卷員的角度，參考檢出的錯誤數目作為證據，為每項準則——<b>內容 (C)</b>、<b>語言 (L)</b>及<b>組織 (O)</b>——各評 <b>0&ndash;7 分</b>，另設 <b>0&ndash;21 總分</b>（三項準則分數之和）。按<b>重新檢查</b>亦會以同樣方式自動重新評估。</p>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-gauge"/></svg> AI 寫作評估</div><span class="btn sm" style="background:var(--green);border-color:var(--green);color:#fff">總分 14 / 21</span></div>
+        <div class="mock-body">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+            <div style="flex:1;min-width:140px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff">
+              <div style="display:flex;justify-content:space-between;font-size:12px"><b>內容 (C)</b><b style="color:var(--primary)">5 / 7</b></div>
+              <div class="progress" style="margin-top:8px"><i style="width:71%"></i></div>
+            </div>
+            <div style="flex:1;min-width:140px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff">
+              <div style="display:flex;justify-content:space-between;font-size:12px"><b>語言 (L)</b><b style="color:var(--primary)">6 / 7</b></div>
+              <div class="progress" style="margin-top:8px"><i style="width:86%"></i></div>
+            </div>
+            <div style="flex:1;min-width:140px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff">
+              <div style="display:flex;justify-content:space-between;font-size:12px"><b>組織 (O)</b><b style="color:var(--primary)">3 / 7</b></div>
+              <div class="progress" style="margin-top:8px"><i style="width:43%"></i></div>
+            </div>
+          </div>
+          <p class="small" style="font-weight:700;color:var(--muted);margin:0 0 6px">語言分項分數</p>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px"><span style="width:150px;color:var(--muted)">文法</span><div class="progress" style="flex:1;height:6px"><i style="width:83%;background:#2563eb"></i></div><b style="width:16px;text-align:right">5</b></div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px"><span style="width:150px;color:var(--muted)">句子結構</span><div class="progress" style="flex:1;height:6px"><i style="width:83%;background:#7c3aed"></i></div><b style="width:16px;text-align:right">5</b></div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px"><span style="width:150px;color:var(--muted)">詞彙</span><div class="progress" style="flex:1;height:6px"><i style="width:100%;background:#0891b2"></i></div><b style="width:16px;text-align:right">6</b></div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px"><span style="width:150px;color:var(--muted)">拼寫及標點</span><div class="progress" style="flex:1;height:6px"><i style="width:100%;background:#ea580c"></i></div><b style="width:16px;text-align:right">6</b></div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px"><span style="width:150px;color:var(--muted)">語域、語氣及風格</span><div class="progress" style="flex:1;height:6px"><i style="width:100%;background:#db2777"></i></div><b style="width:16px;text-align:right">6</b></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+            <div style="flex:1;min-width:200px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--green-bg)">
+              <b style="font-size:12px;color:var(--green)">優點</b>
+              <p class="small" style="margin:4px 0 0">「You use a good range of vocabulary to describe the scene&hellip;」</p>
+            </div>
+            <div style="flex:1;min-width:200px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--amber-bg)">
+              <b style="font-size:12px;color:var(--amber)">待改善之處</b>
+              <p class="small" style="margin:4px 0 0">「Link your paragraphs more clearly with connectors&hellip;」</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">AI 寫作評估面板：每項準則 0&ndash;7 分、頁首常駐 0&ndash;21 總分、彩色分項分數長條，以及引用你自己句子的中英對照優點／待改善之處。</div>
+      <p>每項準則另附上圖的<b>分項分數</b>（以顏色長條顯示），以及引用你作文原句的中英對照<b>優點</b>／<b>待改善之處</b>說明：</p>
+      <table class="ref">
+        <tr><th>準則</th><th>分項分數</th></tr>
+        <tr><td><b>語言 (L)</b></td><td>文法 · 句子結構 · 詞彙 · 拼寫及標點 · 語域、語氣及風格</td></tr>
+        <tr><td><b>內容 (C)</b></td><td>內容要求 · 切題程度 · 意念發展 · 創意及原創性 · 吸引讀者</td></tr>
+        <tr><td><b>組織 (O)</b></td><td>組織成效 · 相關支持細節 · 連貫性（銜接） · 條理性（連貫）</td></tr>
+      </table>
+      <ul>
+        <li>如自動評估未能完成（在此功能推出前檢查的作文，或自動步驟失敗），可按<b>獲取 AI 評估</b>手動執行。</li>
+        <li>結果會連同評估日期與作文一併儲存，總分亦會顯示在「我的作文」清單。</li>
+        <li><b>學生每篇作文只可獲評估一次。</b>結果儲存後面板即變為唯讀（分數及回饋仍可查看）；只有教職員可按<b>重新評估</b>——在「學生作文」檢視中，或另行檢查後進行。</li>
+        <li>在加入「內容」及「組織」之前完成的評估只涵蓋語言，並附有提示——重新評估即可取得三項準則的評分。</li>
+        <li>面板會保持展開、標題列常駐顯示總分，文字會跟隨 <b>English / 繁體中文</b> 開關切換。評估與更正使用同一個<b>寫作評估模型</b>。</li>
+      </ul>
+
+      <h3>11.8 優化文章</h3>
+      <p>第三個結果分頁<b>優化文章</b>可生成<b>你自己文章的兩個改良版本</b>。你不按<b>生成優化文章</b>就不會生成，結果會與作文一併保存。面板內的<b>輕度／深度</b>開關可自由切換：</p>
+      <table class="ref">
+        <tr><th>版本</th><th>作用</th></tr>
+        <tr><td><b>輕度優化</b></td><td>只作<b>潤飾</b>——修正文法筆誤、錯字、生硬表達及標點，同時嚴格保留你的語氣、句式及想法，展示原文清理後的模樣。</td></tr>
+        <tr><td><b>深度優化</b></td><td><b>理想水平的範文示範</b>——以進階詞彙、多樣句式（倒裝、複雜從句）及更強的過渡重寫句子，把語域提升至頂級 <b>HKDSE 5**</b> 水平，同時保留你的核心論點及題目要點，展示建基於你自己想法的更高層次寫法。</td></tr>
+      </table>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-wand-2"/></svg> 優化文章</div><span style="display:inline-flex;border:1px solid var(--border-strong);border-radius:8px;overflow:hidden;font-size:11px;font-weight:700"><span style="padding:4px 14px;background:var(--primary);color:#fff">輕度</span><span style="padding:4px 14px;color:var(--muted)">深度</span></span></div>
+        <div class="mock-body">
+          <p style="font-size:13px;line-height:1.8;background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px;margin:0 0 10px">Last Sunday I went to the beach with my friends. The weather was scorching, so we swam in the sea all afternoon&hellip;</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <span class="small" style="margin:0">你的原稿，清理後——語氣不變，意念保留。</span>
+            <span class="btn sm primary"><svg class="ic sm"><use href="#i-book-open"/></svg> 用作閱讀文本</span>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">優化文章——<b>輕度</b>是清理後的原稿；切換到<b>深度</b>可看 5** 範文。兩個版本都可載回閱讀工作區。</div>
+      <ul>
+        <li><b>學生每篇作文只可生成一次</b>——結果一經保存，面板即變為唯讀，只有教職員可重新生成。</li>
+        <li><b>重新生成屬教職員動作</b>（於「學生作文」檢視內進行）；重新<b>轉錄</b>或<b>檢查</b>會重設面板，以便對新文字再次生成。</li>
+        <li>文字會跟隨 <b>English / 繁體中文</b> 開關切換，並與更正及評估使用同一個<b>寫作評估模型</b>。</li>
+        <li>按<b>用作閱讀文本</b>可將現時選定的版本載入主頁的<b>選擇文本</b>區，成為標示<b>來自寫作</b>的新閱讀文本——課堂可以繼續進行心智圖、改寫文本及所有其他閱讀活動（§4.3）。</li>
+      </ul>
+
+      <h3>11.9 語言切換、匯出 Word 與更多操作</h3>
+      <ul>
+        <li>以 <b>English / 繁體中文</b> 開關即時切換語法說明的語言。</li>
+        <li><b>匯出至 Word</b> 會產生批改後的作文、乾淨的更正版本、編號說明及 AI 寫作評估。</li>
+        <li><b>原始掃描</b>與<b>重新檢查</b>位於<b>「更多操作」</b>選單。</li>
+        <li>同一工具列的<b>從錯誤中學習</b>按鈕可將批改結果變成課堂——見 §11.10。</li>
+      </ul>
       <div class="callout"><strong>選擇模型</strong> 可在「設定 &rarr; 模型」選擇<b>寫作評估模型</b>（預設為 <code>gpt-6.2-sol</code>；<code>gpt-6.1-sol</code>、<code>gpt-6.1-terra</code>、<code>deepseek-flash</code>、<code>gemini-4-hydrogen</code> 及 <code>gemini-3.8-flash</code> 亦開放給所有用戶。<code>claude-sonnet-5-5</code> 屬預覽模型——僅提供予管理員／超級管理員及計量用戶）。更正配合 HKDSE 寫作「語言」範疇，以最少修改為原則，保留學生原本的意思和語氣。</div>
 
-      <h3>11.2 從錯誤中學習</h3>
-      <p>在已檢查作文的結果頁按<b>從錯誤中學習</b>，即可將批改結果變成根據你自己作文生成的學習計劃。從作文的批改結果中選擇最多 <b>6 個類別</b>（錯誤與建議分開列出；<b>最常見 3 項</b>會自動選取最常見的類別），並在年齡滑桿上設定你的程度——課堂與練習會按該程度編寫。每個類別成一個主題，三個階段依次解鎖：</p>
+      <h3>11.10 從錯誤中學習</h3>
+      <p>在已檢查作文的結果頁按<b>從錯誤中學習</b>，即可將批改結果變成根據你自己作文生成的學習計劃。先設定學習環節：</p>
       <ul>
-        <li><b>課堂</b>由你在作文中真正犯過的錯誤說起，再以例子講解規則、正誤對比、中文母語者常犯此錯的原因，以及自我檢查貼士。</li>
-        <li><b>練習</b>提供提示、重試、顯示答案及即時回饋；只計第一次作答，而「更多練習」會追加全新的題目。題型包括選擇、填充、排序、改正單一錯處、校對、改寫及短篇自由寫作。</li>
-        <li><b>小測</b>沒有提示，每題只可作答一次；完成後可逐題溫習解說，而「新小測」會換題重測——掌握程度以你最新的分數為準。</li>
+        <li>從作文的批改結果中選擇最多 <b>6 個類別</b>——錯誤與建議分開列出，<b>最常見 3 項</b>會自動選取最常見的類別。</li>
+        <li>在<b>年齡滑桿</b>上設定你的程度——課堂與練習會按該程度編寫。</li>
       </ul>
-      <p>最後的<b>總結</b>會為每個主題評級：<b>已掌握</b>（≥80%）、<b>進步中</b>（≥50%）或<b>需要溫習</b>，並建議真正的考驗：運用所學重寫作文，再執行一次寫作檢查，看看這些錯誤是否消失。下一個主題的課堂會在你學習期間於背景準備，不會事先產生用不到的內容。</p>
+      <p>每個類別成一個主題，<b>三個階段依次解鎖</b>：</p>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-brain"/></svg> 從錯誤中學習——時態</div><span class="pill">主題 1 / 3</span></div>
+        <div class="mock-body">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <div style="flex:1;min-width:150px;border:1px solid var(--green);border-radius:10px;padding:12px;background:var(--green-bg)">
+              <div style="display:flex;align-items:center;gap:6px"><svg class="ic sm" style="color:var(--green)"><use href="#i-book-open"/></svg><b style="font-size:12.5px">1 · 課堂</b><svg class="ic sm" style="color:var(--green);margin-left:auto"><use href="#i-check"/></svg></div>
+              <p class="small" style="margin:6px 0 0">規則、例子與你自己的錯誤</p>
+            </div>
+            <div style="flex:1;min-width:150px;border:2px solid var(--primary);border-radius:10px;padding:12px;background:var(--primary-soft)">
+              <div style="display:flex;align-items:center;gap:6px"><svg class="ic sm" style="color:var(--primary)"><use href="#i-pencil"/></svg><b style="font-size:12.5px">2 · 練習</b></div>
+              <p class="small" style="margin:6px 0 0">提示、重試、即時回饋</p>
+              <div class="progress" style="margin-top:8px"><i style="width:60%"></i></div>
+            </div>
+            <div style="flex:1;min-width:150px;border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--subtle);opacity:.75">
+              <div style="display:flex;align-items:center;gap:6px"><svg class="ic sm muted"><use href="#i-lock"/></svg><b style="font-size:12.5px">3 · 小測</b></div>
+              <p class="small" style="margin:6px 0 0">完成練習後解鎖</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">每個主題按「課堂 &rarr; 練習 &rarr; 小測」依次解鎖；下一個主題的課堂會在你學習期間於背景準備。</div>
+      <table class="ref">
+        <tr><th>階段</th><th>運作方式</th></tr>
+        <tr><td><b>課堂</b></td><td>由你在作文中真正犯過的錯誤說起，再以例子講解規則、正誤對比、中文母語者常犯此錯的原因，以及自我檢查貼士。</td></tr>
+        <tr><td><b>練習</b></td><td>提供提示、重試、顯示答案及即時回饋。只計第一次作答，「更多練習」會追加全新的題目。題型包括選擇、填充、句子重組、改正單一錯處、校對、改寫及短篇自由寫作。</td></tr>
+        <tr><td><b>小測</b></td><td>沒有提示，每題只可作答一次。完成後可逐題溫習解說，「新小測」會換題重測——掌握程度以你最新的分數為準。</td></tr>
+      </table>
+      <p>最後的<b>總結</b>會為每個主題評級：<b>已掌握</b>（≥80%）、<b>進步中</b>（≥50%）或<b>需要溫習</b>——並建議真正的考驗：運用所學重寫作文，再執行一次寫作檢查，看看這些錯誤是否消失。</p>
       <p>學習進度會自動保存至你的帳戶：每個學習記錄都有自己的網址，可在任何裝置繼續，兩部裝置的進度會合併而非互相覆蓋。小測答案由伺服器重新評分；練習正確率則在瀏覽器內評分並上報。</p>
-      <p>每個學習記錄都可以下載為一個 <b>Word 文件</b>（.docx）。<b>匯出至 Word</b> 按鈕位於學習頁頂部，以及「我的學習 → 學習記錄」中每個記錄旁。選單提供兩個版本：<b>學生工作紙</b>（封面頁，然後是每個主題的課堂、練習及小測，答案留空並附書寫線）及<b>附參考答案</b>版本（正確選項、已填空格、參考答案、可接受的其他答案及解說）。版面、顏色與卡片都與螢幕上的一致，說明語言跟隨 <b>English / 繁體中文</b> 開關。學生完成學習記錄後即可匯出；教師、管理員和超級管理員可隨時匯出任何記錄。</p>
-      <p>寫作評估頁的<b>我的學習</b>部分以三個分頁整理這些記錄：</p>
+      <h4>匯出學習記錄至 Word</h4>
+      <p>每個學習記錄都可以下載為一個 <b>Word 文件</b>（.docx）。<b>匯出至 Word</b> 按鈕位於學習頁頂部，以及「我的學習 &rarr; 學習記錄」中每個記錄旁。選單提供兩個版本：</p>
       <ul>
-        <li><b>學習記錄</b>——列出每個已保存的學習記錄及其主題標籤與小測分數。未完成的可按<b>繼續</b>，已完成的可按<b>重溫</b>；「查看」會唯讀顯示課堂與答案（未完成的練習及進行中的小測會先隱藏，完成後才顯示），可<b>匯出</b>至 Word（學生工作紙或附參考答案），亦可刪除學習記錄——你的活動紀錄及進度統計會保留。</li>
-        <li><b>數據總覽</b>——已開始的學習記錄、練習正確率、已完成小測、平均分、重測主題的進步幅度、已掌握／進步中／需要溫習的主題數、活躍天數及學習時間，並可按時間範圍查看每個主題及小測分數的圖表。</li>
-        <li><b>活動紀錄</b>——按時間列出你做過的一切：閱讀課堂、作答練習、完成小測、繼續學習等等。</li>
+        <li><b>學生工作紙</b>——封面頁，然後是每個主題的課堂、練習及小測，答案留空並附書寫線。</li>
+        <li><b>附參考答案</b>——正確選項、已填空格、參考答案、可接受的其他答案及解說。</li>
       </ul>
-      <div class="callout teacher"><strong><span class="tag-teacher"></span>僅限教師／管理員／超級管理員</strong> 在「我的學生 → 學生學習」下，可查看學生的同類記錄，範圍與作文記錄相同（教師 → 其班級學生、管理員 → 全校、超級管理員 → 所有用戶），並受共用的班級／學生篩選限制。<b>總覽</b>提供班級層面的卡片以及按學生、按主題的統計表（連進步幅度）；<b>學習記錄</b>列出每位學生的學習記錄，點開可唯讀查看詳情（課堂、練習作答及每一輪小測的學生答案）；<b>活動紀錄</b>則是所選班級或學生的同一活動記錄。該處的每個學習記錄同樣可匯出為 Word——工作紙或答案版——無論學生是否已完成。</div>
+      <p>版面、顏色與卡片都與螢幕上的一致，說明語言跟隨 <b>English / 繁體中文</b> 開關。學生完成學習記錄後即可匯出；教師、管理員和超級管理員可隨時匯出任何記錄。</p>
 
+      <h3>11.11 我的學習——記錄與進度</h3>
+      <p>寫作評估頁的<b>我的學習</b>部分以三個分頁整理這些記錄：</p>
+      <table class="ref">
+        <tr><th>分頁</th><th>內容</th></tr>
+        <tr><td><b>學習記錄</b></td><td>列出每個已保存的學習記錄及其主題標籤與小測分數。未完成的可按<b>繼續</b>，已完成的可按<b>重溫</b>；「查看」會唯讀顯示課堂與答案（未完成的練習及進行中的小測會先隱藏，完成後才顯示），可<b>匯出</b>至 Word（學生工作紙或附參考答案），亦可刪除學習記錄——你的活動紀錄及進度統計會保留。</td></tr>
+        <tr><td><b>數據總覽</b></td><td>已開始的學習記錄、練習正確率、已完成小測、平均分、重測主題的進步幅度、已掌握／進步中／需要溫習的主題數、活躍天數及學習時間——可按時間範圍查看每個主題及小測分數的圖表。</td></tr>
+        <tr><td><b>活動紀錄</b></td><td>按時間列出你做過的一切：閱讀課堂、作答練習、完成小測、繼續學習等等。</td></tr>
+      </table>
+      <div class="callout teacher"><strong><span class="tag-teacher"></span>僅限教師／管理員／超級管理員</strong> 在「我的學生 &rarr; 學生學習」下，可查看學生的同類記錄，範圍與作文記錄相同（教師 &rarr; 其班級學生、管理員 &rarr; 全校、超級管理員 &rarr; 所有用戶），並受共用的班級／學生篩選限制。<b>總覽</b>提供班級層面的卡片以及按學生、按主題的統計表（連進步幅度）；<b>學習記錄</b>列出每位學生的學習記錄，點開可唯讀查看詳情（課堂、練習作答及每一輪小測的學生答案）；<b>活動紀錄</b>則是所選班級或學生的同一活動記錄。該處的每個學習記錄同樣可匯出為 Word——工作紙或答案版——無論學生是否已完成。</div>
+
+      <h3>11.12 教師專區——學生作文記錄 <span class="tag-teacher"></span></h3>
+      <p>教師、管理員和超級管理員可在「我的學生 &rarr; 學生作文」查看學生的習作——即<b>作文活動記錄</b>，涵蓋其班級、學校或所有用戶的上載與批改。教職員不會看到原始掃描圖片。</p>
+      <p>表格上方有四張摘要卡——<b>題目</b>、<b>作文</b>、<b>學生</b>及<b>平均分</b>（已評估作文的總分平均，滿分 21；篩選範圍內尚未有已評估作文時顯示「—」）。列表可按<b>狀態</b>及<b>寫作題目</b>收窄——後者為可搜尋的下拉選單（變更班級或學生會重設此篩選，其選項亦會跟隨班級篩選）。</p>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-users"/></svg> 我的學生——學生作文</div><span class="pill">S2A · 全部學生</span></div>
+        <div class="mock-body">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <div class="card-mini" style="flex:1;min-width:90px;text-align:center"><div class="ttl" style="font-size:10.5px;color:var(--muted)">題目</div><b style="font-size:17px">12</b></div>
+            <div class="card-mini" style="flex:1;min-width:90px;text-align:center"><div class="ttl" style="font-size:10.5px;color:var(--muted)">作文</div><b style="font-size:17px">48</b></div>
+            <div class="card-mini" style="flex:1;min-width:90px;text-align:center"><div class="ttl" style="font-size:10.5px;color:var(--muted)">學生</div><b style="font-size:17px">26</b></div>
+            <div class="card-mini" style="flex:1;min-width:110px;text-align:center"><div class="ttl" style="font-size:10.5px;color:var(--muted)">平均分</div><b style="font-size:17px">13.4 <span style="font-size:11px;color:var(--muted)">/ 21</span></b></div>
+          </div>
+          <table class="ref" style="margin:0">
+            <tr><th>學生 <svg class="ic sm"><use href="#i-arrow-down"/></svg></th><th>標題</th><th>總分</th><th>更新</th><th></th></tr>
+            <tr><td>蔡家欣</td><td>香港的塑膠污染問題</td><td><span class="badge b-green">15 / 21</span></td><td>11 月 2 日</td><td style="white-space:nowrap"><svg class="ic sm muted"><use href="#i-eye"/></svg> <svg class="ic sm muted"><use href="#i-download"/></svg> <svg class="ic sm muted"><use href="#i-trash-2"/></svg></td></tr>
+            <tr><td>李俊熙</td><td>給編輯的信</td><td><span class="badge b-slate">未評估</span></td><td>10 月 28 日</td><td style="white-space:nowrap"><svg class="ic sm muted"><use href="#i-eye"/></svg> <svg class="ic sm muted"><use href="#i-download"/></svg> <svg class="ic sm muted"><use href="#i-trash-2"/></svg></td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="mock-cap">作文活動記錄：四張摘要卡、狀態與題目篩選，以及可排序的表格。每行的動作可開啟唯讀對話框、匯出至 Word 或刪除作文。</div>
+      <ul>
+        <li><b>點開任何作文</b>可唯讀查看其文字稿、更正內容及 <b>AI 寫作評估</b>——可即場執行或重新評估（學生每篇作文只可獲評估一次），亦可以同樣方式為學生重新生成<b>優化文章</b>，並可在同一對話框<b>匯出作文至 Word</b>。</li>
+        <li>表格的<b>學生</b>、<b>標題</b>、<b>總分</b>及<b>更新</b>欄均可<b>排序</b>——點一下欄位標題即按該欄排序（未有總分的作文在「總分」欄下永遠排最後），再點一下則反轉次序。</li>
+        <li>可按該行末的垃圾桶圖示<b>刪除</b>學生的作文（只限自己範圍內的作文——你的班級、你的學校，或所有用戶）。刪除前會先要求確認，學生已由此開始的「從錯誤中學習」記錄會保留。</li>
+      </ul>
+
+      <h3>11.13 教師專區——題目報告與全班評估報告 <span class="tag-teacher"></span></h3>
+      <h4>題目報告</h4>
+      <p><b>題目報告</b>（教職員的預設分頁）以寫作題目為本：每個題目一張卡片，顯示其班別及文體、班內已檢查作文人數佔班級人數的比例（連進度條）及平均總分。卡片可搜尋，並可按最近、完成度、平均分或標題排序。</p>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-library"/></svg> 題目報告</div><span class="pill">按完成度排序</span></div>
+        <div class="mock-body">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <div style="flex:1;min-width:210px;border:1px solid var(--border);border-radius:10px;padding:12px;background:#fff">
+              <b style="font-size:13px">香港的塑膠污染問題</b>
+              <div style="display:flex;gap:4px;margin:6px 0"><span class="chip blue">S2A</span><span class="chip">Part B</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>24 人中 18 人已檢查</span><span>平均 12.8 / 21</span></div>
+              <div class="progress" style="margin-top:5px"><i style="width:75%"></i></div>
+            </div>
+            <div style="flex:1;min-width:210px;border:1px solid var(--border);border-radius:10px;padding:12px;background:#fff">
+              <b style="font-size:13px">給編輯的信</b>
+              <div style="display:flex;gap:4px;margin:6px 0"><span class="chip blue">S2B</span><span class="chip">Part A</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>26 人中 9 人已檢查</span><span>平均 11.2 / 21</span></div>
+              <div class="progress" style="margin-top:5px"><i style="width:35%"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">每個題目一張卡片——班別、文體、已檢查／總人數進度條，以及平均總分。點開卡片可查看全班報告。</div>
+      <p>點開卡片即進入<b>全班報告</b>——以進度圓環顯示<b>內容／語言／組織／特色</b>平均分（另有平均總分、最高與最低分、平均字數）、分數分佈圖、最常見錯誤類別，以及每位學生一張卡片（姓名、電郵、字數及分項分數）。點擊學生卡會以與<b>學生作文</b>相同的唯讀對話框開啟其作文；尚未完成的班內學生會以小標籤列於下方，一目了然。</p>
+      <h4>全班評估報告</h4>
+      <p>在任何題目報告按<b>生成 AI 評估報告</b>——最少要有一份已批改作文才可用；儲存後按鈕會變成<b>查看 AI 評估報告</b>——即進入<b>全班評估報告</b>。<b>寫作評估模型</b>會閱讀全班的批改證據——每位學生<i>最新</i>一篇已批改作文，匿名匯整為錯誤類別（附真實例子）及個別評估中的批改備註——通常一分鐘內寫成一份教學報告：</p>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-clipboard-check"/></svg> 全班評估報告——香港的塑膠污染問題</div><span class="btn sm outline"><svg class="ic sm"><use href="#i-download"/></svg> 列印 / PDF</span></div>
+        <div class="mock-body">
+          <div style="border-left:4px solid var(--primary);padding:8px 12px;background:var(--primary-soft);border-radius:0 8px 8px 0;margin-bottom:12px">
+            <b style="font-size:13px">全班規劃出色，但時態仍需加強</b>
+            <p class="small" style="margin:3px 0 0">26 篇作文 · 平均總分 12.8 / 21 · 最常見類別：時態</p>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+            <span class="badge b-green">內容 · 強項</span><span class="badge b-amber">語言 · 發展中</span><span class="badge b-red">組織 · 優先改善</span>
+          </div>
+          <p class="small" style="font-weight:700;color:var(--muted);margin:0 0 5px">分層教學</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="chip" style="background:var(--red-bg)">需要支援 · 6 人</span>
+            <span class="chip" style="background:var(--amber-bg)">發展中 · 14 人</span>
+            <span class="chip" style="background:var(--green-bg)">已掌握 · 4 人</span>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">全班評估報告（節錄）：總覽標題、各準則標籤及三個分層教學組別。</div>
+      <table class="ref">
+        <tr><th>報告章節</th><th>內容</th></tr>
+        <tr><td><b>總覽</b></td><td>標題、淺白摘要、班級統計數據及準則雷達圖。</td></tr>
+        <tr><td><b>各評分範疇表現</b></td><td>每項標示<i>強項</i>、<i>發展中</i>或<i>優先改善</i>，附發現及具體下一步。</td></tr>
+        <tr><td><b>全班做得好的地方</b></td><td>值得向全班點名的真實強項。</td></tr>
+        <tr><td><b>錯誤有多普遍？</b></td><td>每個類別的學生比例（建議類別亦計算在內）。</td></tr>
+        <tr><td><b>常見錯誤及背後規則</b></td><td>引用全班作文中真實的錯誤 &rarr; 更正句子，每項附教學貼士。</td></tr>
+        <tr><td><b>教學重點</b></td><td>編號排列，每項附建議活動及約需時間。</td></tr>
+        <tr><td><b>分層教學組別</b></td><td><i>需要支援</i>（低於 40%）、<i>發展中</i>（40&ndash;69%）、<i>已掌握</i>（70% 或以上）——並標示每位學生最弱的範疇。</td></tr>
+        <tr><td><b>教學小提示</b></td><td>適用於之後課堂的簡短實用提示。</td></tr>
+      </table>
+      <p>報告跟隨 <b>English / 繁體中文</b> 開關，<b>列印 / PDF</b> 可整潔列印。報告會按題目儲存、可即時重開——每位教職員一份，只涵蓋其範圍內的作文。報告生成後若有新的已批改作文，頁頂會顯示提示，可按<b>重新生成</b>重寫；頁尾註明所用模型，提醒你分享前先審閱 AI 生成的報告。</p>
+      <h4>跟進練習與學生講義</h4>
+      <p>報告頁亦可製作<b>跟進練習</b>。只要報告列有常見錯誤，按<b>生成跟進練習</b>即可針對這些錯誤模式——最多五項，程度按「從錯誤中學習」的年齡滑桿設定——自動下載一份 Word 工作紙（<code>&lt;題目&gt; - follow-up exercise.docx</code>）：</p>
+      <ul>
+        <li>頂部為學校名稱及姓名／班別／日期欄；</li>
+        <li><b>第一部分 · 我們的常見錯誤</b>——重溫每條規則，並附全班作文的錯誤／正確句子對照；</li>
+        <li><b>第二部分 · 練習</b>——共十題：<b>甲、找出並改正錯誤</b>（在錯處下方畫線並把改正寫在上方）及<b>乙、填空</b>；</li>
+        <li><b>教師參考答案</b>（可接受答案及背後規則）另起一頁附於末端——同一份檔案既可派發亦方便批改。</li>
+      </ul>
+      <p>生成後按鈕會變成選單，可<b>再次下載工作紙</b>或<b>重新生成練習題</b>；重新生成報告會重設工作紙，確保練習永遠對應最新結果。</p>
+      <p>每項編號的<b>教學重點</b>亦設有專屬的<b>學生講義</b>按鈕。一鍵即可把該項重點——連同報告中相關的錯誤與準則發現，程度按年齡滑桿設定——製成以學生為對象的可列印 Word 講義（<code>&lt;題目&gt; - handout &lt;n&gt; - &lt;重點&gt;.docx</code>）：</p>
+      <ul>
+        <li>頂部橫額列出重點編號、講義標題及<b>學習目標</b>，下方為姓名／班別／日期欄；</li>
+        <li><b>學習筆記</b>——核心概念與重要性、編號規則卡（每張附句式及正確例子）、錯誤 &rarr; 正確對照、關於粵語／中文遷移成因的提示，以及自我檢查清單；</li>
+        <li>改編自卡片建議課堂活動的短小<b>試試看</b>任務；</li>
+        <li>十道<b>練習</b>由淺入深，混合選擇、填空、句子重組、改錯、校對及一題重寫，每題附提示；</li>
+        <li>另起一頁的<b>答案</b>，重列每題的答案及背後規則。</li>
+      </ul>
+      <p>與跟進工作紙一樣，講義會隨報告儲存——按鈕會變成選單，可<b>再次下載講義</b>或<b>重新生成講義</b>；重新生成報告會清除講義，確保永遠對應最新結果。一次只會製作一份講義，製作期間其他卡片的按鈕會暫時停用。</p>
       </section>
     <!-- ============ CHAPTER 12: LEADERBOARD, ACHIEVEMENTS, ADMIN, ACCOUNT ============ -->
     <section class="chapter" id="ch12">
