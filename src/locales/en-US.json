@@ -5233,7 +5233,7 @@
             },
             "type": {
               "name": "Essay type",
-              "desc": "Choose DSE Part A or Part B — the essay type tells AI which format to expect when it checks the essay and awards the assessment."
+              "desc": "Choose DSE Part A, DSE Part B, S1–3 Writing or TSA Writing — the essay type tells AI which format to expect when it checks the essay, and which marking scheme the assessment uses."
             },
             "image": {
               "name": "Question image",
@@ -5243,7 +5243,7 @@
           "stepsTitle": "How it works",
           "steps": {
             "s1": "Fill in the title — it becomes the default essay title when a learner picks this topic.",
-            "s2": "Choose the essay type (DSE Part A or Part B) and paste the full question, including the instructions.",
+            "s2": "Choose the essay type (DSE Part A, DSE Part B, S1–3 Writing or TSA Writing) and paste the full question, including the instructions.",
             "s3": "Optionally add a question image, and pick a class to share the topic with (leave it unset for a personal topic).",
             "s4": "Save, then pick the topic above the upload area when checking an essay — it guides how the essay is marked and assessed."
           },
