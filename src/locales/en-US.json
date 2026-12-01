@@ -2213,6 +2213,7 @@
       "catchUpToast": "Caught up! 💪"
     },
     "title": "My Vocabulary",
+    "subtitle": "Your word bank across every reading session — review words and phrases with flashcards, quizzes, spelling practice and spaced repetition.",
     "dueBadgeHint": "{{count}} words due for review",
     "close": "Back to app",
      "tabWords": "Words",
@@ -2228,6 +2229,8 @@
     "analytics": {
       "title": "Student analytics",
       "myTitle": "My analytics",
+      "subtitle": "How your vocabulary is growing: mastery levels, review accuracy and activity over time.",
+      "staffSubtitle": "Track your students' word banks, review sessions and accuracy — filter by class or student.",
       "viewLabel": "Vocabulary view",
       "view": {
         "mine": "My vocabulary",
@@ -4582,6 +4585,7 @@
   "assignments": {
     "navTitle": "My Assignments",
     "title": "My Assignments",
+    "subtitle": "Teachers assign reading tasks from their own sessions and track each student's progress; students open theirs here and complete them like any reading session.",
     "teacherView": {
       "empty": "No assignments yet. Click \"Create assignment\" above to open a two-step wizard: pick one of your reading sessions, then choose the students to assign it to.",
       "new": "Create assignment",

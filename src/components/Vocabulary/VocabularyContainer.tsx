@@ -415,23 +415,28 @@ function VocabularyContainer({ headerSlot }: VocabularyContainerProps) {
 
   return (
     <div className="py-4">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-xl font-semibold flex items-center gap-2">
-            <BookMarked className="h-5 w-5 text-indigo-500" />
-            {t("vocabulary.title")}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6"
-              onClick={() => setShowHelp(true)}
-              title={t("vocabulary.help.title")}
-            >
-              <HelpCircle className="h-4 w-4 text-muted-foreground" />
-            </Button>
-          </h1>
+      <div className="mb-6 flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl font-semibold flex items-center gap-2">
+              <BookMarked className="h-5 w-5 text-indigo-500" />
+              {t("vocabulary.title")}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6"
+                onClick={() => setShowHelp(true)}
+                title={t("vocabulary.help.title")}
+              >
+                <HelpCircle className="h-4 w-4 text-muted-foreground" />
+              </Button>
+            </h1>
+          </div>
+          {headerSlot}
         </div>
-        {headerSlot}
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          {t("vocabulary.subtitle")}
+        </p>
       </div>
 
       {isTeacherOrAbove && (

@@ -77,13 +77,18 @@ export default function VocabularyHome() {
   if (!isStaff) {
     return (
       <div className="py-4">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="flex items-center gap-2 text-xl font-semibold">
-            <BarChart3 className="h-5 w-5 text-indigo-500" />
-            {t("vocabulary.analytics.myTitle")}
-            {helpButton}
-          </h1>
-          {switcher}
+        <div className="mb-4 flex flex-col gap-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="flex items-center gap-2 text-xl font-semibold">
+              <BarChart3 className="h-5 w-5 text-indigo-500" />
+              {t("vocabulary.analytics.myTitle")}
+              {helpButton}
+            </h1>
+            {switcher}
+          </div>
+          <p className="max-w-3xl text-sm text-muted-foreground">
+            {t("vocabulary.analytics.subtitle")}
+          </p>
         </div>
         <MyVocabularyAnalytics />
         <HelpDialog open={showHelp} onOpenChange={setShowHelp} isTeacherOrAbove={isStaff} />
@@ -93,13 +98,18 @@ export default function VocabularyHome() {
 
   return (
     <div className="py-4">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="flex items-center gap-2 text-xl font-semibold">
-          <BarChart3 className="h-5 w-5 text-indigo-500" />
-          {t("vocabulary.analytics.title")}
-          {helpButton}
-        </h1>
-        {switcher}
+      <div className="mb-4 flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="flex items-center gap-2 text-xl font-semibold">
+            <BarChart3 className="h-5 w-5 text-indigo-500" />
+            {t("vocabulary.analytics.title")}
+            {helpButton}
+          </h1>
+          {switcher}
+        </div>
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          {t("vocabulary.analytics.staffSubtitle")}
+        </p>
       </div>
       <StaffVocabularyAnalytics
         role={role}

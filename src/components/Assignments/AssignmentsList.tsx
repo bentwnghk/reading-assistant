@@ -220,33 +220,38 @@ export default function AssignmentsList() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <ClipboardCheck className="h-6 w-6 text-primary" />
-          {t("assignments.title")}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6"
-            onClick={() => setShowHelp(true)}
-            title={t("assignments.help.title")}
-          >
-            <HelpCircle className="h-4 w-4 text-muted-foreground" />
-          </Button>
-        </h1>
-        {/* Admins/super-admins: same-row view switch as /vocabulary. The
-            create button moved next to the status filter below, so it only
-            appears on the "My Assignments" tab. */}
-        {hasSchoolTab && (
-          <SegmentedTabs
-            value={activeTab}
-            onChange={setActiveTab}
-            options={[
-              { value: "mine", label: t("assignments.schoolView.tabMine") },
-              { value: "school", label: t("assignments.schoolView.tabSchool") },
-            ]}
-          />
-        )}
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <ClipboardCheck className="h-6 w-6 text-primary" />
+            {t("assignments.title")}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              onClick={() => setShowHelp(true)}
+              title={t("assignments.help.title")}
+            >
+              <HelpCircle className="h-4 w-4 text-muted-foreground" />
+            </Button>
+          </h1>
+          {/* Admins/super-admins: same-row view switch as /vocabulary. The
+              create button moved next to the status filter below, so it only
+              appears on the "My Assignments" tab. */}
+          {hasSchoolTab && (
+            <SegmentedTabs
+              value={activeTab}
+              onChange={setActiveTab}
+              options={[
+                { value: "mine", label: t("assignments.schoolView.tabMine") },
+                { value: "school", label: t("assignments.schoolView.tabSchool") },
+              ]}
+            />
+          )}
+        </div>
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          {t("assignments.subtitle")}
+        </p>
       </div>
 
       {activeTab === "school" && hasSchoolTab ? (
