@@ -4855,7 +4855,33 @@
     "edit": {
       "students": "Students",
       "outsideStudents": "These assigned students are not in your classes (e.g. added from a saved roster):",
-      "removeStudent": "Remove"
+      "removeStudent": "Remove",
+      "help": {
+        "title": "How to Edit an Assignment",
+        "intro": "Change the details or the roster of an assignment you have already created — the reading text itself stays as it was when you assigned it.",
+        "items": {
+          "details": {
+            "name": "Edit the details",
+            "desc": "Update the title, subject, due date or instructions. Changes apply to every assigned student as soon as you press Save."
+          },
+          "students": {
+            "name": "Adjust the roster",
+            "desc": "Add or remove students. Added students receive their own fresh copy right away; removed students' unopened copies are deleted — work they already started stays in their history."
+          },
+          "snapshot": {
+            "name": "Reading text stays fixed",
+            "desc": "The text and questions were captured when you created the assignment; editing never changes them, and the source session cannot be swapped here."
+          }
+        },
+        "stepsTitle": "How it works",
+        "steps": {
+          "s1": "Change the title, subject, due date or instructions as needed.",
+          "s2": "In the student list, tick students to add them or untick to remove them; students outside your classes appear as removable chips at the top.",
+          "s3": "Press Save — added students receive their copy immediately, and removed students' unopened copies are deleted."
+        },
+        "tipTitle": "Good to know",
+        "tipContent": "Removing a student only deletes their unopened copy — any work they already started stays in their history, so nothing they completed is lost."
+      }
     },
     "presets": {
       "title": "Class presets",

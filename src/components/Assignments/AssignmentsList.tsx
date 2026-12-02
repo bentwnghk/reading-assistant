@@ -60,6 +60,7 @@ import {
 import { cn } from "@/utils/style"
 import { SegmentedTabs } from "@/components/LanguageCheck/shared"
 import { RecipientPicker } from "@/components/Internal/RecipientPicker"
+import GuideDialog from "@/components/Internal/GuideDialog"
 import type { ShareTargetGroup } from "@/lib/shared-sessions"
 import PresetsSection from "./PresetsSection"
 import SchoolAssignmentsTable from "./SchoolAssignmentsTable"
@@ -886,9 +887,16 @@ function EditDialog({
     Map<string, { name?: string | null; email?: string | null }>
   >(new Map())
   const [rosterLoaded, setRosterLoaded] = useState(false)
+  // Guide dialog stacked on top of this one (see onInteractOutside guard).
+  const [helpOpen, setHelpOpen] = useState(false)
 
   useEffect(() => {
-    if (!assignment) return
+    if (!assignment) {
+      // Clear the stacked guide's open flag so it doesn't re-appear when
+      // the dialog is opened for another assignment.
+      setHelpOpen(false)
+      return
+    }
     setTitle(assignment.title)
     setDescription(assignment.description ?? "")
     setSubject(assignment.subject ?? "")
@@ -995,9 +1003,43 @@ function EditDialog({
 
   return (
     <Dialog open={!!assignment} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent
+        className="max-w-2xl"
+        onInteractOutside={(e) => {
+          // The guide dialog is stacked on top: outside interactions belong
+          // to it — and the tap that closed it can arrive here after its
+          // layer unmounted mid-event (touch close race, Rules §O).
+          if (helpOpen) {
+            e.preventDefault()
+            return
+          }
+          const target = e.detail.originalEvent.target as Node | null
+          if (target && !target.isConnected) e.preventDefault()
+        }}
+      >
         <DialogHeader>
-          <DialogTitle>{t("assignments.teacherView.edit")}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            {t("assignments.teacherView.edit")}
+            <GuideDialog
+              titleKey="assignments.edit.help.title"
+              introKey="assignments.edit.help.intro"
+              itemsBaseKey="assignments.edit.help.items"
+              items={[
+                { key: "details", icon: Pencil, bgClass: "bg-amber-500/10", iconClass: "text-amber-500" },
+                { key: "students", icon: Users, bgClass: "bg-emerald-500/10", iconClass: "text-emerald-500" },
+                { key: "snapshot", icon: BookOpen, bgClass: "bg-sky-500/10", iconClass: "text-sky-500" },
+              ]}
+              stepsTitleKey="assignments.edit.help.stepsTitle"
+              stepsKeys={[
+                "assignments.edit.help.steps.s1",
+                "assignments.edit.help.steps.s2",
+                "assignments.edit.help.steps.s3",
+              ]}
+              tipTitleKey="assignments.edit.help.tipTitle"
+              tipContentKey="assignments.edit.help.tipContent"
+              onOpenChange={setHelpOpen}
+            />
+          </DialogTitle>
         </DialogHeader>
         {/* Plain scroller over a plain list scroller (see RecipientPicker
             nestedScroll) so mobile touch scrolling works. */}
