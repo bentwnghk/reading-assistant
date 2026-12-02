@@ -29,6 +29,7 @@ import {
   Info,
   GraduationCap,
   BookOpen,
+  School,
   X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -347,10 +348,14 @@ export default function AssignmentsList() {
                         </CardTitle>
                       </Link>
                       {(a.subject || a.rosterName) && (
-                        <CardDescription className="mt-0.5 truncate">
-                          {a.subject}
-                          {a.subject && a.rosterName ? " · " : ""}
-                          {a.rosterName}
+                        <CardDescription className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                          {a.subject && <span className="truncate">{a.subject}</span>}
+                          {a.rosterName && (
+                            <span className="flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                              <School className="h-3 w-3 shrink-0" />
+                              <span>{a.rosterName}</span>
+                            </span>
+                          )}
                         </CardDescription>
                       )}
                     </div>
