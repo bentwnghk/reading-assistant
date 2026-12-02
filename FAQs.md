@@ -109,11 +109,11 @@ Four interactive spelling game modes make active recall feel like play:
 | **Fill in the Blanks** | Complete the word with missing letters |
 | **Mixed** | A random mix of all three modes |
 
-Each game lets you choose difficulty levels, word count, and even a **Time Challenge** mode for an extra adrenaline rush. You earn points, track streaks, and see your performance tier (Master / Great / Good / Keep Practicing) with animated visual effects.
+Each game lets you choose difficulty levels, word count, and even a **Time Challenge** mode for an extra adrenaline rush. You earn points, track streaks, and see your performance tier (Master / Great / Good / Keep Practicing) with animated visual effects. A **Show Chinese Definition** toggle controls whether the Chinese translation appears alongside the definition clue — in a Multiplayer Battle, each player sets their own.
 
 ### 4. Vocabulary Quiz — test yourself under pressure
 
-Take auto-generated quizzes drawn from your own word list. Like the spelling games, quizzes support difficulty levels and Time Challenge mode, so you can push yourself as you improve.
+Take auto-generated quizzes drawn from your own word list. Like the spelling games, quizzes support difficulty levels and Time Challenge mode, so you can push yourself as you improve. Definition options and prompts are bilingual (English + Chinese) by default — turn off **Show Chinese Definitions** in the quiz setup to practise English-only.
 
 ### 5. My Vocabulary page — your personal word command center
 

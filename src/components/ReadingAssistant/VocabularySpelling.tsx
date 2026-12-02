@@ -956,6 +956,7 @@ function VocabularySpelling({ glossary, mergedRatings, onWordResult, onComplete,
                 { key: "scramble", icon: Shuffle, bgClass: "bg-primary/10", iconClass: "text-primary" },
                 { key: "fill-blanks", icon: Keyboard, bgClass: "bg-primary/10", iconClass: "text-primary" },
                 { key: "spell-whole-word", icon: EyeOff, bgClass: "bg-primary/10", iconClass: "text-primary" },
+                { key: "show-chinese", icon: Languages, bgClass: "bg-primary/10", iconClass: "text-primary" },
                 { key: "mixed", icon: HelpCircle, bgClass: "bg-primary/10", iconClass: "text-primary" },
               ]}
               tipContentKey="reading.glossary.spelling.help.tip"

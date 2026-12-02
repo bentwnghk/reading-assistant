@@ -421,6 +421,7 @@ Available both in-session and on the My Vocabulary page across all your words. C
 - 📊 **Difficulty Levels**: Easy / Medium / Hard
 - 🏆 **Best Score Tracking**: Beat your personal record
 - 🎯 **Prioritize Hard Words**: Focus practice on words you rated as hard
+- 🌐 **Show Chinese Definition**: Toggle the Chinese translation under the definition clues (Letter Scramble / Fill Blanks) and in the Listen & Type hint — turn it off for English-only practice; in Multiplayer Battles each player sets their own
 - 🧠 **SRS Integration**: Every correct or incorrect spelling automatically updates your spaced-repetition mastery levels
 
 #### 🆕 Multiplayer Battle (Real-Time)
@@ -443,6 +444,8 @@ Test your vocabulary knowledge with interactive quizzes.
 | 🔤 **Word-to-Definition** | Match words to their meanings |
 | 📖 **Definition-to-Word** | Find the word that matches the definition |
 | ✏️ **Fill-in-the-Blank** | Complete sentences with the right word |
+
+Definitions are bilingual (English + Chinese) by default — use the **Show Chinese Definitions** toggle in the quiz setup for English-only practice.
 
 ---
 

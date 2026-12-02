@@ -664,6 +664,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
                   { key: "chooseDefinition", icon: HelpCircle, bgClass: "bg-primary/10", iconClass: "text-primary" },
                   { key: "chooseWord", icon: Target, bgClass: "bg-primary/10", iconClass: "text-primary" },
                   { key: "fillBlank", icon: PenLine, bgClass: "bg-primary/10", iconClass: "text-primary" },
+                  { key: "showChinese", icon: Languages, bgClass: "bg-primary/10", iconClass: "text-primary" },
                 ]}
                 tipContentKey="reading.glossary.quiz.help.tip"
               />
