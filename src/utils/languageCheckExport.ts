@@ -579,6 +579,11 @@ export async function exportLanguageCheckDocx({
   });
 
   const blob = await Packer.toBlob(doc);
-  const safeName = title.replace(/[\\/:*?"<>|]+/g, "").trim().slice(0, 60) || "essay";
-  saveAs(blob, `${safeName} - writing assessment.docx`);
+  const clean = (value: string, fallback: string) =>
+    value.replace(/[\\/:*?"<>|]+/g, "").trim().slice(0, 60) || fallback;
+  const safeName = clean(title, "essay");
+  // The student's name joins the filename when known ("" when the owner row is
+  // gone) — same shape as the learn-from-mistakes export.
+  const who = essay.ownerName.trim() ? ` - ${clean(essay.ownerName, "student")}` : "";
+  saveAs(blob, `${safeName}${who} - writing assessment.docx`);
 }
