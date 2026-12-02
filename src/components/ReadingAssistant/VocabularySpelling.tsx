@@ -25,6 +25,7 @@ import {
   Swords,
   User,
   Delete,
+  Languages,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -270,6 +271,16 @@ function VocabularySpelling({ glossary, mergedRatings, onWordResult, onComplete,
   // fill-blanks / mixed only: blank out every letter so the whole word shows
   // as underscores and the player types it from memory.
   const [spellWholeWord, setSpellWholeWord] = useState(false);
+  // Setup option: whether the Chinese translation accompanies the English
+  // definition during play (on by default — matches the pre-toggle
+  // behaviour). Purely a render-time visibility flag: challenges already
+  // carry englishDefinition/chineseDefinition separately, so unlike the quiz
+  // no generation-time threading is needed. Covers every DISPLAY mode: the
+  // definition clue in Letter Scramble and Fill Blanks, and the definition
+  // revealed by a hint in Listen & Type (solo or as the rolled display mode
+  // in Mixed Mode). The wrong-answer feedback card keeps showing Chinese
+  // regardless — that's teaching material, not the question.
+  const [showChineseDefinition, setShowChineseDefinition] = useState(true);
   const [difficulty, setDifficulty] = useState<SpellingDifficulty>("medium");
   const [isTimed, setIsTimed] = useState(true);
   const [prioritizeHardWords, setPrioritizeHardWords] = useState(false);
@@ -1053,6 +1064,33 @@ function VocabularySpelling({ glossary, mergedRatings, onWordResult, onComplete,
             </div>
           )}
 
+          <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+            <div className="flex items-center gap-2 pr-3">
+              <Languages className="h-4 w-4 text-muted-foreground shrink-0" />
+              <div>
+                <div className="text-sm">{t("reading.glossary.spelling.showChinese")}</div>
+                <div className="text-xs text-muted-foreground">
+                  {t("reading.glossary.spelling.showChineseDesc")}
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowChineseDefinition(!showChineseDefinition)}
+              aria-pressed={showChineseDefinition}
+              className={cn(
+                "w-12 h-6 rounded-full transition-colors relative shrink-0",
+                showChineseDefinition ? "bg-primary" : "bg-muted"
+              )}
+            >
+              <div
+                className={cn(
+                  "absolute top-1 w-4 h-4 rounded-full bg-white transition-transform",
+                  showChineseDefinition ? "translate-x-7" : "translate-x-1"
+                )}
+              />
+            </button>
+          </div>
+
           <div>
             <label className="text-sm font-medium mb-3 block">
               {t("reading.glossary.spelling.selectDifficulty")}
@@ -1302,7 +1340,9 @@ function VocabularySpelling({ glossary, mergedRatings, onWordResult, onComplete,
             {definitionsRevealed && (
               <div className="text-sm text-muted-foreground text-center space-y-1">
                 <div><Eye className="h-4 w-4 inline mr-1" />{currentChallenge.englishDefinition}</div>
-                <div className="font-noto-sans-tc">{currentChallenge.chineseDefinition}</div>
+                {showChineseDefinition && (
+                  <div className="font-noto-sans-tc">{currentChallenge.chineseDefinition}</div>
+                )}
               </div>
             )}
 
@@ -1336,7 +1376,9 @@ function VocabularySpelling({ glossary, mergedRatings, onWordResult, onComplete,
           <div className="space-y-6">
             <div className="text-sm text-muted-foreground text-center space-y-1">
               <div><Eye className="h-4 w-4 inline mr-1" />{currentChallenge.englishDefinition}</div>
-              <div className="font-noto-sans-tc">{currentChallenge.chineseDefinition}</div>
+              {showChineseDefinition && (
+                <div className="font-noto-sans-tc">{currentChallenge.chineseDefinition}</div>
+              )}
             </div>
 
             <div className="text-center font-mono text-2xl tracking-wider min-h-[2.5rem] p-2 border-b-2 border-dashed">
@@ -1405,7 +1447,9 @@ function VocabularySpelling({ glossary, mergedRatings, onWordResult, onComplete,
           <div className="space-y-6">
             <div className="text-sm text-muted-foreground text-center space-y-1">
               <div><Eye className="h-4 w-4 inline mr-1" />{currentChallenge.englishDefinition}</div>
-              <div className="font-noto-sans-tc">{currentChallenge.chineseDefinition}</div>
+              {showChineseDefinition && (
+                <div className="font-noto-sans-tc">{currentChallenge.chineseDefinition}</div>
+              )}
             </div>
 
             <div className="text-center font-mono text-2xl tracking-wider">

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Play, CheckCircle, XCircle, RotateCcw, Eye, ArrowLeft, ChevronRight, Trophy, Target, FileDown, ChevronDown, Timer, Crown, Star, Zap, Heart, Flame } from "lucide-react";
+import { Play, CheckCircle, XCircle, RotateCcw, Eye, ArrowLeft, ChevronRight, Trophy, Target, FileDown, ChevronDown, Timer, Crown, Star, Zap, Heart, Flame, Languages } from "lucide-react";
 import {
   Document,
   Packer,
@@ -65,11 +65,19 @@ function shuffleArray<T>(array: T[]): T[] {
   return shuffled;
 }
 
-function formatBilingualDefinition(entry: GlossaryEntry): string {
-  return `${entry.englishDefinition} (${entry.chineseDefinition})`;
+/**
+ * Formats a definition for quiz display. With `includeChinese` the definition
+ * is bilingual — "English (中文)" — otherwise English-only. Applied
+ * consistently to word-to-definition options AND definition-to-word prompts so
+ * the correct answer always matches its option string exactly.
+ */
+function formatDefinition(entry: GlossaryEntry, includeChinese: boolean): string {
+  return includeChinese
+    ? `${entry.englishDefinition} (${entry.chineseDefinition})`
+    : entry.englishDefinition;
 }
 
-function generateQuizQuestions(sortedGlossary: GlossaryEntry[]): VocabularyQuizQuestion[] {
+function generateQuizQuestions(sortedGlossary: GlossaryEntry[], showChinese: boolean): VocabularyQuizQuestion[] {
   const questions: VocabularyQuizQuestion[] = [];
 
   for (const entry of sortedGlossary) {
@@ -81,8 +89,8 @@ function generateQuizQuestions(sortedGlossary: GlossaryEntry[]): VocabularyQuizQ
     if (type === "word-to-definition") {
       const wrongOptions = shuffleArray(otherEntries)
         .slice(0, 3)
-        .map((e) => formatBilingualDefinition(e));
-      const correctOption = formatBilingualDefinition(entry);
+        .map((e) => formatDefinition(e, showChinese));
+      const correctOption = formatDefinition(entry, showChinese);
       const options = shuffleArray([correctOption, ...wrongOptions]);
 
       questions.push({
@@ -102,7 +110,7 @@ function generateQuizQuestions(sortedGlossary: GlossaryEntry[]): VocabularyQuizQ
       questions.push({
         id: nanoid(),
         type: "definition-to-word",
-        question: formatBilingualDefinition(entry),
+        question: formatDefinition(entry, showChinese),
         options,
         correctAnswer: entry.word,
         wordRef: entry.word,
@@ -134,8 +142,8 @@ function generateQuizQuestions(sortedGlossary: GlossaryEntry[]): VocabularyQuizQ
 
       const wrongOptions = shuffleArray(otherEntries)
         .slice(0, 3)
-        .map((e) => formatBilingualDefinition(e));
-      const correctOption = formatBilingualDefinition(entry);
+        .map((e) => formatDefinition(e, showChinese));
+      const correctOption = formatDefinition(entry, showChinese);
       const options = shuffleArray([correctOption, ...wrongOptions]);
 
       questions.push({
@@ -303,6 +311,10 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [showReview, setShowReview] = useState(false);
   const [prioritizeHardWords, setPrioritizeHardWords] = useState(false);
+  // Setup option: whether definitions (answer options for word-to-definition,
+  // prompts for definition-to-word) include the Chinese translation. Bilingual
+  // is the default — it matches the pre-toggle behaviour.
+  const [showChinese, setShowChinese] = useState(true);
   const [isTimed, setIsTimed] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(20);
   const [difficulty, setDifficulty] = useState<QuizDifficulty>("medium");
@@ -331,7 +343,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
     if (questionCountLimit !== "all" && sortedGlossary.length > questionCountLimit) {
       sortedGlossary = sortedGlossary.slice(0, questionCountLimit);
     }
-    const generatedQuestions = generateQuizQuestions(sortedGlossary);
+    const generatedQuestions = generateQuizQuestions(sortedGlossary, showChinese);
     isMissedRetryRef.current = false;
     setQuestions(generatedQuestions);
     setAnswers({});
@@ -340,7 +352,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
     setShowReview(false);
     setTimeRemaining(config.timeLimit);
     setSrsOutcomes([]);
-  }, [glossary, effectiveRatings, prioritizeHardWords, config.timeLimit, questionCountLimit]);
+  }, [glossary, effectiveRatings, prioritizeHardWords, config.timeLimit, questionCountLimit, showChinese]);
 
   const handleAnswer = (answer: string) => {
     const currentQuestion = questions[currentQuestionIndex];
@@ -491,7 +503,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
       prioritize: prioritizeHardWords,
       shuffle: true,
     });
-    const newQuestions = generateQuizQuestions(sortedMissed);
+    const newQuestions = generateQuizQuestions(sortedMissed, showChinese);
     isMissedRetryRef.current = true;
     setQuestions(newQuestions);
     setAnswers({});
@@ -506,7 +518,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
       prioritize: prioritizeHardWords,
       shuffle: true,
     });
-    const questionsToExport = questions.length > 0 ? questions : generateQuizQuestions(sortedGlossary);
+    const questionsToExport = questions.length > 0 ? questions : generateQuizQuestions(sortedGlossary, showChinese);
     
     if (!questionsToExport.length) return;
 
@@ -625,7 +637,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
     } catch (error) {
       console.error("Failed to generate Word document:", error);
     }
-  }, [questions, extractedText, docTitle, glossary, effectiveRatings, prioritizeHardWords, t]);
+  }, [questions, extractedText, docTitle, glossary, effectiveRatings, prioritizeHardWords, showChinese, t]);
 
   if (glossary.length < MIN_GAME_WORDS) {
     return (
@@ -743,6 +755,35 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
               </div>
             </div>
           )}
+
+          <div className="border rounded-lg p-4 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Languages className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium">{t("reading.glossary.quiz.showChinese")}</span>
+              </div>
+              <button
+                onClick={() => setShowChinese(!showChinese)}
+                aria-pressed={showChinese}
+                className={cn(
+                  "w-12 h-6 rounded-full transition-colors relative",
+                  showChinese ? "bg-primary" : "bg-muted"
+                )}
+              >
+                <div
+                  className={cn(
+                    "absolute top-1 w-4 h-4 rounded-full bg-white transition-transform",
+                    showChinese ? "translate-x-7" : "translate-x-1"
+                  )}
+                />
+              </button>
+            </div>
+            {!showChinese && (
+              <p className="text-xs text-muted-foreground pt-2 border-t">
+                {t("reading.glossary.quiz.showChineseDesc")}
+              </p>
+            )}
+          </div>
 
           <div className="border rounded-lg p-4 space-y-4">
             <div className="flex items-center justify-between">

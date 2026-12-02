@@ -22,6 +22,21 @@ interface BattleStore {
   // ── Identity ─────────────────────────────────────────────────────────────
   currentUserId: string | null
 
+  // ── Display preferences (per-player, NOT room config) ────────────────────
+  /**
+   * Whether the Chinese translation accompanies the English definition on
+   * THIS player's screen during battle play: the definition clue in scramble
+   * / fill-blanks, the hint-revealed definition in listen-type, and the
+   * spectator clue mirror. Server-pushed words carry both definitions, so
+   * this is a render-time visibility flag only — no server change, and it
+   * deliberately stays out of BattleRoomConfig (each player chooses their
+   * own display; the host's choice never overrides a joiner's). Store-level
+   * (not component state) because battles survive SPA navigation — a player
+   * who steps away mid-battle and returns keeps their choice. Default on —
+   * matches the pre-toggle behaviour and the solo game's default.
+   */
+  showChineseDefinition: boolean
+
   // ── Room (populated from server `room:state` payloads) ───────────────────
   roomCode: string | null
   status: BattleRoomStatus | null
@@ -86,6 +101,7 @@ interface BattleStore {
   setHasInitiated: (value: boolean) => void
   setError: (error: string | null) => void
   setCurrentUserId: (userId: string | null) => void
+  setShowChineseDefinition: (value: boolean) => void
   setRoomState: (state: BattleRoomState) => void
   setClassInvite: (invite: BattleClassBattleAvailablePayload | null) => void
   setPendingClassBattleInvites: (invites: BattleClassBattleAvailablePayload[]) => void
@@ -151,12 +167,14 @@ export const useBattleStore = create<BattleStore>((set) => ({
   connectionStatus: "idle",
   hasInitiated: false,
   error: null,
+  showChineseDefinition: true,
   ...initialRoomState,
 
   setConnectionStatus: (connectionStatus) => set({ connectionStatus }),
   setHasInitiated: (hasInitiated) => set({ hasInitiated }),
   setError: (error) => set({ error }),
   setCurrentUserId: (currentUserId) => set({ currentUserId }),
+  setShowChineseDefinition: (showChineseDefinition) => set({ showChineseDefinition }),
 
   setRoomState: (state) =>
     set({
@@ -213,6 +231,7 @@ export const useBattleStore = create<BattleStore>((set) => ({
       connectionStatus: "idle",
       hasInitiated: false,
       error: null,
+      showChineseDefinition: true,
       ...initialRoomState,
     }),
 }))

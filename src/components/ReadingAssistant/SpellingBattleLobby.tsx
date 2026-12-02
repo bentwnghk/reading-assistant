@@ -28,6 +28,7 @@ import {
   Timer,
   Eye,
   EyeOff,
+  Languages,
 } from "lucide-react";
 import copy from "copy-to-clipboard";
 
@@ -419,6 +420,9 @@ export function SpellingBattleLobby({ defaultGlossarySessionId, selectedWords, o
             {/* Game rules — scoring, hints, streak, speed bonus */}
             <GameRulesCard config={battle.config} />
 
+            {/* Per-player display preference — every player picks their own */}
+            <ShowChineseToggle />
+
             {/* Actions */}
             <div className="flex gap-2 pt-2">
               {battle.isHost && (
@@ -580,6 +584,9 @@ export function SpellingBattleLobby({ defaultGlossarySessionId, selectedWords, o
             </div>
           )}
 
+          {/* Show Chinese definition (per-player display preference) */}
+          <ShowChineseToggle />
+
           {sourceType === "vocabulary" && (
             <div className="space-y-2">
               <Label className="text-xs uppercase text-muted-foreground">{t(`${M}.filter`)}</Label>
@@ -733,6 +740,34 @@ export function SpellingBattleLobby({ defaultGlossarySessionId, selectedWords, o
 }
 
 // ── Sub-components ───────────────────────────────────────────────────────────
+
+/**
+ * "Show Chinese Definition" toggle — a per-player display preference, NOT a
+ * room setting. Read/written directly in the battle store so it is available
+ * to every player (host in the create form, everyone in the waiting room)
+ * and survives SPA navigation mid-battle like the rest of the battle state.
+ * Rendered in the create form and the in-room waiting view; the arena reads
+ * the same store field.
+ */
+function ShowChineseToggle() {
+  const { t } = useTranslation();
+  const showChineseDefinition = useBattleStore((s) => s.showChineseDefinition);
+  const setShowChineseDefinition = useBattleStore((s) => s.setShowChineseDefinition);
+  return (
+    <div className="flex items-center justify-between rounded-lg border p-3">
+      <div className="flex items-start gap-2">
+        <Languages className="mt-0.5 h-4 w-4 text-muted-foreground" />
+        <div>
+          <Label className="text-sm">{t("reading.glossary.spelling.showChinese")}</Label>
+          <p className="text-xs text-muted-foreground">
+            {t(`${M}.showChineseDesc`)}
+          </p>
+        </div>
+      </div>
+      <Switch checked={showChineseDefinition} onCheckedChange={setShowChineseDefinition} />
+    </div>
+  );
+}
 
 /**
  * Game rules card shown in the battle room while players wait for the host to

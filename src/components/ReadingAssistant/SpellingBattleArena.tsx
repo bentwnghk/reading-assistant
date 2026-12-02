@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner";
 
 import { useSpellingBattle } from "@/hooks/useSpellingBattle";
+import { useBattleStore } from "@/store/battle";
 import { useSettingStore } from "@/store/setting";
 import { speakWord, stopSpeaking, unlockAudio, isAudioUnlocked } from "@/utils/tts";
 import { playSfx } from "@/utils/sfx";
@@ -112,6 +113,11 @@ export function SpellingBattleArena({ onExit, compact }: SpellingBattleArenaProp
   const { t } = useTranslation();
   const { data: session } = useSession();
   const battle = useSpellingBattle();
+  // Per-player display preference (battle store — survives SPA navigation,
+  // like the rest of the battle state). Controls the Chinese line of every
+  // in-game definition clue below. The spectator's post-word_end answer
+  // reveal keeps Chinese unconditionally — that's teaching material.
+  const showChineseDefinition = useBattleStore((s) => s.showChineseDefinition);
   const { ttsModel, ttsVoice, ttsPlaybackRate, mode, openaicompatibleApiKey, accessPassword, openaicompatibleApiProxy } =
     useSettingStore();
 
@@ -612,7 +618,9 @@ export function SpellingBattleArena({ onExit, compact }: SpellingBattleArenaProp
                   {(word.englishDefinition || word.chineseDefinition) && (
                     <div className="rounded-lg border bg-muted/40 p-3 text-center text-sm">
                       {word.englishDefinition && <p>{word.englishDefinition}</p>}
-                      {word.chineseDefinition && <p className="text-muted-foreground">{word.chineseDefinition}</p>}
+                      {showChineseDefinition && word.chineseDefinition && (
+                        <p className="text-muted-foreground">{word.chineseDefinition}</p>
+                      )}
                       {word.partOfSpeech && <Badge variant="secondary" className="mt-1 text-xs">{word.partOfSpeech}</Badge>}
                     </div>
                   )}
@@ -760,7 +768,9 @@ export function SpellingBattleArena({ onExit, compact }: SpellingBattleArenaProp
                 {showDefinition && (word.englishDefinition || word.chineseDefinition) && (
                   <div className="rounded-lg border bg-muted/40 p-3 text-center text-sm">
                     {word.englishDefinition && <p>{word.englishDefinition}</p>}
-                    {word.chineseDefinition && <p className="text-muted-foreground">{word.chineseDefinition}</p>}
+                    {showChineseDefinition && word.chineseDefinition && (
+                      <p className="text-muted-foreground">{word.chineseDefinition}</p>
+                    )}
                     {word.partOfSpeech && <Badge variant="secondary" className="mt-1 text-xs">{word.partOfSpeech}</Badge>}
                   </div>
                 )}
@@ -803,7 +813,9 @@ export function SpellingBattleArena({ onExit, compact }: SpellingBattleArenaProp
                 {(word.englishDefinition || word.chineseDefinition) && (
                   <div className="rounded-lg border bg-muted/40 p-3 text-center text-sm">
                     {word.englishDefinition && <p>{word.englishDefinition}</p>}
-                    {word.chineseDefinition && <p className="text-muted-foreground">{word.chineseDefinition}</p>}
+                    {showChineseDefinition && word.chineseDefinition && (
+                      <p className="text-muted-foreground">{word.chineseDefinition}</p>
+                    )}
                     {word.partOfSpeech && <Badge variant="secondary" className="mt-1 text-xs">{word.partOfSpeech}</Badge>}
                   </div>
                 )}
@@ -865,7 +877,9 @@ export function SpellingBattleArena({ onExit, compact }: SpellingBattleArenaProp
                 {(word.englishDefinition || word.chineseDefinition) && (
                   <div className="rounded-lg border bg-muted/40 p-3 text-center text-sm">
                     {word.englishDefinition && <p>{word.englishDefinition}</p>}
-                    {word.chineseDefinition && <p className="text-muted-foreground">{word.chineseDefinition}</p>}
+                    {showChineseDefinition && word.chineseDefinition && (
+                      <p className="text-muted-foreground">{word.chineseDefinition}</p>
+                    )}
                     {word.partOfSpeech && <Badge variant="secondary" className="mt-1 text-xs">{word.partOfSpeech}</Badge>}
                   </div>
                 )}
