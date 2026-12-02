@@ -233,9 +233,9 @@ function TopicCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="flex min-w-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
+        <span className="flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
           <School className="h-3 w-3 shrink-0" />
-          <span className="truncate">{card.className ?? t("languageCheck.reports.noClass")}</span>
+          <span>{card.className ?? t("languageCheck.reports.noClass")}</span>
         </span>
         <span className="rounded-full bg-violet-100 px-2 py-0.5 font-medium text-violet-800 dark:bg-violet-950 dark:text-violet-300">
           {LANGUAGE_CHECK_ESSAY_TYPE_GUIDANCE[card.essayType]?.label ?? card.essayType}
