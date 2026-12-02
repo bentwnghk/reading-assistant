@@ -27,6 +27,7 @@ import {
   SpellCheck,
   GraduationCap,
   Gamepad2,
+  School,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -433,9 +434,17 @@ export default function AssignmentDetailPage({
                     assignment.title
                   )}
                 </h1>
-                {assignment.subject && (
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    {assignment.subject}
+                {(assignment.subject || assignment.rosterName) && (
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                    {assignment.subject && (
+                      <span className="truncate">{assignment.subject}</span>
+                    )}
+                    {assignment.rosterName && (
+                      <span className="flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                        <School className="h-3 w-3 shrink-0" />
+                        <span>{assignment.rosterName}</span>
+                      </span>
+                    )}
                   </p>
                 )}
               </div>
