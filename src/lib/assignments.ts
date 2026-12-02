@@ -415,6 +415,28 @@ function mapAssignmentRow(row: Record<string, unknown>): Assignment {
   }
 }
 
+/**
+ * Load the roster-name candidates for one school (saved presets first, then
+ * whole classes labeled "Form/Grade · Subject · Class Name") and return a
+ * resolver that matches an assignment row's roster_ids against them. Shared
+ * by the teacher/student lists and getAssignment so the /assignments cards
+ * and the Excel export can show the class next to the subject — the same
+ * preset→class matching the school oversight view uses. Returns a no-op
+ * resolver when the school is unknown.
+ */
+async function loadRosterNameResolver(
+  client: PoolClient,
+  schoolId: string | null,
+): Promise<(row: Record<string, unknown>) => string | undefined> {
+  if (!schoolId) return () => undefined
+  const presets = await getRosterPresets(client, schoolId)
+  const classRefs = await getRosterClasses(client, schoolId)
+  return (row) => {
+    const rosterIds = Array.isArray(row.roster_ids) ? (row.roster_ids as string[]) : []
+    return resolveRosterName(rosterIds, presets) ?? resolveRosterName(rosterIds, classRefs)
+  }
+}
+
 export async function getAssignmentsForTeacher(teacherId: string): Promise<Assignment[]> {
   const client = await getClient()
   try {
@@ -422,7 +444,8 @@ export async function getAssignmentsForTeacher(teacherId: string): Promise<Assig
       `SELECT a.*,
               COALESCE(COUNT(s.id), 0)::int AS student_count,
               COALESCE(AVG(s.progress), 0)::float AS avg_progress,
-              COUNT(s.id) FILTER (WHERE s.progress >= 100)::int AS completed_count
+              COUNT(s.id) FILTER (WHERE s.progress >= 100)::int AS completed_count,
+              ARRAY_REMOVE(ARRAY_AGG(s.student_id), NULL) AS roster_ids
        FROM assignments a
        LEFT JOIN assignment_submissions s ON s.assignment_id = a.id
        WHERE a.teacher_id = $1
@@ -430,7 +453,14 @@ export async function getAssignmentsForTeacher(teacherId: string): Promise<Assig
        ORDER BY a.created_at DESC`,
       [teacherId],
     )
-    return result.rows.map(mapAssignmentRow)
+    const resolveRoster = await loadRosterNameResolver(
+      client,
+      await getSchoolForUser(teacherId),
+    )
+    return result.rows.map((row) => ({
+      ...mapAssignmentRow(row),
+      rosterName: resolveRoster(row),
+    }))
   } finally {
     client.release()
   }
@@ -602,6 +632,9 @@ function resolveRosterName(
 export async function getAssignmentsForStudent(studentId: string): Promise<Assignment[]> {
   const client = await getClient()
   try {
+    // roster_ids aggregates the assignment's FULL roster via a correlated
+    // subquery — the outer join only carries this student's submission, but
+    // the class label is matched against the whole roster's member set.
     const result = await client.query(
       `SELECT a.*,
               u.name AS teacher_name,
@@ -609,7 +642,9 @@ export async function getAssignmentsForStudent(studentId: string): Promise<Assig
               s.progress AS avg_progress,
               s.last_viewed_at,
               s.submitted_at,
-              s.student_session_id
+              s.student_session_id,
+              ARRAY_REMOVE((SELECT ARRAY_AGG(s2.student_id) FROM assignment_submissions s2
+                            WHERE s2.assignment_id = a.id), NULL) AS roster_ids
        FROM assignment_submissions s
        JOIN assignments a ON a.id = s.assignment_id
        LEFT JOIN users u ON u.id = a.teacher_id
@@ -617,7 +652,14 @@ export async function getAssignmentsForStudent(studentId: string): Promise<Assig
        ORDER BY a.created_at DESC`,
       [studentId],
     )
-    const assignments = result.rows.map(mapAssignmentRow)
+    const resolveRoster = await loadRosterNameResolver(
+      client,
+      await getSchoolForUser(studentId),
+    )
+    const assignments = result.rows.map((row) => ({
+      ...mapAssignmentRow(row),
+      rosterName: resolveRoster(row),
+    }))
     // Attach student_session_id onto each assignment (typed via index signature)
     return assignments.map((a, i) => ({
       ...a,
@@ -666,7 +708,9 @@ export async function getAssignment(
       `SELECT a.*,
               COALESCE(COUNT(s_all.id), 0)::int AS student_count,
               COALESCE(AVG(s_all.progress), 0)::float AS avg_progress,
-              COUNT(s_all.id) FILTER (WHERE s_all.progress >= 100)::int AS completed_count
+              COUNT(s_all.id) FILTER (WHERE s_all.progress >= 100)::int AS completed_count,
+              ARRAY_REMOVE((SELECT ARRAY_AGG(s2.student_id) FROM assignment_submissions s2
+                            WHERE s2.assignment_id = a.id), NULL) AS roster_ids
        FROM assignments a
        LEFT JOIN assignment_submissions s_all ON s_all.assignment_id = a.id
        WHERE a.id = $1
@@ -676,6 +720,14 @@ export async function getAssignment(
     if (result.rows.length === 0) return null
 
     const assignment = mapAssignmentRow(result.rows[0])
+    // Class label for the /assignments card subtitle and the Excel export.
+    // Scoped to the assignment teacher's school — a super-admin's own school
+    // may differ from the school the roster presets/classes live in.
+    const resolveRoster = await loadRosterNameResolver(
+      client,
+      await getSchoolForUser(assignment.teacherId),
+    )
+    assignment.rosterName = resolveRoster(result.rows[0])
 
     // RBAC: teacher owns it; student is on roster; admin/super-admin at school level
     if (requesterRole === "super-admin") return assignment

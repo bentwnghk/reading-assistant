@@ -4683,6 +4683,7 @@
       "deletedRemoved_other": "Assignment deleted. {{count}} unopened copies removed.",
       "edited": "Assignment updated.",
       "exportExcel": "Export to Excel",
+      "classLabel": "Class",
       "rosterTitle": "Roster",
       "student": "Student",
       "progressCol": "Progress",

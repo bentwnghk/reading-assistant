@@ -745,7 +745,11 @@ interface Assignment {
   /**
    * Derived (never persisted): the saved roster/preset name (e.g. "S3A")
    * matched from the school's assignment_presets against the roster's
-   * student-id set. Undefined when no preset matches ("Custom").
+   * student-id set; when no preset matches, the whole class whose member
+   * set contains the roster ("Form/Grade · Subject · Class Name").
+   * Undefined when neither matches ("Custom"). Populated on the school
+   * oversight lists and — for the /assignments card subtitles and the
+   * Excel export — on the teacher/student lists and getAssignment.
    */
   rosterName?: string;
   /** Only populated for cross-school (super-admin) list queries. */

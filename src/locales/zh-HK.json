@@ -4680,6 +4680,7 @@
       "deletedRemoved_other": "已刪除功課，並移除 {{count}} 個未開啟的副本。",
       "edited": "功課已更新。",
       "exportExcel": "匯出 Excel",
+      "classLabel": "班別",
       "rosterTitle": "學生名單",
       "student": "學生",
       "progressCol": "進度",

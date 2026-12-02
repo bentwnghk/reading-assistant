@@ -346,9 +346,11 @@ export default function AssignmentsList() {
                           {a.title}
                         </CardTitle>
                       </Link>
-                      {a.subject && (
-                        <CardDescription className="mt-0.5">
+                      {(a.subject || a.rosterName) && (
+                        <CardDescription className="mt-0.5 truncate">
                           {a.subject}
+                          {a.subject && a.rosterName ? " · " : ""}
+                          {a.rosterName}
                         </CardDescription>
                       )}
                     </div>

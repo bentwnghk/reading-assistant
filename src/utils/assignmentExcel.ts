@@ -4,7 +4,7 @@ import { saveAs } from "file-saver"
 /**
  * Excel export for an assignment roster. Produces one sheet with one row per
  * student plus a header block describing the assignment metadata (title,
- * subject, due date, average progress).
+ * subject, class, due date, average progress).
  *
  * Styled consistently with `teacherDashboardExcel.ts` (same color palette and
  * score-cell coloring rules: green ≥ 70, red < 50, neutral in between).
@@ -87,6 +87,8 @@ interface ExportOptions {
   assignment: {
     title: string
     subject?: string
+    /** Derived roster/class label (see Assignment.rosterName). */
+    rosterName?: string
     description?: string
     dueDate?: string | null
     avgProgress?: number
@@ -131,6 +133,7 @@ export async function exportAssignmentRoster(opts: ExportOptions): Promise<void>
 
   const metaRows: Array<[string, string | number]> = [
     [t("assignments.create.subjectLabel"), assignment.subject || "-"],
+    [t("assignments.teacherView.classLabel"), assignment.rosterName || "-"],
     [
       t("assignments.create.dueDateLabel"),
       assignment.dueDate
