@@ -5605,7 +5605,7 @@
     },
     "check": {
       "working": "Marking…",
-      "waitHint": "It may take up to 1-2 minutes.",
+      "waitHint": "It may take up to 2-3 minutes.",
       "noText": "There is no text to mark.",
       "parseError": "The AI returned an unreadable result. Please try again.",
       "noErrors": "No language errors found.",

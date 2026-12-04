@@ -5597,7 +5597,7 @@
     },
     "check": {
       "working": "批改中…",
-      "waitHint": "可能需要 1 至 2 分鐘。",
+      "waitHint": "可能需要 2 至 3 分鐘。",
       "noText": "沒有可批改的文字。",
       "parseError": "AI 傳回的結果無法讀取，請重試。",
       "noErrors": "沒有發現語言錯誤。",
