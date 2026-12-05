@@ -821,6 +821,20 @@ export async function getStaffEssay(
   }
 }
 
+/**
+ * The student who owns an essay (by id alone — no caller scope). Used by the
+ * staff start-learn-session route: the session must belong to the OWNER (the
+ * student), so the route resolves them, checks the caller's staff scope
+ * against them, and then lets `startSession` re-verify ownership itself.
+ */
+export async function getEssayOwnerId(id: string): Promise<string | null> {
+  const { rows } = await getPool().query(
+    `SELECT user_id FROM language_check_essays WHERE id = $1`,
+    [id],
+  )
+  return (rows[0]?.user_id as string) ?? null
+}
+
 /** Saves an assessment for an essay the staff member can see (scope-checked). */
 export async function setStaffAssessment(
   scope: LanguageCheckStaffScope,

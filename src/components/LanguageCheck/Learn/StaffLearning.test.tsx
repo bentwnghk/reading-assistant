@@ -22,7 +22,19 @@ vi.mock("next-auth/react", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: { error: vi.fn(), success: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
+}));
+
+// The generation pipeline (AI calls, prompt building) is exercised elsewhere;
+// here we verify the dialog wiring: Generate → content → PUT to the staff
+// route → toast + dialog refresh.
+const { generateUnitMaterialSpy } = vi.hoisted(() => ({
+  generateUnitMaterialSpy: vi.fn(),
+}));
+
+vi.mock("@/hooks/useLanguageCheckLearn", () => ({
+  default: () => ({ generateUnitMaterial: generateUnitMaterialSpy }),
+  cancelStaffUnitGeneration: vi.fn(),
 }));
 
 // The Overview tab renders charts before the test switches to "sessions".
@@ -48,8 +60,65 @@ let rowsFixture: FixtureRow[];
 const sessionRequests: string[] = [];
 /** DELETE …/staff/sessions/:id captures. */
 const deleteRequests: string[] = [];
+/** PUT …/staff/sessions/:id captures (staff pre-generation save). */
+const putRequests: { id: string; body: Record<string, unknown> }[] = [];
 /** When true, the staff DELETE answers 500. */
 let deleteFails = false;
+/** When true, the staff PUT answers 500. */
+let putFails = false;
+
+/** Mutable staff session detail fixture (view dialog), re-set in beforeEach. */
+let detailFixture: Record<string, unknown>;
+
+/** One untouched learn unit (nothing generated yet). */
+function emptyUnit(category = "subject-verb-agreement") {
+  return {
+    category,
+    mistakeCount: 2,
+    samples: [],
+    lesson: null,
+    practice: null,
+    quiz: null,
+    lessonSeen: false,
+    practiceResults: {},
+    quizResults: {},
+    previousQuizPrompts: [],
+    quizRound: 1,
+  };
+}
+
+/** A complete-enough choice exercise for the read-only review renderer. */
+function choice(id: string) {
+  return {
+    id,
+    type: "choice",
+    question: "Choose the correct word.",
+    options: ["go", "goes"],
+    answer: "goes",
+    explanation: "Third person singular takes -s.",
+    explanationZh: "第三人稱單數要加 s。",
+  };
+}
+
+function makeDetail(): Record<string, unknown> {
+  return {
+    session: {
+      id: "ls1",
+      essayId: null,
+      essayTitle: "Amy essay",
+      age: 14,
+      status: "in_progress",
+      current: { unit: 0, stage: "lesson" },
+      units: [emptyUnit()],
+      unitsCompleted: 0,
+      avgQuizPercent: null,
+      createdAt: 0,
+      updatedAt: 0,
+    },
+    rounds: [],
+    user: { id: "ls1", name: "Amy", email: "amy@example.com" },
+  };
+}
 
 const dashboard = {
   range: 30,
@@ -97,6 +166,13 @@ beforeEach(() => {
   sessionRequests.length = 0;
   deleteRequests.length = 0;
   deleteFails = false;
+  putRequests.length = 0;
+  putFails = false;
+  detailFixture = makeDetail();
+  generateUnitMaterialSpy.mockReset();
+  generateUnitMaterialSpy.mockResolvedValue({
+    lesson: { summary: "generated", rules: [] },
+  });
   vi.mocked(toast.success).mockClear();
   vi.mocked(toast.error).mockClear();
   global.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -131,6 +207,31 @@ beforeEach(() => {
       // Like the server: a successful delete removes the row from later reads.
       rowsFixture = rowsFixture.filter((r) => r.id !== detail[1]);
       return { ok: true, json: async () => ({ success: true }) } as Response;
+    }
+    if (detail && init?.method === "PUT") {
+      // The generated content lands in the fixture, like the server merge:
+      // the refreshed dialog then shows the unit as complete.
+      putRequests.push({
+        id: detail[1],
+        body: JSON.parse(String(init.body)),
+      });
+      if (putFails) {
+        return {
+          ok: false,
+          status: 500,
+          json: async () => ({ error: "save failed" }),
+        } as Response;
+      }
+      const saved = detailFixture.session as { units: ReturnType<typeof emptyUnit>[] };
+      saved.units = saved.units.map((u) =>
+        u.category === (putRequests[putRequests.length - 1]?.body.category)
+          ? { ...u, lesson: { summary: "generated", rules: [] } as never, practice: [choice("sp00")] as never, quiz: [choice("sq10")] as never }
+          : u,
+      );
+      return { ok: true, json: async () => ({ success: true }) } as Response;
+    }
+    if (detail) {
+      return { ok: true, json: async () => detailFixture } as Response;
     }
     return { ok: false, status: 404, json: async () => ({}) } as Response;
   });
@@ -248,5 +349,92 @@ describe("StaffLearning sessions delete", () => {
     });
     await waitFor(() => expect(screen.getByText("Essay 0")).toBeTruthy());
     expect(screen.queryByText("Essay 20")).toBeNull();
+  });
+});
+
+describe("StaffLearning Generate material", () => {
+  /** Opens Amy's session in the staff view dialog. */
+  async function openDetail() {
+    await renderSessions();
+    const row = screen.getByText("Amy essay").closest("tr")!;
+    fireEvent.click(within(row as HTMLElement).getByRole("button", { name: "languageCheck.staff.view" }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("languageCheck.staff.learnGenerate");
+    return dialog;
+  }
+
+  function generateButton(dialog: HTMLElement): HTMLButtonElement {
+    return within(dialog).getByRole("button", {
+      name: "languageCheck.staff.learnGenerate",
+    }) as HTMLButtonElement;
+  }
+
+  it("generates the selected unit's material and saves it to the student's session", async () => {
+    const dialog = await openDetail();
+    expect(generateUnitMaterialSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(generateButton(dialog));
+
+    // The hook produced content for the dialog's current unit…
+    await waitFor(() => expect(generateUnitMaterialSpy).toHaveBeenCalledTimes(1));
+    expect(generateUnitMaterialSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "subject-verb-agreement" }),
+      14,
+    );
+    // …and it was saved through the staff route with the category attached.
+    await waitFor(() =>
+      expect(putRequests).toEqual([
+        {
+          id: "ls1",
+          body: expect.objectContaining({ category: "subject-verb-agreement" }),
+        },
+      ]),
+    );
+    expect(toast.success).toHaveBeenCalledWith(
+      "languageCheck.staff.learnGenerated",
+    );
+    // The dialog refreshed: the refreshed unit is complete, so the button
+    // turns into its disabled "already prepared" state.
+    await waitFor(() => expect(generateButton(dialog).disabled).toBe(true));
+    expect(generateButton(dialog).title).toBe(
+      "languageCheck.staff.learnGeneratedAlready",
+    );
+  });
+
+  it("a failed save reports the error and keeps the button available", async () => {
+    putFails = true;
+    const dialog = await openDetail();
+
+    fireEvent.click(generateButton(dialog));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("[Error]: save failed"),
+    );
+    expect(putRequests).toHaveLength(1);
+    await waitFor(() => expect(generateButton(dialog).disabled).toBe(false));
+    // The dialog itself stays open for a retry.
+    expect(within(dialog).getByText("languageCheck.staff.learnGenerate")).toBeTruthy();
+  });
+
+  it("the button is disabled while a unit is complete from the start", async () => {
+    const d = makeDetail() as {
+      session: { units: ReturnType<typeof emptyUnit>[] };
+    };
+    d.session.units = [
+      {
+        ...emptyUnit(),
+        lesson: { summary: "s", rules: [] } as never,
+        practice: [choice("p1")] as never,
+        quiz: [choice("q1")] as never,
+      },
+    ];
+    detailFixture = d;
+    const dialog = await openDetail();
+
+    const button = generateButton(dialog);
+    expect(button.disabled).toBe(true);
+    expect(button.title).toBe("languageCheck.staff.learnGeneratedAlready");
+    fireEvent.click(button);
+    expect(generateUnitMaterialSpy).not.toHaveBeenCalled();
+    expect(putRequests).toEqual([]);
   });
 });

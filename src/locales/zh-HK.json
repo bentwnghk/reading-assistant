@@ -5563,7 +5563,11 @@
       "emptyFilter": "沒有符合篩選條件的作文。",
       "page": "第 {{page}} / {{total}} 頁",
       "detailTranscript": "文字稿",
-      "detailNoCorrections": "這篇作文尚未批改。"
+      "detailNoCorrections": "這篇作文尚未批改。",
+      "learnGenerate": "產生學習材料",
+      "learnGenerating": "產生中……",
+      "learnGenerated": "材料已準備好，並已儲存到 {{name}} 的學習環節。",
+      "learnGeneratedAlready": "此主題的課堂、練習與小測已全部準備好。"
     },
     "ocr": {
       "verify": "覆核謄寫內容",
@@ -5761,7 +5765,14 @@
         "levelTitle": "你的程度",
         "levelHint": "課堂和練習會按此程度（{{age}} 歲）編寫。如覺得太難，可選低一點。",
         "start": "開始學習",
-        "resumed": "正繼續你為此選擇儲存的學習進度。"
+        "resumed": "正繼續你為此選擇儲存的學習進度。",
+        "staffTitle": "為 {{name}} 安排學習",
+        "staffDescription": "選擇 {{name}} 需要弄清楚的錯誤類別。系統會根據這篇作文，為每個類別準備簡短課堂、練習和小測。學習環節會顯示在他們的「我的學習」列表。",
+        "staffChooseTitle": "{{name}} 應該學習哪些方面？",
+        "staffLevelTitle": "學生程度",
+        "staffStart": "為 {{name}} 建立",
+        "createdFor": "已為 {{name}} 建立學習環節，將會顯示在他們的「我的學習」列表。",
+        "resumedFor": "{{name}} 已有此選擇的學習環節，已繼續原有進度。"
       },
       "path": {
         "title": "學習路徑",

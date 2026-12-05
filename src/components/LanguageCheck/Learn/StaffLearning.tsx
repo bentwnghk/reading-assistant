@@ -33,6 +33,9 @@ import LearnDashboardView, {
 import LearnRangeTabs, { useRange } from "@/components/LanguageCheck/Learn/LearnRangeTabs";
 import LearnExportMenu from "@/components/LanguageCheck/Learn/LearnExportMenu";
 import LearnSessionDetail from "@/components/LanguageCheck/Learn/LearnSessionDetail";
+import useLanguageCheckLearn, {
+  cancelStaffUnitGeneration,
+} from "@/hooks/useLanguageCheckLearn";
 import useLanguageCheckLearnData, { browserTimeZone } from "@/hooks/useLanguageCheckLearnData";
 import { cn } from "@/utils/style";
 import { formatDateTime } from "@/utils/formatDate";
@@ -41,6 +44,7 @@ import type {
   LearnStaffDashboardData,
   LearnStaffSessionDetailWire,
   LearnStaffSessionSummary,
+  LearnUnitWire,
 } from "@/utils/languageCheckLearnWire";
 
 type Tab = "overview" | "sessions" | "activity";
@@ -261,6 +265,9 @@ function StaffSessions({ filters }: { filters: Record<string, string | undefined
   const [detailId, setDetailId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<LearnStaffSessionSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
+  /** Session id whose unit material is being generated (one at a time). */
+  const [generatingUnit, setGeneratingUnit] = useState<string | null>(null);
+  const { generateUnitMaterial } = useLanguageCheckLearn();
 
   const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
   for (const [k, v] of Object.entries(filters)) if (v) params.set(k, v);
@@ -280,6 +287,45 @@ function StaffSessions({ filters }: { filters: Record<string, string | undefined
       toast.error(parseError(e));
     } finally {
       setDetailId(null);
+    }
+  }
+
+  // --- Pre-generation (staff "Generate material") -----------------------
+  // The teacher's browser generates the missing stages of ONE unit with the
+  // learner's own pipeline, then saves the content into the student's session
+  // through the staff route. Opt-in per unit (token cost), and the dialog
+  // refreshes afterwards so the material is reviewable immediately.
+  async function generateMaterial(current: LearnStaffSessionDetailWire, unit: LearnUnitWire) {
+    if (generatingUnit) return;
+    setGeneratingUnit(current.session.id);
+    try {
+      const content = await generateUnitMaterial(unit, current.session.age);
+      if (!content) return; // failed or cancelled — nothing to save
+      const res = await fetch(
+        `/api/writing-assessment/learn/staff/sessions/${current.session.id}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ category: unit.category, ...content }),
+        },
+      );
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error || `HTTP ${res.status}`);
+      }
+      toast.success(
+        t("languageCheck.staff.learnGenerated", { name: current.user.name }),
+      );
+      // Re-read the session so the freshly generated material shows in the
+      // open dialog (a cancelled generation never reaches this line).
+      const fresh = await fetch(
+        `/api/writing-assessment/learn/staff/sessions/${current.session.id}`,
+      );
+      if (fresh.ok) setDetail((await fresh.json()) as LearnStaffSessionDetailWire);
+    } catch (e) {
+      toast.error(parseError(e));
+    } finally {
+      setGeneratingUnit(null);
     }
   }
 
@@ -443,7 +489,17 @@ function StaffSessions({ filters }: { filters: Record<string, string | undefined
         </div>
       )}
 
-      <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
+      <Dialog
+        open={!!detail}
+        onOpenChange={(o) => {
+          if (!o) {
+            // Closing the dialog cancels an in-flight generation — nobody is
+            // waiting for the material any more.
+            cancelStaffUnitGeneration();
+            setDetail(null);
+          }
+        }}
+      >
         <DialogContent className="h-[92vh] max-w-[min(95vw,64rem)] grid-rows-[auto_minmax(0,1fr)]">
           <DialogHeader>
             <DialogTitle className="pr-6">
@@ -453,7 +509,16 @@ function StaffSessions({ filters }: { filters: Record<string, string | undefined
               {detail && `${detail.user.name} · ${detail.user.email}`}
             </DialogDescription>
           </DialogHeader>
-          {detail && <LearnSessionDetail session={detail.session} rounds={detail.rounds} />}
+          {detail && (
+            <LearnSessionDetail
+              session={detail.session}
+              rounds={detail.rounds}
+              staffActions={{
+                busy: generatingUnit === detail.session.id,
+                onGenerateUnit: (unit) => void generateMaterial(detail, unit),
+              }}
+            />
+          )}
         </DialogContent>
       </Dialog>
 

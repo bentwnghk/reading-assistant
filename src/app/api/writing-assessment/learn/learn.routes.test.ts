@@ -20,6 +20,15 @@ const lib = vi.hoisted(() => ({
   listStaffSessions: vi.fn(async () => ({ rows: [], total: 0 })),
   getStaffSession: vi.fn(async () => null),
   deleteStaffSession: vi.fn(async () => false),
+  staffMergeUnitContent: vi.fn(
+    async (): Promise<{ ok: boolean; reason?: string }> => ({ ok: true }),
+  ),
+  START_ERRORS: {
+    "essay-not-found": { status: 404, error: "Essay not found" },
+    "essay-not-checked": { status: 409, error: "Check the essay before learning from it." },
+    "no-mistakes": { status: 409, error: "The essay has no mistakes in the chosen categories." },
+    limit: { status: 409, error: "Learning session limit reached. Delete an old one first." },
+  },
 }));
 vi.mock("@/lib/language-check-learn", async () => ({
   ...lib,
@@ -40,7 +49,7 @@ import { GET as dashboardGET } from "./dashboard/route";
 import { GET as staffDashboardGET } from "./staff/dashboard/route";
 import { GET as staffActivityGET } from "./staff/activity/route";
 import { GET as staffSessionsGET } from "./staff/sessions/route";
-import { GET as staffSessionGET, DELETE as staffSessionDELETE } from "./staff/sessions/[id]/route";
+import { GET as staffSessionGET, DELETE as staffSessionDELETE, PUT as staffUnitPUT } from "./staff/sessions/[id]/route";
 
 const req = (query = "", body?: unknown) =>
   ({ nextUrl: new URL(`http://x/api?${query}`), json: async () => body }) as unknown as NextRequest;
@@ -48,7 +57,9 @@ const ctx = { params: Promise.resolve({ id: "s1" }) };
 
 beforeEach(() => {
   session = null;
-  Object.values(lib).forEach((f) => f.mockClear());
+  Object.values(lib).forEach((f) => {
+    if (typeof f === "function") f.mockClear();
+  });
 });
 
 describe("learning routes", () => {
@@ -149,6 +160,45 @@ describe("learning routes", () => {
     lib.startSession.mockResolvedValueOnce({ ok: false, reason: "essay-not-checked" });
     const res = await startPOST({ json: async () => ({ essayId: "e", categories: ["tense"], age: 15 }) } as unknown as Request);
     expect(res.status).toBe(409);
+  });
+});
+
+describe("staff unit-content PUT (pre-generation)", () => {
+  const put = (body: unknown) =>
+    staffUnitPUT({ json: async () => body } as unknown as NextRequest, ctx);
+
+  it("needs a signed-in staff user", async () => {
+    expect((await put({ category: "tense" })).status).toBe(401);
+    session = { user: { id: "stu", role: "student" } };
+    expect((await put({ category: "tense" })).status).toBe(403);
+    expect(lib.staffMergeUnitContent).not.toHaveBeenCalled();
+  });
+
+  it("rejects a body without a category before touching data", async () => {
+    session = { user: { id: "t", role: "teacher" } };
+    expect((await put({})).status).toBe(400);
+    expect(lib.staffMergeUnitContent).not.toHaveBeenCalled();
+  });
+
+  it("merges content for an in-scope session and STRIPS progress fields", async () => {
+    session = { user: { id: "t", role: "teacher" } };
+    const res = await put({ category: "tense", lessonSeen: true, quizResults: { x: { answer: "a", score: 1, correct: true } } });
+    expect(res.status).toBe(200);
+    // Scope + id go straight through; the payload carries CONTENT only —
+    // progress keys are stripped by the schema, never merged.
+    expect(lib.staffMergeUnitContent).toHaveBeenCalledWith(
+      { kind: "teacher", teacherId: "t" },
+      "s1",
+      { category: "tense" },
+    );
+  });
+
+  it("404 for a missing or out-of-scope session, 400 for a foreign category", async () => {
+    session = { user: { id: "t", role: "teacher" } };
+    lib.staffMergeUnitContent.mockResolvedValueOnce({ ok: false, reason: "session-not-found" });
+    expect((await put({ category: "tense" })).status).toBe(404);
+    lib.staffMergeUnitContent.mockResolvedValueOnce({ ok: false, reason: "unknown-category" });
+    expect((await put({ category: "tense" })).status).toBe(400);
   });
 });
 

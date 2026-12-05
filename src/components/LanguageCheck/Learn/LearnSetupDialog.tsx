@@ -36,6 +36,13 @@ interface LearnSetupDialogProps {
   essay: LanguageCheckEssay;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * Set when a STAFF member opens the dialog on a student's essay (staff view
+   * dialog): the session is created for that learner — the essay owner — and
+   * appears in their "My learning". When unset, the caller starts their own
+   * session and is navigated to the learn page.
+   */
+  studentName?: string;
 }
 
 /**
@@ -43,11 +50,16 @@ interface LearnSetupDialogProps {
  * study and the learner's level. Starting hands over to the learning page;
  * everything else (generation, progress) lives in the learn store.
  */
-export default function LearnSetupDialog({ essay, open, onOpenChange }: LearnSetupDialogProps) {
+export default function LearnSetupDialog({
+  essay,
+  open,
+  onOpenChange,
+  studentName,
+}: LearnSetupDialogProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const categoryLabel = useCategoryLabel();
-  const { begin } = useLanguageCheckLearn();
+  const { begin, beginForStudent } = useLanguageCheckLearn();
   const learnAge = useLanguageCheckStore((s) => s.learnAge);
   const setLearnAge = useLanguageCheckStore((s) => s.setLearnAge);
 
@@ -97,6 +109,19 @@ export default function LearnSetupDialog({ essay, open, onOpenChange }: LearnSet
     if (selected.length === 0 || starting) return;
     setStarting(true);
     try {
+      if (studentName) {
+        // Staff starting the session FOR the learner: no navigation — the
+        // staff member cannot play it (the learn page is owner-only).
+        const result = await beginForStudent(essay.id, selected, learnAge);
+        if (!result) return;
+        toast.info(
+          result.resumed
+            ? t("languageCheck.learn.setup.resumedFor", { name: studentName })
+            : t("languageCheck.learn.setup.createdFor", { name: studentName }),
+        );
+        onOpenChange(false);
+        return;
+      }
       const result = await begin(essay, selected, learnAge);
       if (!result) return;
       if (result.resumed) toast.info(t("languageCheck.learn.setup.resumed"));
@@ -142,15 +167,25 @@ export default function LearnSetupDialog({ essay, open, onOpenChange }: LearnSet
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <GraduationCap className="h-5 w-5" />
-            {t("languageCheck.learn.setup.title")}
+            {studentName
+              ? t("languageCheck.learn.setup.staffTitle", { name: studentName })
+              : t("languageCheck.learn.setup.title")}
           </DialogTitle>
-          <DialogDescription>{t("languageCheck.learn.setup.description")}</DialogDescription>
+          <DialogDescription>
+            {studentName
+              ? t("languageCheck.learn.setup.staffDescription", { name: studentName })
+              : t("languageCheck.learn.setup.description")}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="min-h-0 space-y-5 overflow-y-auto pr-1">
           <section className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold">{t("languageCheck.learn.setup.chooseTitle")}</h3>
+              <h3 className="text-sm font-semibold">
+                {studentName
+                  ? t("languageCheck.learn.setup.staffChooseTitle", { name: studentName })
+                  : t("languageCheck.learn.setup.chooseTitle")}
+              </h3>
               <div className="flex items-center gap-1">
                 <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => pickTop(3)}>
                   {t("languageCheck.learn.setup.pickTop", { count: 3 })}
@@ -192,7 +227,11 @@ export default function LearnSetupDialog({ essay, open, onOpenChange }: LearnSet
 
           <section className="space-y-3 rounded-xl border bg-muted/30 p-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold">{t("languageCheck.learn.setup.levelTitle")}</h3>
+              <h3 className="text-sm font-semibold">
+                {studentName
+                  ? t("languageCheck.learn.setup.staffLevelTitle")
+                  : t("languageCheck.learn.setup.levelTitle")}
+              </h3>
               <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
                 {t(`reading.levels.${levelKeyForAge(learnAge)}`)}
               </span>
@@ -215,9 +254,15 @@ export default function LearnSetupDialog({ essay, open, onOpenChange }: LearnSet
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t("languageCheck.cancel")}
           </Button>
-          <Button type="button" onClick={() => void start()} disabled={selected.length === 0 || starting}>
+          <Button
+            type="button"
+            onClick={() => void start()}
+            disabled={selected.length === 0 || starting}
+          >
             {starting && <LoaderCircle className="mr-1.5 h-4 w-4 animate-spin" />}
-            {t("languageCheck.learn.setup.start")}
+            {studentName
+              ? t("languageCheck.learn.setup.staffStart", { name: studentName })
+              : t("languageCheck.learn.setup.start")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -5569,7 +5569,11 @@
       "emptyFilter": "No essays match these filters.",
       "page": "Page {{page}} of {{total}}",
       "detailTranscript": "Transcript",
-      "detailNoCorrections": "This essay has not been marked yet."
+      "detailNoCorrections": "This essay has not been marked yet.",
+      "learnGenerate": "Generate material",
+      "learnGenerating": "Generating…",
+      "learnGenerated": "Material ready — it has been saved to {{name}}'s learning session.",
+      "learnGeneratedAlready": "Lesson, practice and quiz are already prepared for this topic."
     },
     "ocr": {
       "verify": "Double-check transcription",
@@ -5773,7 +5777,14 @@
         "levelTitle": "Your level",
         "levelHint": "Lessons and exercises are written for this level (age {{age}}). Choose a little lower if the material feels too hard.",
         "start": "Start learning",
-        "resumed": "Continuing your saved session for this selection."
+        "resumed": "Continuing your saved session for this selection.",
+        "staffTitle": "Learning for {{name}}",
+        "staffDescription": "Pick the kinds of mistakes {{name}} should understand. They will get a short lesson, practice exercises and a quiz for each one, built from this essay. The session appears in their My learning list.",
+        "staffChooseTitle": "What should {{name}} learn about?",
+        "staffLevelTitle": "Learner's level",
+        "staffStart": "Create for {{name}}",
+        "createdFor": "Learning session created for {{name}}. It will appear in their My learning list.",
+        "resumedFor": "{{name}} already has a saved session for this selection — it has been resumed."
       },
       "path": {
         "title": "Learning path",

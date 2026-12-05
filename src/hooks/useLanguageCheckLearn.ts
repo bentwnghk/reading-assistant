@@ -25,12 +25,17 @@ import {
   parseExercises,
   parseLesson,
   type LearnExercise,
+  type LearnLesson,
 } from "@/utils/languageCheckLearn";
+import type { UnitIncoming } from "@/utils/languageCheckLearnMerge";
 import {
   exercisePrompt,
   type Grade,
 } from "@/utils/languageCheckLearnGrade";
-import type { LearnSessionWire } from "@/utils/languageCheckLearnWire";
+import type {
+  LearnSessionWire,
+  LearnUnitWire,
+} from "@/utils/languageCheckLearnWire";
 
 /** Fewest usable exercises a stage needs before it is shown. */
 const MIN_EXERCISES = 3;
@@ -45,6 +50,19 @@ function tag(): string {
 
 /** Max earlier prompts passed to the model so it does not repeat them. */
 const MAX_AVOID = 24;
+
+/**
+ * In-flight staff unit generation (module scope per §A — it survives SPA
+ * navigation and a second click replaces it). Closed dialogs cancel it so
+ * tokens are not spent on material nobody is waiting for.
+ */
+let staffUnitAbort: AbortController | null = null;
+
+/** Cancels an in-flight staff unit generation, if any. */
+export function cancelStaffUnitGeneration(): void {
+  staffUnitAbort?.abort();
+  staffUnitAbort = null;
+}
 
 export type OpenVerdict = "correct" | "partial" | "incorrect";
 
@@ -418,6 +436,169 @@ export default function useLanguageCheckLearn() {
     }
   }
 
+  /**
+   * Staff variant of `begin`: starts the session FOR the essay's owner (the
+   * student) from the staff view dialog. The session is recorded against the
+   * student and is NEVER adopted into the staff member's learn store — they
+   * cannot play it (the learn page is owner-only); they track progress in the
+   * staff learning dashboards. Returns `resumed`, or null on failure (the
+   * error has been shown).
+   */
+  async function beginForStudent(
+    essayId: string,
+    categories: LanguageCheckCategory[],
+    age: number,
+  ): Promise<{ resumed: boolean } | null> {
+    try {
+      const res = await fetch(`/api/writing-assessment/staff/${essayId}/learn`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ categories, age }),
+      });
+      if (!res.ok) throw new Error(await readError(res));
+      const { resumed } = (await res.json()) as { resumed: boolean };
+      return { resumed };
+    } catch (error) {
+      toast.error(parseError(error));
+      return null;
+    }
+  }
+
+  /**
+   * Staff pre-generation ("Generate material" in the staff session view):
+   * generates ONE unit's material — lesson, then practice, then quiz, only
+   * the stages that do not exist yet — with the SAME prompts, parsing and
+   * minimum-quality rules the learner's own pipeline uses. Store-free on
+   * purpose: the staff member may have their own learning session in memory,
+   * and the result is written to the student's session through the staff
+   * route, not adopted here. Returns the generated content (null on failure
+   * or cancel — the error has been shown).
+   */
+  async function generateUnitMaterial(
+    unit: Pick<
+      LearnUnitWire,
+      "category" | "samples" | "mistakeCount" | "lesson" | "practice" | "quiz"
+    >,
+    age: number,
+  ): Promise<UnitIncoming | null> {
+    cancelStaffUnitGeneration();
+    const ac = new AbortController();
+    staffUnitAbort = ac;
+    const category = unit.category;
+    try {
+      const out: UnitIncoming = {};
+
+      if (!unit.lesson) {
+        const prompt = learnLessonPrompt({
+          category,
+          categoryLabel: promptLabel(category),
+          age,
+          samples: unit.samples,
+          mistakeCount: unit.mistakeCount,
+        });
+        let lesson;
+        try {
+          lesson = parseLesson(await generateJson(prompt, ac.signal));
+        } catch (first) {
+          if (ac.signal.aborted || isAbort(first)) throw first;
+          lesson = parseLesson(await generateJson(prompt, ac.signal));
+        }
+        out.lesson = lesson;
+      }
+
+      const lessonForExercises = out.lesson ?? unit.lesson ?? null;
+      if (!unit.practice || unit.practice.length === 0) {
+        out.practice = await requestStaffExercises({
+          category,
+          phase: "practice",
+          age,
+          samples: unit.samples,
+          lesson: lessonForExercises,
+          avoid: [],
+          idPrefix: `sp0${tag()}`,
+          signal: ac.signal,
+        });
+      }
+
+      if (!unit.quiz) {
+        out.quiz = await requestStaffExercises({
+          category,
+          phase: "quiz",
+          age,
+          samples: unit.samples,
+          lesson: lessonForExercises,
+          avoid: (unit.practice ?? out.practice ?? []).map((e) => clip(exercisePrompt(e))),
+          idPrefix: `sq1${tag()}`,
+          signal: ac.signal,
+        });
+      }
+
+      return out;
+    } catch (error) {
+      if (!isAbort(error) && !ac.signal.aborted) {
+        console.error("Staff learn material generation failed:", error);
+        toast.error(parseError(error));
+      }
+      return null;
+    } finally {
+      if (staffUnitAbort === ac) staffUnitAbort = null;
+    }
+  }
+
+  /**
+   * Store-free variant of `requestExercises` for staff generation: same plan,
+   * prompt, retry and minimum-quality rules, but nothing touches the learn
+   * store (ids carry an `s` tag so staff- and student-generated sets never
+   * share ids).
+   */
+  async function requestStaffExercises(opts: {
+    category: LanguageCheckCategory;
+    phase: "practice" | "quiz";
+    age: number;
+    samples: LearnUnitWire["samples"];
+    lesson: LearnLesson | null;
+    avoid: string[];
+    idPrefix: string;
+    signal: AbortSignal;
+  }): Promise<LearnExercise[]> {
+    const plan = learnExercisePlan({
+      category: opts.category,
+      phase: opts.phase,
+      age: opts.age,
+    });
+    const prompt = learnExercisesPrompt({
+      category: opts.category,
+      categoryLabel: promptLabel(opts.category),
+      phase: opts.phase,
+      age: opts.age,
+      count: plan.count,
+      types: plan.types,
+      samples: opts.samples,
+      lessonSummary: opts.lesson?.summary ?? "",
+      rules: (opts.lesson?.rules ?? []).map((r) => `${r.heading}: ${r.explanation}`),
+      avoid: opts.avoid.slice(-MAX_AVOID),
+    });
+    let best: LearnExercise[] = [];
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const { items } = parseExercises(await generateJson(prompt, opts.signal), {
+          idPrefix: `${opts.idPrefix}${attempt}`,
+          allowed: plan.types,
+          max: plan.count,
+        });
+        if (items.length > best.length) best = items;
+      } catch (error) {
+        if (opts.signal.aborted || isAbort(error)) throw error;
+        if (attempt === 1 && best.length === 0) throw error;
+      }
+      if (best.length >= Math.ceil(plan.count * 0.7)) break;
+    }
+    if (best.length < MIN_EXERCISES) {
+      throw new Error(i18next.t("languageCheck.learn.errors.exercises"));
+    }
+    return best;
+  }
+
   /** Opens a saved session (from the list, a link or another device). */
   async function openSession(id: string): Promise<string | null> {
     const current = store().session;
@@ -449,6 +630,8 @@ export default function useLanguageCheckLearn() {
 
   return {
     begin,
+    beginForStudent,
+    generateUnitMaterial,
     openSession,
     ensureLesson,
     ensurePractice,

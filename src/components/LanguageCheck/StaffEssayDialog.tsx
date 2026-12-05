@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, LoaderCircle, RefreshCw, Square } from "lucide-react";
+import { Download, GraduationCap, LoaderCircle, RefreshCw, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +15,7 @@ import ResultsView from "@/components/LanguageCheck/ResultsView";
 import AssessmentPanel from "@/components/LanguageCheck/AssessmentPanel";
 import EnhancedEssayPanel from "@/components/LanguageCheck/EnhancedEssayPanel";
 import ExportDialog from "@/components/LanguageCheck/ExportDialog";
+import LearnSetupDialog from "@/components/LanguageCheck/Learn/LearnSetupDialog";
 import {
   ExplanationLanguageToggle,
   SegmentedTabs,
@@ -53,6 +54,7 @@ export default function StaffEssayDialog({ essayId, onClose, onChanged }: StaffE
     "assessment",
   );
   const [exportOpen, setExportOpen] = useState(false);
+  const [learnOpen, setLearnOpen] = useState(false);
 
   const openDetail = useCallback(
     async (id: string) => {
@@ -134,9 +136,10 @@ export default function StaffEssayDialog({ essayId, onClose, onChanged }: StaffE
       <DialogContent
         className="h-[92vh] max-w-[min(95vw,72rem)] grid-rows-[auto_minmax(0,1fr)]"
         onInteractOutside={(e) => {
-          // The Export dialog (and the Enhanced-Essays confirm dialog)
-          // stack on top of this one. While a child dialog is open, an
-          // outside interaction belongs to it — never to this dialog.
+          // The Export dialog, the Enhanced-Essays confirm dialog and the
+          // Learn-setup dialog stack on top of this one. While a child dialog
+          // is open, an outside interaction belongs to it — never to this
+          // dialog.
           if (exportOpen) {
             e.preventDefault();
             return;
@@ -214,6 +217,26 @@ export default function StaffEssayDialog({ essayId, onClose, onChanged }: StaffE
                     ? t("languageCheck.results.recheck")
                     : t("languageCheck.review.runCheck")}
                 </Button>
+                {detailHasResults && (
+                  // Learning sessions are personal to the OWNER (the
+                  // student): starting one from the staff dialog creates it
+                  // against them — it appears in their "My learning", and
+                  // staff track progress in the staff learning views.
+                  <Button
+                    size="sm"
+                    className="transition-shadow duration-300 shadow-[0_0_10px_2px_rgba(56,189,248,0.5)] dark:shadow-[0_0_10px_2px_rgba(125,211,252,0.6)] hover:shadow-[0_0_14px_4px_rgba(56,189,248,0.6)] dark:hover:shadow-[0_0_14px_4px_rgba(125,211,252,0.7)]"
+                    disabled={detail.corrections.length === 0}
+                    title={
+                      detail.corrections.length === 0
+                        ? t("languageCheck.learn.noMistakes")
+                        : undefined
+                    }
+                    onClick={() => setLearnOpen(true)}
+                  >
+                    <GraduationCap className="mr-1.5 h-4 w-4" />
+                    {t("languageCheck.learn.button")}
+                  </Button>
+                )}
                 {detailHasResults && (
                   <Button
                     variant="outline"
@@ -312,6 +335,17 @@ export default function StaffEssayDialog({ essayId, onClose, onChanged }: StaffE
         language={language}
         open={exportOpen}
         onOpenChange={setExportOpen}
+      />
+    )}
+
+    {learnOpen && detailEssay && detail && (
+      // studentName switches the setup dialog into staff mode: the session
+      // is created for the learner, not for the signed-in staff member.
+      <LearnSetupDialog
+        essay={detailEssay}
+        open={learnOpen}
+        onOpenChange={setLearnOpen}
+        studentName={detail.userName}
       />
     )}
     </>

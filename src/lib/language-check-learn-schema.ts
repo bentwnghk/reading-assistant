@@ -1,10 +1,30 @@
 import { z } from "zod"
 import { LANGUAGE_CHECK_LEARN_RANGES } from "@/constants/languageCheck"
 
+import { createBodySchema, unitPatchSchema } from "@/utils/languageCheckLearnStored"
+
 export {
   createBodySchema,
   patchBodySchema,
 } from "@/utils/languageCheckLearnStored"
+
+/**
+ * Staff pre-generation writes ONE unit's CONTENT (lesson / practice / quiz
+ * questions) into a learner's session — progress and answers are not part of
+ * the schema, so they can never travel through the staff write path.
+ */
+export const staffUnitContentSchema = unitPatchSchema.pick({
+  category: true,
+  lesson: true,
+  practice: true,
+  quiz: true,
+})
+
+/**
+ * Staff start a learn session FOR the essay's owner: the essay id comes from
+ * the URL path (`/staff/[id]/learn`), so the body carries the selection only.
+ */
+export const staffLearnStartSchema = createBodySchema.omit({ essayId: true })
 
 const range = z.coerce
   .number()

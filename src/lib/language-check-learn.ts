@@ -344,6 +344,17 @@ export type StartResult =
   | { ok: true; session: LearnSessionWire; resumed: boolean }
   | { ok: false; reason: "essay-not-found" | "essay-not-checked" | "no-mistakes" | "limit" }
 
+/** HTTP mapping of the StartResult failure reasons (shared by both start routes). */
+export const START_ERRORS: Record<
+  Exclude<StartResult, { ok: true }>["reason"],
+  { status: number; error: string }
+> = {
+  "essay-not-found": { status: 404, error: "Essay not found" },
+  "essay-not-checked": { status: 409, error: "Check the essay before learning from it." },
+  "no-mistakes": { status: 409, error: "The essay has no mistakes in the chosen categories." },
+  limit: { status: 409, error: "Learning session limit reached. Delete an old one first." },
+}
+
 async function inTransaction<T>(fn: (db: PoolClient) => Promise<T>): Promise<T> {
   const db = await getClient()
   try {
@@ -378,11 +389,13 @@ function newUnit(plan: ReturnType<typeof planLearnUnits>["units"][number]): Lear
 /**
  * Starts a learning session for the chosen categories of one of the caller's
  * checked essays, or resumes the unfinished session with the same selection
- * (essay + categories + level) — on any device.
+ * (essay + categories + level) — on any device. `startedBy` records a staff
+ * member who started it on the learner's behalf (event ledger transparency
+ * only — the session itself still belongs to `userId`).
  */
 export async function startSession(
   userId: string,
-  input: { essayId: string; categories: string[]; age: number },
+  input: { essayId: string; categories: string[]; age: number; startedBy?: string },
 ): Promise<StartResult> {
   return inTransaction(async (db): Promise<StartResult> => {
     const essayRes = await db.query(
@@ -462,6 +475,9 @@ export async function startSession(
             age: input.age,
             units: units.length,
             categories: units.map((u) => u.category).join(","),
+            ...(input.startedBy
+              ? { via: "staff", startedBy: input.startedBy }
+              : {}),
           },
           key: `ss:${session.id}`,
         },
@@ -1387,5 +1403,98 @@ export async function deleteStaffSession(
       [{ type: "session_deleted", key: `sd:${id}` }],
     )
     return true
+  })
+}
+
+export type StaffContentResult =
+  | { ok: true }
+  | { ok: false; reason: "session-not-found" | "unknown-category" }
+
+/**
+ * Staff pre-generation: merge GENERATED unit CONTENT (lesson / practice /
+ * quiz questions) into one learner's learning session. The teacher's browser
+ * generates the material with the learner's own pipeline and writes it here,
+ * so the student finds the material ready instead of waiting on progressive
+ * generation. Safety:
+ *  - the payload is reduced to the three CONTENT fields before the merge, so
+ *    a staff write can never carry progress, answers or a retake round;
+ *  - the merge runs the SAME `mergeUnit` + `sanitizeUnit` rules as the
+ *    learner's own sync — content only fills gaps (an existing lesson or an
+ *    answered quiz is never overwritten), quizzes must be exactly gradable;
+ *  - generation events (`lesson_generated`, …) derive exactly as they would
+ *    have had the learner generated it — the activity feed stays honest;
+ *  - the scope predicate sits INSIDE the locking read (mirrors
+ *    `deleteStaffSession`): an out-of-scope session is a plain not-found.
+ */
+export async function staffMergeUnitContent(
+  scope: LanguageCheckStaffScope,
+  id: string,
+  content: { category: string } & Pick<UnitIncoming, "lesson" | "practice" | "quiz">,
+): Promise<StaffContentResult> {
+  return inTransaction(async (db) => {
+    const p = new Params()
+    const clauses = [...scopeClauses(p, scope, "s"), `s.id = ${p.add(id)}`]
+    const locked = await db.query(
+      `SELECT s.* FROM language_check_learn_sessions s ${whereOf(clauses)} FOR UPDATE`,
+      p.values,
+    )
+    const row = locked.rows[0] as Row | undefined
+    if (!row) return { ok: false, reason: "session-not-found" }
+
+    const stored = mapSession(row)
+    const before = stored.units
+    const idx = before.findIndex((u) => u.category === content.category)
+    if (idx === -1) return { ok: false, reason: "unknown-category" }
+
+    const merged = sanitizeUnit(
+      mergeUnit(before[idx], {
+        lesson: content.lesson ?? undefined,
+        practice: content.practice ?? undefined,
+        quiz: content.quiz ?? undefined,
+      }),
+      before[idx],
+    )
+    const after = before.map((u, i) => (i === idx ? merged : u))
+    const derived = deriveEvents(id, before, after)
+    const roll = rollupSession(after)
+    const nextStatus = statusFor(roll.allDone, stored.status)
+    const completedNow = nextStatus === "completed" && stored.status !== "completed"
+
+    await writeEvents(
+      db,
+      {
+        userId: row.user_id as string,
+        sessionId: id,
+        essayId: (row.essay_id as string | null) ?? null,
+        essayTitle: (row.essay_title as string) || "",
+      },
+      derived,
+    )
+
+    if (JSON.stringify(after) === JSON.stringify(before)) return { ok: true }
+
+    // Content cannot complete a unit (no answers arrived), so status and the
+    // rollup are recomputed defensively with the same maths as the learner's
+    // own sync; the location never moves.
+    await db.query(
+      `UPDATE language_check_learn_sessions
+       SET units = $3::jsonb, summary = $4::jsonb, current_location = $5::jsonb,
+           status = $6, unit_count = $7, units_completed = $8, avg_quiz_percent = $9,
+           completed_at = CASE WHEN $10::boolean THEN NOW() ELSE completed_at END
+       WHERE id = $1 AND user_id = $2`,
+      [
+        id,
+        row.user_id as string,
+        JSON.stringify(after),
+        JSON.stringify(roll.summary),
+        JSON.stringify(stored.current),
+        nextStatus,
+        roll.unitCount,
+        roll.unitsCompleted,
+        roll.avgQuizPercent,
+        completedNow,
+      ],
+    )
+    return { ok: true }
   })
 }

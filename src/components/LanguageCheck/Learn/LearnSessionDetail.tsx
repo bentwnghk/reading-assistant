@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleCheck, CircleX, Lock } from "lucide-react";
+import { CircleCheck, CircleX, Lock, LoaderCircle, Sparkles } from "lucide-react";
 import { cn } from "@/utils/style";
+import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/utils/formatDate";
 import { Switch } from "@/components/ui/switch";
 import { categoryStyle, useCategoryLabel } from "@/components/LanguageCheck/shared";
@@ -28,6 +29,17 @@ type Tab = "lesson" | "practice" | "quiz";
 interface Props {
   session: LearnSessionWire;
   rounds: LearnRoundWire[];
+  /**
+   * Staff-only action row (staff session view dialog): an opt-in
+   * "Generate material" for the selected unit. The teacher's browser
+   * generates the missing stages with the learner's own pipeline and saves
+   * them into the student's session via the staff route. Absent in the
+   * learner's own "My learning" view.
+   */
+  staffActions?: {
+    busy: boolean;
+    onGenerateUnit: (unit: LearnUnitWire) => void;
+  };
 }
 
 /**
@@ -35,13 +47,18 @@ interface Props {
  * how the learner did in practice and every quiz round with their answers.
  * Used by the student's "My learning" list and by the staff dashboard.
  */
-export default function LearnSessionDetail({ session, rounds }: Props) {
+export default function LearnSessionDetail({ session, rounds, staffActions }: Props) {
   const { t } = useTranslation();
   const categoryLabel = useCategoryLabel();
   const [language, setLanguage] = useState<ExplanationLanguage>("en");
   const [unitIndex, setUnitIndex] = useState(0);
   const [tab, setTab] = useState<Tab>("quiz");
   const unit = session.units[unitIndex];
+  // Content fills gaps only (the server merge never overwrites an existing
+  // lesson or an answered quiz), so once a unit has its lesson, practice AND
+  // quiz, generating again would do nothing.
+  const unitComplete =
+    !!unit?.lesson && (unit.practice?.length ?? 0) > 0 && !!unit.quiz;
 
   if (!unit) return null;
 
@@ -63,27 +80,51 @@ export default function LearnSessionDetail({ session, rounds }: Props) {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="tablist">
-        {session.units.map((u, i) => {
-          const quiz = quizProgress(u.quiz, u.quizResults);
-          return (
-            <button
-              key={u.category}
-              type="button"
-              role="tab"
-              aria-selected={i === unitIndex}
-              onClick={() => setUnitIndex(i)}
-              className={cn(
-                "flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors",
-                i === unitIndex ? "border-primary bg-primary/10 font-medium" : "hover:bg-accent",
-              )}
-            >
-              <span className={cn("h-2.5 w-2.5 rounded-full", categoryStyle(u.category).dot)} />
-              {categoryLabel(u.category)}
-              <PercentBadge value={quiz.percent} />
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5" role="tablist">
+          {session.units.map((u, i) => {
+            const quiz = quizProgress(u.quiz, u.quizResults);
+            return (
+              <button
+                key={u.category}
+                type="button"
+                role="tab"
+                aria-selected={i === unitIndex}
+                onClick={() => setUnitIndex(i)}
+                className={cn(
+                  "flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors",
+                  i === unitIndex ? "border-primary bg-primary/10 font-medium" : "hover:bg-accent",
+                )}
+              >
+                <span className={cn("h-2.5 w-2.5 rounded-full", categoryStyle(u.category).dot)} />
+                {categoryLabel(u.category)}
+                <PercentBadge value={quiz.percent} />
+              </button>
+            );
+          })}
+        </div>
+        {staffActions && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={staffActions.busy || unitComplete}
+            title={
+              unitComplete
+                ? t("languageCheck.staff.learnGeneratedAlready")
+                : undefined
+            }
+            onClick={() => staffActions.onGenerateUnit(unit)}
+          >
+            {staffActions.busy ? (
+              <LoaderCircle className="mr-1.5 h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="mr-1.5 h-4 w-4" />
+            )}
+            {staffActions.busy
+              ? t("languageCheck.staff.learnGenerating")
+              : t("languageCheck.staff.learnGenerate")}
+          </Button>
+        )}
       </div>
 
       <div className="flex gap-1 rounded-lg bg-muted p-1" role="tablist">

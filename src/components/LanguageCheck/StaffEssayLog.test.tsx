@@ -27,7 +27,17 @@ vi.mock("react-i18next", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: { error: vi.fn(), success: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
+}));
+
+// LearnSetupDialog (staff mode) hands the learn page to the STUDENT, never
+// to the staff member — capture push so we can prove no navigation happens.
+const { pushSpy } = vi.hoisted(() => ({
+  pushSpy: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushSpy, replace: vi.fn(), back: vi.fn() }),
 }));
 
 // The check pipeline (AI calls, toasts, abort) is exercised elsewhere; here
@@ -82,6 +92,8 @@ const relinkRequests: { id: string; body: unknown }[] = [];
 const deleteRequests: string[] = [];
 /** When true, the staff DELETE answers 500. */
 let deleteFails = false;
+/** POST /api/writing-assessment/staff/:id/learn captures (learn session start for the student). */
+const learnStartRequests: { id: string; body: Record<string, unknown> }[] = [];
 /** GET /api/writing-assessment — the caller's own essay list refresh. */
 let ownListRequests = 0;
 
@@ -178,6 +190,8 @@ beforeEach(() => {
   relinkRequests.length = 0;
   deleteRequests.length = 0;
   deleteFails = false;
+  learnStartRequests.length = 0;
+  pushSpy.mockReset();
   ownListRequests = 0;
   detailFixture = makeDetail();
   runStaffCheckSpy.mockReset();
@@ -271,6 +285,21 @@ beforeEach(() => {
         body: JSON.parse(String(init.body)),
       });
       return { ok: true, json: async () => ({ success: true }) } as Response;
+    }
+    // Learn-session start from the view dialog (staff POST /staff/:id/learn):
+    // the session is created FOR the essay owner (the student).
+    const learnStartMatch = url.pathname.match(
+      /^\/api\/writing-assessment\/staff\/([^/]+)\/learn$/,
+    );
+    if (learnStartMatch && init?.method === "POST") {
+      learnStartRequests.push({
+        id: learnStartMatch[1],
+        body: JSON.parse(String(init.body)),
+      });
+      return {
+        ok: true,
+        json: async () => ({ session: { id: "learn-1" }, resumed: false }),
+      } as Response;
     }
     // The caller's Topic Library (re-link picker options).
     if (url.pathname === "/api/writing-assessment/topics") {
@@ -975,5 +1004,101 @@ describe("StaffEssayLog delete", () => {
     const bob = deleteButtonForRow("Bob essay")!;
     expect(bob.disabled).toBe(false);
     expect(bob.title).toBe("languageCheck.staff.delete");
+  });
+});
+
+describe("StaffEssayLog view dialog Learn from mistakes", () => {
+  function viewButtonForRow(title: string): HTMLButtonElement {
+    const row = screen.getByText(title).closest("tr");
+    if (!row) throw new Error(`row ${title} not found`);
+    const button = within(row).getByRole("button", {
+      name: "languageCheck.staff.view",
+    });
+    return button as HTMLButtonElement;
+  }
+
+  function buttonByText(label: string): HTMLButtonElement {
+    const el = screen.getByText(label).closest("button");
+    if (!el) throw new Error(`button ${label} not found`);
+    return el as HTMLButtonElement;
+  }
+
+  async function openDialog() {
+    fireEvent.click(viewButtonForRow("Alice essay"));
+    // The dialog toolbar appears regardless of check status; only the
+    // check button's label differs (re-check vs first check).
+    await screen.findByText(/languageCheck\.(results\.recheck|review\.runCheck)/);
+  }
+
+  it("starting the session creates it FOR the student and never navigates", async () => {
+    render(<StaffEssayLog classId={null} userId={null} />);
+    await waitFor(() => expect(screen.getByText("Alice essay")).toBeTruthy());
+    await openDialog();
+
+    // The Learn button appears for a checked essay…
+    fireEvent.click(buttonByText("languageCheck.learn.button"));
+    // …and opens the setup dialog in STAFF mode (student-specific labels,
+    // not the learner's own "Start learning" copy).
+    await screen.findByText("languageCheck.learn.setup.staffTitle");
+    expect(
+      screen.queryByText("languageCheck.learn.setup.start"),
+    ).toBeNull();
+
+    const startButton = buttonByText(
+      "languageCheck.learn.setup.staffStart",
+    ) as HTMLButtonElement;
+    expect(startButton.disabled).toBe(false);
+    fireEvent.click(startButton);
+
+    // One POST to the essay-scoped staff learn route; the session is built
+    // from the open essay's corrections for its owner.
+    await waitFor(() => expect(learnStartRequests.length).toBe(1));
+    expect(learnStartRequests[0]).toEqual({
+      id: "e1",
+      body: {
+        categories: ["subject-verb-agreement"],
+        age: expect.any(Number),
+      },
+    });
+    expect(learnStartRequests[0].body.age).toBeGreaterThanOrEqual(8);
+    expect(learnStartRequests[0].body.age).toBeLessThanOrEqual(18);
+
+    // The staff member is told it was created for the learner…
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith(
+        "languageCheck.learn.setup.createdFor",
+      ),
+    );
+    // …the dialog closes, and the staff member is NEVER navigated to the
+    // learn page (it is owner-only; progress lives in the staff views).
+    await waitFor(() =>
+      expect(
+        screen.queryByText("languageCheck.learn.setup.staffTitle"),
+      ).toBeNull(),
+    );
+    expect(pushSpy).not.toHaveBeenCalled();
+  });
+
+  it("no Learn button on an essay that is not checked yet", async () => {
+    detailFixture = { ...makeDetail(), status: "draft", checkedText: "" };
+    render(<StaffEssayLog classId={null} userId={null} />);
+    await waitFor(() => expect(screen.getByText("Alice essay")).toBeTruthy());
+    await openDialog();
+
+    expect(
+      screen.queryByText("languageCheck.learn.button"),
+    ).toBeNull();
+    expect(learnStartRequests.length).toBe(0);
+  });
+
+  it("disables Learn when the checked essay has no corrections", async () => {
+    detailFixture = { ...makeDetail(), corrections: [] };
+    render(<StaffEssayLog classId={null} userId={null} />);
+    await waitFor(() => expect(screen.getByText("Alice essay")).toBeTruthy());
+    await openDialog();
+
+    const button = buttonByText("languageCheck.learn.button");
+    expect(button.disabled).toBe(true);
+    expect(button.title).toBe("languageCheck.learn.noMistakes");
   });
 });

@@ -1,15 +1,8 @@
 import { NextResponse } from "next/server"
 import { parseError } from "@/utils/error"
-import { listSessions, startSession } from "@/lib/language-check-learn"
+import { listSessions, startSession, START_ERRORS } from "@/lib/language-check-learn"
 import { createBodySchema } from "@/lib/language-check-learn-schema"
 import { invalid, requireUser } from "@/lib/language-check-learn-http"
-
-const START_ERRORS = {
-  "essay-not-found": { status: 404, error: "Essay not found" },
-  "essay-not-checked": { status: 409, error: "Check the essay before learning from it." },
-  "no-mistakes": { status: 409, error: "The essay has no mistakes in the chosen categories." },
-  limit: { status: 409, error: "Learning session limit reached. Delete an old one first." },
-} as const
 
 export async function GET() {
   try {
