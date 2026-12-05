@@ -610,11 +610,11 @@ export default function CreateAssignmentDialog({
               {/* Subject + Due date share one row. The native date-time
                   control is far wider than a text input, and iOS Safari
                   sizes it from its internal UI, so an even 50/50 split
-                  overflows the dialog on phones (iPhone portrait) and forces
-                  horizontal scrolling. On phones Subject therefore takes the
-                  smaller share, which moves Due date left and gives it more
-                  room; from `sm` up the split is even again. The tracks use
-                  minmax(0, ...) so neither cell can grow past its track. */}
+                  overflows the dialog and forces horizontal scrolling.
+                  Subject therefore takes the smaller share, which moves Due
+                  date left and gives it more room; from `sm` up the split is
+                  even again. The tracks use minmax(0, ...) so neither cell
+                  can grow past its track. */}
               <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 sm:grid-cols-2">
                 <div className="min-w-0 space-y-1.5">
                   <Label htmlFor="assign-subject">{t("assignments.create.subjectLabel")}</Label>
@@ -638,12 +638,15 @@ export default function CreateAssignmentDialog({
                       spilling out of the dialog: min-w-0/max-w-full stop the
                       internal-UI width from acting as a floor, overflow-hidden
                       clips whatever still does not fit, and appearance-none
-                      (phones only) drops iOS's own size constraint — the
-                      native picker still opens on tap. */}
+                      drops iOS's own size constraint — the native picker
+                      still opens on tap. It applies at EVERY width: the old
+                      phones-only (max-sm) scope left iPhone landscape and
+                      every iPad width on the desktop styles, where the
+                      un-shrinkable control overflowed the row again. */}
                   <Input
                     id="assign-due"
                     type="datetime-local"
-                    className="min-w-0 max-w-full overflow-hidden px-2 sm:px-3 max-sm:appearance-none"
+                    className="min-w-0 max-w-full overflow-hidden px-2 sm:px-3 appearance-none"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
                   />
