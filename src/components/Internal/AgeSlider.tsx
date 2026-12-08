@@ -8,7 +8,7 @@ import { Slider } from "@/components/ui/slider";
 import { cn } from "@/utils/style";
 
 /**
- * Compact "Your Age" slider + "Estimated Level" badge, bound to the reading
+ * Compact "Your (Student) Age" slider + "Estimated Level" badge, bound to the reading
  * store's `studentAge` — the single source of truth. Every placement (the
  * Settings dialog's User Info tab, the expandable User Info item in the
  * navigation sidebar/drawer) reads and writes the same store field, so the

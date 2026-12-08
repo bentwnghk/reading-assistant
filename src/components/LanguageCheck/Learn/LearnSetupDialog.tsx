@@ -63,7 +63,7 @@ export default function LearnSetupDialog({
   const learnAge = useLanguageCheckStore((s) => s.learnAge);
   const setLearnAge = useLanguageCheckStore((s) => s.setLearnAge);
 
-  // Default the "Your level" slider to the "Your Age" value from the Settings
+  // Default the "Your level" slider to the "Your (Student) Age" value from the Settings
   // dialog's User Info tab (the reading store's `studentAge`) each time the
   // dialog opens; the learner can still fine-tune it here for this session.
   // Read once via getState (non-reactive) so this dialog otherwise stays

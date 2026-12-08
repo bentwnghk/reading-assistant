@@ -675,7 +675,7 @@
         "student": "Student",
         "super-admin": "Super Admin"
       },
-      "ageLabel": "Your Age",
+      "ageLabel": "Your (Student) Age",
       "yearsOld": "years old",
       "estimatedLevel": "Estimated Level"
     },
