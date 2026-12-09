@@ -390,7 +390,9 @@ function DailyWordDialog({
               <ul className="text-sm divide-y divide-emerald-900/15">
                 {content.collocations.map((c) => (
                   <li key={c.phrase} className="flex justify-between gap-2 py-0.5">
-                    <span>• {c.phrase}</span>
+                    <button type="button" className="text-left hover:underline" onClick={() => speak(c.phrase)}>
+                      • {c.phrase}
+                    </button>
                     <span className="opacity-80 text-right">{c.zh}</span>
                   </li>
                 ))}
@@ -411,7 +413,9 @@ function DailyWordDialog({
               <div className="rounded-lg border-2 border-emerald-900/70 dark:border-emerald-500/60 p-3">
                 <div className="text-sm">{content.quoteZh}</div>
                 <div className="text-sm italic font-serif mt-1 border-t border-emerald-900/20 pt-1">
-                  {content.quote}
+                  <button type="button" className="text-left" onClick={() => speak(content.quote)}>
+                    {content.quote}
+                  </button>
                 </div>
                 <div className="mt-2 text-center">
                   <IllustrationSlot
