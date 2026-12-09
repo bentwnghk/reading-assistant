@@ -32,6 +32,7 @@ export const IMAGE_MODEL =
 export const IMAGE_MODEL_OPTIONS = new Set([
   "google/gemini-3.1-flash-lite-image",
   "x-ai/grok-imagine-image-2.0",
+  "google/gemini-nano-banana-3",
   "google/gemini-nano-banana-2.1",
 ]);
 
