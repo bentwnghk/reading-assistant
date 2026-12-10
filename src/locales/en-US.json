@@ -276,7 +276,7 @@
         },
         "test": {
           "title": "Reading Test",
-          "desc": "6 question types, 5 skills tested, skill breakdown, retry missed questions, and adaptive targeted practice that remembers your weak spots across reading sessions and drills them until they improve!"
+          "desc": "10 question types — including exam-style Cloze Summary, Table/Diagram Completion, Matching Comments to People and Proofreading (Ideas) — 5 skills tested, skill breakdown, retry missed questions, and adaptive targeted practice that remembers your weak spots across reading sessions and drills them until they improve!"
         },
         "achievements": {
           "title": "Achievements",
@@ -1314,7 +1314,7 @@
         "items": {
           "types": {
             "name": "Ten Question Types",
-            "desc": "Multiple choice, True/False/Not Given, Short answer, Inference, Vocabulary in context, Pronoun reference, plus exam-style Cloze summary, Table/Diagram completion, Matching comments to people and Proofreading (ideas)."
+            "desc": "Multiple choice, True/False/Not Given, Short answer, Inference, Vocabulary in context and Pronoun reference, plus four exam-style formats: Cloze Summary and Table/Diagram Completion (type one word taken from the paragraph in each blank), Matching Comments to People (pick a letter for each person — each letter is used once and some are not used) and Proofreading (Ideas) — click the wrong word to underline it, then type the correction; one line has no mistake. Every blank/part earns one point."
           },
           "customise": {
             "name": "Customise Your Test",
