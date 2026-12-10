@@ -914,6 +914,8 @@ CREATE TABLE language_check_topics (
   -- Optional class target: the topic also appears in the Topic Library of
   -- the class's members (and its teacher / school staff). NULL = personal.
   class_id       TEXT REFERENCES classes(id) ON DELETE SET NULL,
+  -- Suggested length in words; 0 = default for the essay type.
+  suggested_words INTEGER NOT NULL DEFAULT 0,
   created_at     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at     TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -952,6 +954,7 @@ CREATE TABLE language_check_essays (
   topic         TEXT NOT NULL DEFAULT '',
   essay_type    TEXT NOT NULL DEFAULT '',
   question_image TEXT NOT NULL DEFAULT '',
+  suggested_words INTEGER NOT NULL DEFAULT 0,
   created_at    TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at    TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );

@@ -1,6 +1,7 @@
 "use client";
 
 import { generateText, streamText } from "ai";
+import { applyLengthPenalty, computeLengthPenalty } from "@/utils/languageCheckLength";
 import i18next from "i18next";
 import { toast } from "sonner";
 import {
@@ -109,7 +110,10 @@ function getFallbackModel(): Promise<string> {
 /** Writing-task context of an essay (snapshot saved at upload). */
 function taskOf(
   essay: Partial<
-    Pick<LanguageCheckEssay, "title" | "topic" | "essayType" | "questionImage">
+    Pick<
+      LanguageCheckEssay,
+      "title" | "topic" | "essayType" | "questionImage" | "suggestedWords" | "suggestedWords"
+    >
   >,
 ): LanguageCheckTask | undefined {
   if (!essay.topic && !essay.essayType && !essay.questionImage) return undefined;
@@ -118,6 +122,7 @@ function taskOf(
     topic: essay.topic,
     essayType: essay.essayType,
     questionImage: essay.questionImage || undefined,
+    suggestedWords: essay.suggestedWords,
   };
 }
 
@@ -544,7 +549,7 @@ export default function useLanguageCheck() {
       Partial<
         Pick<
           LanguageCheckStaffDetail,
-          "title" | "topic" | "essayType" | "questionImage"
+          "title" | "topic" | "essayType" | "questionImage" | "suggestedWords"
         >
       >,
   ): Promise<boolean> {
@@ -607,7 +612,11 @@ export default function useLanguageCheck() {
         : isJs
           ? jsLanguageAssessmentSchema.parse(json)
           : languageAssessmentSchema.parse(json);
-      return { ...parsed, assessedAt: Date.now(), model: languageCheckModel };
+      const capped = applyLengthPenalty(
+        parsed,
+        computeLengthPenalty(text, task?.essayType, task?.suggestedWords),
+      );
+      return { ...capped, assessedAt: Date.now(), model: languageCheckModel };
     } catch (error) {
       if (isAbortError(error)) throw error;
       if (error instanceof SyntaxError || (error as Error)?.name === "ZodError") {
@@ -624,7 +633,7 @@ export default function useLanguageCheck() {
       "checkedText" | "transcript" | "corrections"
     > &
       Partial<
-        Pick<LanguageCheckEssay, "title" | "topic" | "essayType" | "questionImage">
+        Pick<LanguageCheckEssay, "title" | "topic" | "essayType" | "questionImage" | "suggestedWords">
       >,
     signal?: AbortSignal,
   ): Promise<StoredLanguageAssessment> {
@@ -640,7 +649,7 @@ export default function useLanguageCheck() {
       "checkedText" | "transcript" | "corrections"
     > &
       Partial<
-        Pick<LanguageCheckEssay, "title" | "topic" | "essayType" | "questionImage">
+        Pick<LanguageCheckEssay, "title" | "topic" | "essayType" | "questionImage" | "suggestedWords">
       >,
     signal?: AbortSignal,
   ): Promise<StoredEnhanced> {

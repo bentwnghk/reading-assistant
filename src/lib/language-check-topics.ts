@@ -19,6 +19,7 @@ function mapSummary(row: Record<string, unknown>): LanguageCheckTopicSummary {
     topic: (row.topic as string) || "",
     essayType: row.essay_type as LanguageCheckEssayTypeId,
     hasQuestionImage: !!row.has_image,
+    suggestedWords: Number(row.suggested_words) || 0,
     userId: (row.user_id as string) || "",
     classId: (row.class_id as string) || null,
     className: (row.class_name as string) || null,
@@ -34,7 +35,7 @@ function mapSummary(row: Record<string, unknown>): LanguageCheckTopicSummary {
  * query never selects the image (lightweight/full split).
  */
 function topicSelect(extra: string): string {
-  return `SELECT t.id, t.title, t.topic, t.essay_type, t.created_at, t.updated_at,
+  return `SELECT t.id, t.title, t.topic, t.essay_type, t.suggested_words, t.created_at, t.updated_at,
        (t.question_image <> '') AS has_image,
        t.user_id, t.class_id,
        concat_ws(' · ', g.name, sub.name, c.name) AS class_name,
@@ -176,6 +177,7 @@ export interface TopicInput {
   topic: string
   essayType: LanguageCheckEssayTypeId
   questionImage: string
+  suggestedWords: number
   classId: string | null
 }
 
@@ -255,10 +257,10 @@ export async function createTopic(
   data: TopicInput,
 ): Promise<LanguageCheckTopic> {
   const { rows } = await getPool().query(
-    `INSERT INTO language_check_topics (user_id, title, topic, essay_type, question_image, class_id)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO language_check_topics (user_id, title, topic, essay_type, question_image, class_id, suggested_words)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING id`,
-    [userId, data.title, data.topic, data.essayType, data.questionImage, data.classId],
+    [userId, data.title, data.topic, data.essayType, data.questionImage, data.classId, data.suggestedWords],
   )
   return (await readBackTopic(userId, rows[0].id as string))!
 }
@@ -283,14 +285,15 @@ export async function updateTopic(
     data.essayType,
     data.questionImage,
     data.classId,
+    data.suggestedWords,
     id,
   ]
   const scope = await topicWriteScope(viewer, values.length + 1)
   values.push(...scope.params)
   const result = await getPool().query(
     `UPDATE language_check_topics
-     SET title = $1, topic = $2, essay_type = $3, question_image = $4, class_id = $5
-     WHERE id = $6 AND ${scope.sql}`,
+     SET title = $1, topic = $2, essay_type = $3, question_image = $4, class_id = $5, suggested_words = $6
+     WHERE id = $7 AND ${scope.sql}`,
     values,
   )
   if ((result.rowCount ?? 0) === 0) return null

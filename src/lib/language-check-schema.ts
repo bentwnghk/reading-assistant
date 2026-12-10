@@ -4,6 +4,7 @@ import { storedEnhancedSchema } from "@/utils/languageCheckEnhanced"
 import {
   LANGUAGE_CHECK_CATEGORIES,
   LANGUAGE_CHECK_ESSAY_TYPES,
+  LANGUAGE_CHECK_MAX_SUGGESTED_WORDS,
   LANGUAGE_CHECK_MAX_TOPIC_CHARS,
   LANGUAGE_CHECK_MAX_TOPIC_TITLE_CHARS,
   LANGUAGE_CHECK_STATUSES,
@@ -38,6 +39,8 @@ export const topicSchema = z.object({
   topic: z.string().trim().min(1).max(LANGUAGE_CHECK_MAX_TOPIC_CHARS),
   essayType: z.enum(LANGUAGE_CHECK_ESSAY_TYPES),
   questionImage: imageSchema.or(z.literal("")).optional().default(""),
+  /** Suggested length in words; 0 = default for the essay type. */
+  suggestedWords: z.number().int().min(0).max(LANGUAGE_CHECK_MAX_SUGGESTED_WORDS).optional().default(0),
   /**
    * Optional class target: the topic also appears in the Topic Library of
    * the class's members. Null/undefined (or "") = personal to the creator.

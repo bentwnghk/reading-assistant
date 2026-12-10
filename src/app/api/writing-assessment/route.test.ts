@@ -159,6 +159,7 @@ describe("POST /api/writing-assessment (teacher upload)", () => {
       "Write a letter",
       "dse-part-a",
       "",
+      0,
     ]);
   });
 

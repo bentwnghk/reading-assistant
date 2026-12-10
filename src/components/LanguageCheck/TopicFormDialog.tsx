@@ -30,8 +30,10 @@ import { downscaleImage, readFileAsDataURL } from "@/utils/image";
 import { parseError } from "@/utils/error";
 import {
   LANGUAGE_CHECK_ESSAY_TYPES,
+  LANGUAGE_CHECK_DEFAULT_SUGGESTED_WORDS,
   LANGUAGE_CHECK_ESSAY_TYPE_GUIDANCE,
   LANGUAGE_CHECK_MAX_IMAGE_CHARS,
+  LANGUAGE_CHECK_MAX_SUGGESTED_WORDS,
   LANGUAGE_CHECK_MAX_TOPIC_CHARS,
   LANGUAGE_CHECK_MAX_TOPIC_TITLE_CHARS,
 } from "@/constants/languageCheck";
@@ -79,6 +81,7 @@ export default function TopicFormDialog({
   const [title, setTitle] = useState("");
   const [prompt, setPrompt] = useState("");
   const [essayType, setEssayType] = useState<LanguageCheckEssayTypeId | "">("");
+  const [suggestedWords, setSuggestedWords] = useState("");
   const [image, setImage] = useState("");
   const [loadingImage, setLoadingImage] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -101,6 +104,7 @@ export default function TopicFormDialog({
     setTitle(topic?.title ?? "");
     setPrompt(topic?.topic ?? "");
     setEssayType(topic?.essayType ?? "");
+    setSuggestedWords(topic?.suggestedWords ? String(topic.suggestedWords) : "");
     setImage("");
     // Editing starts from the saved class and never takes the role default.
     classTouchedRef.current = !!topic;
@@ -198,6 +202,10 @@ export default function TopicFormDialog({
           topic: prompt.trim(),
           essayType,
           questionImage: image,
+          suggestedWords: Math.min(
+            LANGUAGE_CHECK_MAX_SUGGESTED_WORDS,
+            Math.max(0, Math.round(Number(suggestedWords) || 0)),
+          ),
           classId,
         },
         topic?.id,
@@ -305,6 +313,30 @@ export default function TopicFormDialog({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="topic-words">
+              {t("languageCheck.topics.form.suggestedWords")}{" "}
+              <span className="font-normal text-muted-foreground">
+                ({t("languageCheck.topics.form.optional")})
+              </span>
+            </Label>
+            <Input
+              id="topic-words"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={LANGUAGE_CHECK_MAX_SUGGESTED_WORDS}
+              value={suggestedWords}
+              placeholder={
+                essayType ? String(LANGUAGE_CHECK_DEFAULT_SUGGESTED_WORDS[essayType]) : ""
+              }
+              onChange={(e) => setSuggestedWords(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t("languageCheck.topics.form.suggestedWordsHint")}
+            </p>
           </div>
 
           <div className="flex flex-col gap-1.5">

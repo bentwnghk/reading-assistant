@@ -63,6 +63,7 @@ function mapEssay(row: Record<string, unknown>): LanguageCheckEssay {
     topic: (row.topic as string) || "",
     essayType: ((row.essay_type as string) || "") as LanguageCheckEssay["essayType"],
     questionImage: (row.question_image as string) || "",
+    suggestedWords: Number(row.suggested_words) || 0,
     ownerId: (row.owner_id as string) || (row.user_id as string) || "",
     ownerName: (row.owner_name as string) || "",
     ownerEmail: (row.owner_email as string) || "",
@@ -206,14 +207,15 @@ export async function createEssay(
     topic?: string
     essayType?: string
     questionImage?: string
+    suggestedWords?: number
   },
 ): Promise<LanguageCheckEssay> {
   const { rows } = await getPool().query(
     `WITH ins AS (
        INSERT INTO language_check_essays
          (user_id, uploaded_by, title, images, ocr_model,
-          topic_id, topic, essay_type, question_image)
-       VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9)
+          topic_id, topic, essay_type, question_image, suggested_words)
+       VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10)
        RETURNING *
      )
      SELECT ins.*, ins.user_id AS owner_id, u.name AS owner_name, u.email AS owner_email,
@@ -231,6 +233,7 @@ export async function createEssay(
       data.topic ?? "",
       data.essayType ?? "",
       data.questionImage ?? "",
+      data.suggestedWords ?? 0,
     ],
   )
   return mapEssay(rows[0])
@@ -782,7 +785,7 @@ export async function getStaffEssay(
             e.topic_id, lt.title AS topic_title,
             e.transcript, e.checked_text, e.corrections,
             e.ocr_model, e.check_model, e.dropped_count, e.assessment, e.enhanced,
-            e.topic, e.essay_type, e.question_image,
+            e.topic, e.essay_type, e.question_image, e.suggested_words,
             jsonb_array_length(e.images) AS page_count
      ${STAFF_FROM}
      LEFT JOIN language_check_topics lt ON lt.id = e.topic_id
@@ -816,6 +819,7 @@ export async function getStaffEssay(
     topic: (row.topic as string) || "",
     essayType: ((row.essay_type as string) || "") as LanguageCheckStaffDetail["essayType"],
     questionImage: (row.question_image as string) || "",
+    suggestedWords: Number(row.suggested_words) || 0,
     overall:
       (row.assessment as LanguageCheckAssessment | null)?.overall ?? null,
   }
@@ -912,7 +916,7 @@ export async function relinkStaffEssay(
   if (topicId === null) {
     await getPool().query(
       `UPDATE language_check_essays
-       SET topic_id = NULL, topic = '', essay_type = '', question_image = ''
+       SET topic_id = NULL, topic = '', essay_type = '', question_image = '', suggested_words = 0
        WHERE id = $1`,
       [id],
     )
@@ -922,9 +926,9 @@ export async function relinkStaffEssay(
   if (!topic) return false
   await getPool().query(
     `UPDATE language_check_essays
-     SET topic_id = $1, topic = $2, essay_type = $3, question_image = $4
-     WHERE id = $5`,
-    [topic.id, topic.topic, topic.essayType, topic.questionImage, id],
+     SET topic_id = $1, topic = $2, essay_type = $3, question_image = $4, suggested_words = $5
+     WHERE id = $6`,
+    [topic.id, topic.topic, topic.essayType, topic.questionImage, topic.suggestedWords, id],
   )
   return true
 }

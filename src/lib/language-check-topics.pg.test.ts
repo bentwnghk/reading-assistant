@@ -52,6 +52,7 @@ beforeAll(async () => {
       topic TEXT NOT NULL,
       essay_type TEXT NOT NULL,
       question_image TEXT NOT NULL DEFAULT '',
+      suggested_words INTEGER NOT NULL DEFAULT 0,
       class_id TEXT REFERENCES classes(id) ON DELETE SET NULL,
       created_at TIMESTAMPTZ DEFAULT NOW(),
       updated_at TIMESTAMPTZ DEFAULT NOW()
@@ -147,6 +148,7 @@ describe("language-check-topics against real Postgres", () => {
     topic: "P2",
     essayType: "dse-part-b",
     questionImage: "",
+    suggestedWords: 0,
     classId: null,
   };
 

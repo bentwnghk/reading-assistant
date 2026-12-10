@@ -99,6 +99,7 @@ export async function POST(request: Request) {
       topic: topic.topic,
       essayType: topic.essayType,
       questionImage: topic.questionImage,
+      suggestedWords: topic.suggestedWords,
       images: parsed.data.images,
       ocrModel: parsed.data.ocrModel,
     })

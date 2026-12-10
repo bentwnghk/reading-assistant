@@ -203,7 +203,7 @@ describe("topics/[id] (read / update / delete)", () => {
     expect(res.status).toBe(404);
     const update = queries.find((q) => q.sql.startsWith("UPDATE"))!;
     // Creator-only predicate — no class scope for a student.
-    expect(update.sql).toContain("WHERE id = $6 AND user_id = $7");
+    expect(update.sql).toContain("WHERE id = $7 AND user_id = $8");
     expect(update.sql).not.toContain("class_id IN");
   });
 
@@ -214,7 +214,7 @@ describe("topics/[id] (read / update / delete)", () => {
     const res = await PUT(req("PUT", body({ classId: "class-1" })), ctx());
     expect(res.status).toBe(404);
     const update = queries.find((q) => q.sql.startsWith("UPDATE"))!;
-    expect(update.sql).toContain("WHERE id = $6 AND user_id = $7");
+    expect(update.sql).toContain("WHERE id = $7 AND user_id = $8");
     expect(update.sql).not.toContain("class_id IN");
   });
 
@@ -229,6 +229,7 @@ describe("topics/[id] (read / update / delete)", () => {
       "dse-part-a",
       "",
       "class-1",
+      0,
       "topic-1",
       "u-1",
     ]);
@@ -242,9 +243,9 @@ describe("topics/[id] (read / update / delete)", () => {
     // Creator OR any class topic of the admin's school OR an unclassed topic
     // created inside it — the reports tabs surface all three.
     expect(update.sql).toContain(
-      "WHERE id = $6 AND (user_id = $7 OR class_id IN (SELECT id FROM classes WHERE school_id = $8) OR (class_id IS NULL AND user_id IN (SELECT id FROM users WHERE school_id = $9)))",
+      "WHERE id = $7 AND (user_id = $8 OR class_id IN (SELECT id FROM classes WHERE school_id = $9) OR (class_id IS NULL AND user_id IN (SELECT id FROM users WHERE school_id = $10)))",
     );
-    expect(update.values.slice(5)).toEqual(["topic-1", "u-1", "school-1", "school-1"]);
+    expect(update.values.slice(6)).toEqual(["topic-1", "u-1", "school-1", "school-1"]);
     // The read-back is by id alone (scoped to nothing): the saved row may
     // have just left the writer's library, e.g. an admin making another
     // user's class topic personal. The caller still drives the creator label.
@@ -260,7 +261,7 @@ describe("topics/[id] (read / update / delete)", () => {
       "(class_id IS NULL OR class_id IN (SELECT id FROM classes))",
     );
     // The clause is static — the topic id is the only non-data parameter.
-    expect(update.values.slice(5)).toEqual(["topic-1"]);
+    expect(update.values.slice(6)).toEqual(["topic-1"]);
   });
 
   it("returns 404 when an admin's target lies outside their library", async () => {

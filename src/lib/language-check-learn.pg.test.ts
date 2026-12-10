@@ -71,7 +71,7 @@ beforeAll(async () => {
       ocr_model TEXT NOT NULL DEFAULT '', check_model TEXT NOT NULL DEFAULT '', dropped_count INTEGER NOT NULL DEFAULT 0,
       assessment JSONB,
       topic_id TEXT REFERENCES language_check_topics(id) ON DELETE SET NULL,
-      topic TEXT NOT NULL DEFAULT '', essay_type TEXT NOT NULL DEFAULT '', question_image TEXT NOT NULL DEFAULT '',
+      topic TEXT NOT NULL DEFAULT '', essay_type TEXT NOT NULL DEFAULT '', question_image TEXT NOT NULL DEFAULT '', suggested_words INTEGER NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW());
   `);
   await db.exec(fs.readFileSync("scripts/add-language-check-learn.sql", "utf8"));

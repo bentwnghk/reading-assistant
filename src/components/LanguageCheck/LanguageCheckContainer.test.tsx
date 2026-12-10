@@ -72,6 +72,7 @@ const CLASS_TOPIC: LanguageCheckTopicSummary = {
   topic: "Write about your weekend",
   essayType: "dse-part-a",
   hasQuestionImage: false,
+  suggestedWords: 0,
   userId: "admin-1",
   classId: "c-mine",
   className: "My Class",

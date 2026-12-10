@@ -93,6 +93,7 @@ interface LanguageCheckActions {
       topic: string;
       essayType: LanguageCheckEssayTypeId;
       questionImage: string;
+      suggestedWords: number;
       /** Class the topic is created for (null = personal). */
       classId: string | null;
     },

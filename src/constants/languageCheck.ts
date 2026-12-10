@@ -346,6 +346,33 @@ export const LANGUAGE_CHECK_ESSAY_TYPE_GUIDANCE: Record<
   },
 };
 
+/**
+ * Suggested length (words) used when a topic does not set its own. The HKEAA
+ * states that candidates who write significantly less than the suggested
+ * number of words fall short of the task requirements and are unlikely to show
+ * a range of language, so short scripts are capped (see
+ * `utils/languageCheckLength.ts`).
+ */
+export const LANGUAGE_CHECK_DEFAULT_SUGGESTED_WORDS: Record<LanguageCheckEssayType, number> = {
+  "dse-part-a": 200,
+  "dse-part-b": 400,
+  "js-writing": 150,
+  "tsa-writing": 150,
+};
+export const LANGUAGE_CHECK_MAX_SUGGESTED_WORDS = 2000;
+
+/**
+ * Length-penalty tiers, by words written as a share of the suggested length.
+ * The first tier whose `below` the ratio is under applies; Content and
+ * Language marks are multiplied by `factor` (rounded, and a mark of 1 or more
+ * never drops to 0). 90% and over is not penalised.
+ */
+export const LANGUAGE_CHECK_LENGTH_TIERS = [
+  { below: 0.5, factor: 0.6 },
+  { below: 0.75, factor: 0.8 },
+  { below: 0.9, factor: 0.9 },
+] as const;
+
 /** Marks available per criterion for each marking scheme (the overall is their sum). */
 export const LANGUAGE_ASSESSMENT_MAX = {
   hkdse: { content: 7, language: 7, organization: 7, features: 0 },

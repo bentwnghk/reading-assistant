@@ -5246,6 +5246,8 @@
         "classHint": "為班級建立的題目會同時出現在該班學生及老師的題目清單，供他們選用。留空表示題目只供自己使用。",
         "essayType": "作文類型",
         "essayTypePlaceholder": "選擇作文類型",
+        "suggestedWords": "建議字數",
+        "suggestedWordsHint": "字數不足建議字數的作文，內容及語言分數會按比例調低：少於 90% 乘以 0.9，少於 75% 乘以 0.8，少於 50% 乘以 0.6。留空則使用該作文類型的預設值：Part A 200 字、Part B 400 字、S1–3 及 TSA 150 字。",
         "topic": "題目",
         "topicPlaceholder": "貼上完整題目，包括指示。",
         "image": "題目圖片",

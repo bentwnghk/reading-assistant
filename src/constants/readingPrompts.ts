@@ -8,6 +8,7 @@ import {
   type LanguageCheckCategory,
   type LearnExerciseType,
 } from "@/constants/languageCheck";
+import { lengthNotice } from "@/utils/languageCheckLength";
 import type { LearnErrorSample } from "@/utils/languageCheckLearn";
 
 export const systemInstruction = `You are an expert English reading teacher for Hong Kong primary and secondary school students. Today is {now}. Follow these instructions:
@@ -2127,7 +2128,7 @@ Award the level whose descriptors best match the script as a whole; half marks a
 
 ## Rules
 - Be accurate and calibrated against a Secondary 3 standard, not HKDSE. Do not inflate; use the top levels only when the descriptors truly fit. Score each part independently.
-- Content: relevance to the task (topic, text type and any question image supplied), ideas and supporting details. Do not penalise length itself.
+- Content: relevance to the task (topic, text type and any question image supplied), ideas and supporting details. Do not penalise length yourself: where a script is significantly short of the suggested length, the deduction is applied automatically after your marking (see the Length section of the request).
 - Language: judge ONLY language (range of vocabulary and patterns, and the accuracy of grammar, spelling, punctuation and capitalisation, and whether errors affect meaning).
 - Organisation: paragraph development with details, links within and between paragraphs, connectives and sequencers. Maximum 2.
 - Features: conventions of the required text type (letter format, greeting/ending, description, speech in narration, etc.). Maximum 2. If the task states no text type, judge the basic conventions of what the student attempted.
@@ -2220,7 +2221,7 @@ The Language score is an integer 0-7 reflecting the best-fit descriptor overall 
 
 ## Rules
 - Be accurate and calibrated; do not inflate. Typical S4-S6 scripts score 3-5 on each criterion. Use the full scale only when the descriptors truly fit. Score each criterion independently: a well-organised essay with weak grammar must not drag Organization down, and vice versa.
-- Content: judge relevance to the task (topic, essay type and any question image supplied), development of ideas, creativity, and awareness of audience. Do not penalise length itself.
+- Content: judge relevance to the task (topic, essay type and any question image supplied), development of ideas, creativity, and awareness of audience. Do not penalise length yourself: where a script is significantly short of the suggested length, the deduction is applied automatically after your marking (see the Length section of the request).
 - Language: judge ONLY language; ignore ideas and structure.
 - Organization: judge paragraphing, logical development, topic sentences, support by relevant details, cohesive devices and fit of the overall structure to the text-type.
 - The text is a transcript of handwriting; "[?]" marks illegible words - ignore them.
@@ -2271,7 +2272,7 @@ Content and Language are marked independently. Award the band whose descriptors 
 
 ## Rules
 - Be accurate and calibrated against a JUNIOR secondary (S1-S3) standard, not HKDSE. Do not inflate; use the top bands only when the descriptors truly fit. Score each part independently.
-- Content: relevance to the task (topic, text type and any question image supplied), development and supporting details, purpose and audience. Do not penalise length itself.
+- Content: relevance to the task (topic, text type and any question image supplied), development and supporting details, purpose and audience. Do not penalise length yourself: where a script is significantly short of the suggested length, the deduction is applied automatically after your marking (see the Length section of the request).
 - Language: judge ONLY language (range of vocabulary and patterns, and the accuracy of grammar, spelling, punctuation and capitalisation, and whether errors affect meaning).
 - Organisation: paragraphing, links within and between paragraphs, connectives, and introduction/body/conclusion structure suited to the text type. The maximum is 4.
 - Features: conventions of the required text type (letter greeting/ending/format, description, speech in narration, etc.) and sustained register/tone. The maximum is 3. If the task states no text type, judge the basic conventions of what the student attempted.
@@ -2316,6 +2317,8 @@ export function languageAssessmentPrompt(
   if (task?.essayType === "tsa-writing") {
     return `${taskBlock ? `${taskBlock}\n\nJudge Content against this task's topic and question image (if any), and judge Organisation and Features against its text type, audience and purpose.\n\n` : ""}Assess this essay on Content, Language, Organisation and Features using the TSA Secondary 3 English Writing marking scheme.
 
+${lengthNotice(text, task?.essayType, task?.suggestedWords)}
+
 ## Previously detected issues
 ${errorSummary}
 
@@ -2325,6 +2328,8 @@ ${text}`;
   if (task?.essayType === "js-writing") {
     return `${taskBlock ? `${taskBlock}\n\nJudge Content against this task's topic and question image (if any), and judge Organisation and Features against its text type, audience and purpose.\n\n` : ""}Assess this essay on Content, Language, Organisation and Features using the school-based Junior Secondary marking scheme.
 
+${lengthNotice(text, task?.essayType, task?.suggestedWords)}
+
 ## Previously detected issues
 ${errorSummary}
 
@@ -2332,6 +2337,8 @@ ${errorSummary}
 ${text}`;
   }
   return `${taskBlock ? `${taskBlock}\n\nJudge Content against this task's topic and question image (if any), and judge Organization and the "Register, tone and style" sub-score against its essay type, text type and audience.\n\n` : ""}Assess this essay on Content (C), Language (L) and Organization (O).
+
+${lengthNotice(text, task?.essayType, task?.suggestedWords)}
 
 ## Previously detected issues
 ${errorSummary}

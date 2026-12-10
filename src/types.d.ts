@@ -1155,6 +1155,8 @@ interface LanguageCheckTopicSummary {
   essayType: LanguageCheckEssayTypeId;
   /** A question image is saved (the image itself is only on the full topic). */
   hasQuestionImage: boolean;
+  /** Suggested length in words; 0 = the default for the essay type. */
+  suggestedWords: number;
   /**
    * Creator of the topic. They can always edit/delete it; admins and
    * super-admins can edit/delete any topic their library shows.
@@ -1182,6 +1184,8 @@ interface LanguageCheckTask {
   essayType?: LanguageCheckEssayTypeId | "";
   /** Question image data URL, when one was uploaded. */
   questionImage?: string;
+  /** Suggested length in words (0/absent = default for the essay type). */
+  suggestedWords?: number;
 }
 
 interface LanguageCheckEssaySummary {
@@ -1264,6 +1268,8 @@ interface LanguageCheckEssay {
   topic: string;
   essayType: LanguageCheckEssayTypeId | "";
   questionImage: string;
+  /** Suggested length snapshot (0 = default for the essay type). */
+  suggestedWords?: number;
   /** Owner (learner) of the essay — equals the caller for self-uploads. */
   ownerId: string;
   /** Owner display name ("" if the user row is gone). */
@@ -1336,6 +1342,7 @@ interface LanguageCheckStaffDetail extends LanguageCheckStaffRow {
   topic: string;
   essayType: LanguageCheckEssayTypeId | "";
   questionImage: string;
+  suggestedWords?: number;
   transcript: string;
   checkedText: string;
   corrections: LanguageCheckError[];

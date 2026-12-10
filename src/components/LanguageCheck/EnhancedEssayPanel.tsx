@@ -25,7 +25,7 @@ interface EnhancedEssayPanelProps {
     Partial<
       Pick<
         LanguageCheckEssay,
-        "title" | "topic" | "essayType" | "questionImage" | "enhanced"
+        "title" | "topic" | "essayType" | "questionImage" | "suggestedWords" | "enhanced"
       >
     >;
   /** Persists freshly generated essays; throwing shows a toast (result is still shown). */

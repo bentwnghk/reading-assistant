@@ -15,6 +15,7 @@ const SHARED: LanguageCheckTopic = {
   topic: "P",
   essayType: "dse-part-a",
   hasQuestionImage: false,
+  suggestedWords: 0,
   userId: "someone-else",
   classId: "c1",
   className: "S5 · English · Gp1",
@@ -40,6 +41,7 @@ const DATA = {
   topic: "P",
   essayType: "dse-part-a" as const,
   questionImage: "",
+  suggestedWords: 0,
   classId: "c1",
 };
 

@@ -61,6 +61,7 @@ beforeAll(async () => {
       topic          TEXT NOT NULL DEFAULT '',
       essay_type     TEXT NOT NULL DEFAULT '',
       question_image TEXT NOT NULL DEFAULT '',
+      suggested_words INTEGER NOT NULL DEFAULT 0,
       created_at     TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
       updated_at     TIMESTAMP WITH TIME ZONE DEFAULT NOW()
     );

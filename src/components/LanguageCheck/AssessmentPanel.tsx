@@ -33,7 +33,7 @@ interface AssessmentPanelProps {
     "id" | "checkedText" | "transcript" | "corrections" | "assessment"
   > &
     Partial<
-      Pick<LanguageCheckEssay, "title" | "topic" | "essayType" | "questionImage">
+      Pick<LanguageCheckEssay, "title" | "topic" | "essayType" | "questionImage" | "suggestedWords">
     >;
   language: ExplanationLanguage;
   /**

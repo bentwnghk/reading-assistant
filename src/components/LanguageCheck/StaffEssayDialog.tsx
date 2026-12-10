@@ -92,6 +92,7 @@ export default function StaffEssayDialog({ essayId, onClose, onChanged }: StaffE
       topic: detail.topic,
       essayType: detail.essayType,
       questionImage: detail.questionImage,
+      suggestedWords: detail.suggestedWords,
     });
     if (!ok) return;
     setDetailTab("assessment");
