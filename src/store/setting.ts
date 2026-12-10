@@ -11,6 +11,22 @@ export const AVAILABLE_MODELS = [
 
 export type AvailableModel = (typeof AVAILABLE_MODELS)[number];
 
+/**
+ * Reading Test Model list — AVAILABLE_MODELS with gpt-6-luna replaced by
+ * gpt-6.1-terra, which is also this field's default for all users. Kept as
+ * its own list (like READING_TEXT_MODELS) so the other general model fields
+ * are unaffected; gpt-6-luna stays valid for them.
+ */
+export const READING_TEST_MODELS = [
+  "claude-sonnet-5-5",
+  "gpt-6.1-terra",
+  "deepseek-flash",
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+] as const;
+
+export type ReadingTestModel = (typeof READING_TEST_MODELS)[number];
+
 export const VISION_MODELS = ["claude-haiku-5-5", "gpt-6-luna"] as const;
 
 export type VisionModel = (typeof VISION_MODELS)[number];
@@ -284,7 +300,7 @@ export interface SettingStore {
   mindMapModel: AvailableModel;
   adaptedTextModel: AvailableModel;
   simplifyModel: AvailableModel;
-  readingTestModel: AvailableModel;
+  readingTestModel: ReadingTestModel;
   glossaryModel: AvailableModel;
   suggestVocabModel: AvailableModel;
   sentenceAnalysisModel: AvailableModel;
@@ -440,7 +456,7 @@ export const defaultValues: SettingStore = {
   mindMapModel: "deepseek-flash",
   adaptedTextModel: "deepseek-flash",
   simplifyModel: "deepseek-flash",
-  readingTestModel: "gpt-6-luna",
+  readingTestModel: "gpt-6.1-terra",
   glossaryModel: "deepseek-flash",
   suggestVocabModel: "gpt-6-luna",
   sentenceAnalysisModel: "deepseek-flash",
@@ -502,7 +518,7 @@ function sanitizeModelSettings(state: Record<string, unknown>) {
   }
   const modelFields: (keyof SettingStore)[] = [
     "prereadingModel", "summaryModel", "mindMapModel", "adaptedTextModel",
-    "simplifyModel", "readingTestModel", "glossaryModel", "suggestVocabModel", "sentenceAnalysisModel",
+    "simplifyModel", "glossaryModel", "suggestVocabModel", "sentenceAnalysisModel",
     "collocationModel", "grammarModel",
   ];
   for (const field of modelFields) {
@@ -527,6 +543,12 @@ function sanitizeModelSettings(state: Record<string, unknown>) {
   }
   if (!READING_TEXT_MODELS.includes(state.languageCheckModel as ReadingTextModel)) {
     state.languageCheckModel = defaultValues.languageCheckModel;
+  }
+  // readingTestModel has its own list (gpt-6-luna was replaced by
+  // gpt-6.1-terra): a stored selection outside READING_TEST_MODELS —
+  // including the retired gpt-6-luna — resets to the field default.
+  if (!READING_TEST_MODELS.includes(state.readingTestModel as ReadingTestModel)) {
+    state.readingTestModel = defaultValues.readingTestModel;
   }
   const ttsModelValue = state.ttsModel;
   if (

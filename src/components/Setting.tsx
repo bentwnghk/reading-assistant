@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useSettingStore, AVAILABLE_MODELS, VISION_MODELS, OCR_MODELS, IMAGE_MODELS, RESTRICTED_IMAGE_MODELS, RESTRICTED_VISION_MODELS, TUTOR_MODELS, READING_TEXT_MODELS, TTS_VOICES, TTS_MODELS, TTS_MODEL_VOICES, ALL_TTS_VOICES, TTS_VOICE_LABELS, TTS_PLAYBACK_RATES, RESTRICTED_MODELS, RESTRICTED_TUTOR_MODELS, RESTRICTED_MODEL_FIELD_NAMES, enforceRestrictedModels, getSavedTtsVoiceFor } from "@/store/setting";
+import { useSettingStore, AVAILABLE_MODELS, READING_TEST_MODELS, VISION_MODELS, OCR_MODELS, IMAGE_MODELS, RESTRICTED_IMAGE_MODELS, RESTRICTED_VISION_MODELS, TUTOR_MODELS, READING_TEXT_MODELS, TTS_VOICES, TTS_MODELS, TTS_MODEL_VOICES, ALL_TTS_VOICES, TTS_VOICE_LABELS, TTS_PLAYBACK_RATES, RESTRICTED_MODELS, RESTRICTED_TUTOR_MODELS, RESTRICTED_MODEL_FIELD_NAMES, enforceRestrictedModels, getSavedTtsVoiceFor } from "@/store/setting";
 import { formatModelLabel } from "@/utils/model";
 import locales from "@/constants/locales";
 import { cn } from "@/utils/style";
@@ -71,7 +71,7 @@ const formSchema = z.object({
   mindMapModel: z.enum(AVAILABLE_MODELS),
   adaptedTextModel: z.enum(AVAILABLE_MODELS),
   simplifyModel: z.enum(AVAILABLE_MODELS),
-  readingTestModel: z.enum(AVAILABLE_MODELS),
+  readingTestModel: z.enum(READING_TEST_MODELS),
   glossaryModel: z.enum(AVAILABLE_MODELS),
   suggestVocabModel: z.enum(AVAILABLE_MODELS),
   sentenceAnalysisModel: z.enum(AVAILABLE_MODELS),
@@ -152,6 +152,9 @@ function Setting({ open, onClose }: SettingProps) {
   const readingTextModelOptions = showRestrictedModels
     ? READING_TEXT_MODELS
     : READING_TEXT_MODELS.filter((m) => !RESTRICTED_MODELS.includes(m));
+  const readingTestModelOptions = showRestrictedModels
+    ? READING_TEST_MODELS
+    : READING_TEST_MODELS.filter((m) => !RESTRICTED_MODELS.includes(m));
   const tutorModelOptions = showRestrictedModels
     ? TUTOR_MODELS
     : TUTOR_MODELS.filter((m) => !RESTRICTED_TUTOR_MODELS.includes(m));
@@ -992,7 +995,7 @@ function Setting({ open, onClose }: SettingProps) {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            {availableModelOptions.map((m) => (
+                            {readingTestModelOptions.map((m) => (
                               <SelectItem key={m} value={m}>
                                 {formatModelLabel(m)}
                               </SelectItem>
