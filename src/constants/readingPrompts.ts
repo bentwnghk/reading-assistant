@@ -719,11 +719,11 @@ export function generateTargetedPracticePrompt(
   };
 
   const skillQuestionTypes: Record<ReadingTestSkill, string[]> = {
-    "main-idea": ["multiple-choice", "short-answer", "cloze-summary", "matching"],
-    "detail": ["multiple-choice", "true-false-not-given", "referencing", "cloze-summary", "sentence-completion", "table-completion"],
-    "inference": ["inference", "multiple-choice", "proofreading", "cloze-summary-open", "sentence-completion"],
-    "vocabulary": ["vocab-context"],
-    "purpose": ["inference", "multiple-choice"]
+    "main-idea": ["multiple-choice", "short-answer", "cloze-summary", "table-completion", "matching", "sentence-completion"],
+    "detail": ["multiple-choice", "true-false-not-given", "referencing", "cloze-summary", "cloze-summary-open", "sentence-completion", "table-completion", "proofreading"],
+    "inference": ["inference", "multiple-choice", "proofreading", "cloze-summary", "cloze-summary-open", "sentence-completion", "matching"],
+    "vocabulary": ["vocab-context", "cloze-summary-open"],
+    "purpose": ["inference", "multiple-choice", "sentence-completion", "short-answer"]
   };
 
   const multiPartExamples = `,
