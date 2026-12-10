@@ -998,10 +998,10 @@ export function ReadingTestResultsMockup() {
   const TierIcon = tier.Icon;
 
   const skills = [
-    { l: "Main Idea", correct: 10, count: 10 },
-    { l: "Vocabulary in Context", correct: 8, count: 10 },
-    { l: "Inference", correct: 3, count: 5 },
-    { l: "Referencing", correct: 4, count: 5 },
+    { l: "Main Idea", earned: 4, total: 4, count: 4 },
+    { l: "Vocabulary in Context", earned: 3, total: 4, count: 4 },
+    { l: "Inference", earned: 8, total: 10, count: 5 },
+    { l: "Referencing", earned: 2, total: 2, count: 2 },
   ];
 
   return (
@@ -1047,13 +1047,13 @@ export function ReadingTestResultsMockup() {
             </div>
             <div className="space-y-3">
               {skills.map((s) => {
-                const pct = Math.round((s.correct / s.count) * 100);
+                const pct = Math.round((s.earned / s.total) * 100);
                 return (
                   <div key={s.l}>
                     <div className="mb-1 flex justify-between text-sm">
                       <span>{s.l}</span>
                       <span className={`font-medium ${scoreColor(pct)}`}>
-                        {s.correct}/{s.count} ({pct}%)
+                        {s.earned}/{s.total} points · {s.count} questions ({pct}%)
                       </span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-muted-foreground/20">

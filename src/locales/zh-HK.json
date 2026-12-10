@@ -1284,6 +1284,8 @@
       "evaluating": "正在評估...",
       "pointsFormat": "{{earned}} / {{total}} 分",
       "skillBreakdown": "按技能分析",
+      "skillPointsFormat": "{{earned}}/{{total}} 分 · {{count}} 題",
+      "pointsWorth": "{{count}} 分",
       "reviewAnswers": "查看答案",
       "hideReview": "隱藏答案",
       "retryMissed": "重做錯題 ({{count}})",

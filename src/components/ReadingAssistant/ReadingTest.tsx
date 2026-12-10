@@ -24,6 +24,7 @@ import {
   SlidersHorizontal,
   TrendingUp,
   Trash2,
+  Coins,
 } from "lucide-react";
 import {
   Document,
@@ -512,6 +513,7 @@ function ReadingTest() {
       const typeLabel = t(`reading.readingTest.${typeLabelKey}`);
       const skillLabel = t(`reading.readingTest.skills.${skillLabelKey}`);
       const paragraphLabel = question.paragraphRef ? t("reading.readingTest.paragraph", { num: question.paragraphRef }) : null;
+      const pointsLabel = question.points > 1 ? t("reading.readingTest.pointsWorth", { count: question.points }) : null;
 
       children.push(
         new Paragraph({
@@ -521,9 +523,12 @@ function ReadingTest() {
         })
       );
 
-      const metaText = paragraphLabel 
-        ? `[${typeLabel}] [${skillLabel}] [${paragraphLabel}]`
-        : `[${typeLabel}] [${skillLabel}]`;
+      const metaText = [
+        `[${typeLabel}]`,
+        `[${skillLabel}]`,
+        paragraphLabel ? `[${paragraphLabel}]` : null,
+        pointsLabel ? `[${pointsLabel}]` : null,
+      ].filter(Boolean).join(" ");
 
       children.push(
         new Paragraph({
@@ -711,6 +716,12 @@ function ReadingTest() {
               {question.paragraphRef && (
                 <span className="text-xs text-muted-foreground px-2 py-0.5 bg-muted rounded">
                   {t("reading.readingTest.paragraph", { num: question.paragraphRef })}
+                </span>
+              )}
+              {question.points > 1 && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 bg-amber-100 text-amber-700 rounded dark:bg-amber-900/40 dark:text-amber-300">
+                  <Coins className="h-3 w-3" />
+                  {t("reading.readingTest.pointsWorth", { count: question.points })}
                 </span>
               )}
             </div>
@@ -1182,7 +1193,8 @@ function ReadingTest() {
                       "font-medium",
                       getScoreColor(Math.round((stats.earned / stats.total) * 100))
                     )}>
-                      {stats.correct}/{stats.count} ({Math.round((stats.earned / stats.total) * 100)}%)
+                      {t("reading.readingTest.skillPointsFormat", { earned: stats.earned, total: stats.total, count: stats.count })}
+                      {" "}({Math.round((stats.earned / stats.total) * 100)}%)
                     </span>
                   </div>
                   <Progress value={(stats.earned / stats.total) * 100} className="h-2" />
