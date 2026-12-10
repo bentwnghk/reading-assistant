@@ -5250,7 +5250,7 @@
         "essayType": "Essay type",
         "essayTypePlaceholder": "Select essay type",
         "suggestedWords": "Suggested length (words)",
-        "suggestedWordsHint": "Scripts shorter than this have their Content and Language marks scaled down: ×0.9 under 90% of the suggested length, ×0.8 under 75%, ×0.6 under 50%. Leave blank to use the default for the essay type: Part A 200, Part B 400, S1–3 and TSA 150.",
+        "suggestedWordsHint": "Scripts shorter than this have their Content and Language marks scaled down: ×0.9 under 90% of the suggested length, ×0.8 under 75%, ×0.6 under 50%. Leave blank to use the default for the essay type: DSE Part A 200, DSE Part B 400, S1–3 and TSA 150.",
         "topic": "Topic",
         "topicPlaceholder": "Paste the full question, including the instructions.",
         "image": "Question image",
