@@ -181,10 +181,13 @@ function MultiPartQuestion({ question, showResult, onChange }: MultiPartQuestion
         <div className="space-y-2">
           {(structure.prompts ?? []).map((p) => {
             const ok = status(p.id);
+            const promptText = p.text
+              .replace(/\s*[(（]\s*paragraphs?\s*\[?\d+\]?[^)）]*[)）]\s*$/i, "")
+              .trim();
             return (
               <div key={p.id} className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-xs text-muted-foreground">{label(p.id)}</span>
-                <span className="flex-1 min-w-40">{p.text}</span>
+                <span className="flex-1 min-w-40">{promptText}</span>
                 <Select
                   value={answers[p.id] ?? ""}
                   onValueChange={(v) => setValue(p.id, v)}
@@ -196,7 +199,7 @@ function MultiPartQuestion({ question, showResult, onChange }: MultiPartQuestion
                       ok === true && "border-green-500",
                       ok === false && "border-red-500",
                     )}
-                    aria-label={`${p.text}`}
+                    aria-label={promptText}
                   >
                     <SelectValue placeholder="—" />
                   </SelectTrigger>

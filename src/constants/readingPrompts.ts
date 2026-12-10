@@ -345,7 +345,7 @@ These are exam-style questions with several blanks/items in ONE question. They c
   - Cells are short note-style text with blanks written as {{id}}. Each {{id}} appears EXACTLY once across all cells, and every part id appears.
   - Each answer is ONE word taken EXACTLY from the stated paragraph(s). Some cells may have no blank (context).
 - matching:
-  - "prompts" are the people/organisations/speakers (or the items to match) with where they appear, e.g. "Wanda Huang (paragraph [3])". "choices" are lettered options ("id": "A", "B", ...) — typically the quotes/comments each person could have made, or the people when comments are the prompts. Include ONE or TWO more choices than prompts, so some choices are unused (distractors).
+  - "prompts" are the people/organisations/speakers (or the items to match), e.g. "Wanda Huang". Do NOT put paragraph numbers or references next to the prompt text (they give away the answer); name the paragraph(s) in the "question" instead if needed. "choices" are lettered options ("id": "A", "B", ...) — typically the quotes/comments each person could have made, or the people when comments are the prompts. Include ONE or TWO more choices than prompts, so some choices are unused (distractors).
   - Each prompt matches exactly ONE choice; no choice is used twice. A part's "answers" has exactly one entry: the choice letter. Part ids equal the prompt ids.
   - Comments must be paraphrases/representations of what the person says or stands for in the text (not copied verbatim sentences), and each must clearly fit one person only. If the text has no named speakers, use viewpoints/sections/paragraph headings matched to the paragraph or group they describe.
   - In "question" say: use each letter ONCE only, and that some are NOT used.
@@ -563,8 +563,8 @@ Generate exactly ${total} questions in JSON format. You MUST respond with ONLY a
     "questionZh": "把每位人物與最能代表他的說話配對。每個字母只可使用一次，其中一個說話不會用到。",
     "structure": {
       "prompts": [
-        { "id": "1", "text": "Dr Lee (paragraph [2])" },
-        { "id": "2", "text": "Ms Wong (paragraph [4])" }
+        { "id": "1", "text": "Dr Lee" },
+        { "id": "2", "text": "Ms Wong" }
       ],
       "choices": [
         { "id": "A", "text": "\"It has changed my entire life.\"" },
@@ -710,7 +710,7 @@ export function generateTargetedPracticePrompt(
     "question": "Match each person with the comment that best represents them. Use each letter ONCE only. One comment is NOT used.",
     "questionZh": "把每位人物與最能代表他的說話配對。每個字母只可使用一次，其中一個說話不會用到。",
     "structure": {
-      "prompts": [{ "id": "1", "text": "Dr Lee (paragraph [2])" }, { "id": "2", "text": "Ms Wong (paragraph [4])" }],
+      "prompts": [{ "id": "1", "text": "Dr Lee" }, { "id": "2", "text": "Ms Wong" }],
       "choices": [{ "id": "A", "text": "\\"It changed my life.\\"" }, { "id": "B", "text": "\\"Ask an expert first.\\"" }, { "id": "C", "text": "\\"Heritage must be kept.\\"" }],
       "parts": [{ "id": "1", "answers": ["B"] }, { "id": "2", "answers": ["A"] }]
     },
