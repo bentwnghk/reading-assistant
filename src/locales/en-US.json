@@ -1318,6 +1318,10 @@
           "practise": {
             "name": "Practise Missed Skills",
             "desc": "Retry only the questions you missed, or generate new questions that target your weak skills."
+          },
+          "redo": {
+            "name": "Delete & Start Anew (staff)",
+            "desc": "Teachers, admins and super-admins can delete the generated test to return to the question setup screen and pick a new mix of question types — only while the session has not yet been shared with or assigned to any student."
           }
         },
         "stepsTitle": "How to take a test",

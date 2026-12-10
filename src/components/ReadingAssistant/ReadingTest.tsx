@@ -101,6 +101,7 @@ function ReadingTestGuide() {
         { key: "customise", icon: SlidersHorizontal, bgClass: "bg-blue-500/10", iconClass: "text-blue-500" },
         { key: "report", icon: TrendingUp, bgClass: "bg-green-500/10", iconClass: "text-green-500" },
         { key: "practise", icon: Target, bgClass: "bg-orange-500/10", iconClass: "text-orange-500" },
+        { key: "redo", icon: Trash2, bgClass: "bg-rose-500/10", iconClass: "text-rose-500" },
       ]}
       stepsTitleKey="reading.readingTest.help.stepsTitle"
       stepsKeys={[
