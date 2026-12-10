@@ -353,7 +353,7 @@ These are exam-style questions with several blanks/items in ONE question. They c
   - "lines" is a short summary of the stated paragraph(s) split into 4-6 consecutive lines (continuous prose across lines). Each line has an "id". In MOST lines, replace ONE word with a word that CONTRADICTS or distorts the idea in the text (e.g. an antonym or a wrong idea: "reject" for "love", "soft" for "chewy") and give that wrong word in the line's "wrong" field. Exactly ONE line has NO mistake and NO "wrong" field.
   - The corrupted word must appear in the line text exactly as written in "wrong". The wrong word must be grammatically correct and correctly spelled in its place — the error is only in meaning. Do NOT create grammar, spelling, punctuation or tense mistakes.
   - Part ids equal the line ids. For a line with a mistake, "answers" lists the correct word(s) from the text (first is the model answer). For the line with no mistake, "answers" is ["✓"].
-  - In "question" say there is ONE mistake in the ideas in some lines, that the student should write the word that expresses the correct idea, and that one line has no mistake (tick it).
+  - In "question" say there is ONE mistake in the ideas in some lines, that the student should first click the wrong word to underline it and then write the word that expresses the correct idea, and that one line has no mistake (tick it).
 - For these types, "explanation"/"explanationZh" must say, part by part, where in the text each answer comes from.
 - For these types, "paragraphRef" is the first paragraph covered.`;
 

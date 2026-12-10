@@ -74,10 +74,69 @@ export function isPartCorrect(part: ReadingTestPart, userValue: string | undefin
   return part.answers.some((a) => normalizeWord(a) === given);
 }
 
+/** Key under which a proofreading line's underlined word is stored in the answer map. */
+export function markKey(partId: string): string {
+  return `${partId}@mark`;
+}
+
+/** The underlined word is stored as `<tokenIndex>:<word>`. */
+export function encodeMark(index: number, word: string): string {
+  return `${index}:${word}`;
+}
+
+export function decodeMark(value: string | undefined): { index: number; word: string } | null {
+  if (!value) return null;
+  const sep = value.indexOf(":");
+  if (sep < 1) return null;
+  const index = Number(value.slice(0, sep));
+  if (!Number.isInteger(index) || index < 0) return null;
+  return { index, word: value.slice(sep + 1) };
+}
+
+function normalizeToken(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+}
+
+/** Split a proofreading line into clickable word tokens (whitespace-delimited). */
+export function tokenizeLine(text: string): string[] {
+  return text.split(/\s+/).filter(Boolean);
+}
+
+/**
+ * Part-level correctness that understands the proofreading "underline, then
+ * correct" step. Answers saved before the underline step existed carry no marks
+ * and are graded on the correction alone.
+ */
+export function isQuestionPartCorrect(
+  q: ReadingTestQuestion,
+  part: ReadingTestPart,
+  map: Record<string, string>,
+): boolean {
+  const value = map[part.id];
+  if (!isPartCorrect(part, value)) return false;
+  if (q.type !== "proofreading" || value === PROOFREADING_TICK) return true;
+  const hasMarks = Object.keys(map).some((k) => k.endsWith("@mark"));
+  if (!hasMarks) return true;
+  const wrong = q.structure?.lines?.find((l) => l.id === part.id)?.wrong;
+  const mark = decodeMark(map[markKey(part.id)]);
+  if (!wrong || !mark) return false;
+  return normalizeToken(mark.word) === normalizeToken(wrong);
+}
+
 export function isQuestionAnswered(q: ReadingTestQuestion): boolean {
   if (q.structure && isMultiPartType(q.type)) {
     const map = parseAnswerMap(q.userAnswer);
-    return q.structure.parts.every((p) => (map[p.id] ?? "").trim() !== "");
+    return q.structure.parts.every((p) => {
+      const value = (map[p.id] ?? "").trim();
+      if (value === "") return false;
+      if (q.type === "proofreading" && value !== PROOFREADING_TICK) {
+        return decodeMark(map[markKey(p.id)]) !== null;
+      }
+      return true;
+    });
   }
   return !!q.userAnswer && q.userAnswer.trim() !== "";
 }
@@ -102,7 +161,7 @@ export function scoreQuestion(q: ReadingTestQuestion): QuestionScore {
   if (isMultiPartType(q.type)) {
     const parts = q.structure?.parts ?? [];
     const map = parseAnswerMap(q.userAnswer);
-    const earned = parts.filter((p) => isPartCorrect(p, map[p.id])).length;
+    const earned = parts.filter((p) => isQuestionPartCorrect(q, p, map)).length;
     return { earned, total: parts.length, correct: parts.length > 0 && earned === parts.length };
   }
 
@@ -306,5 +365,9 @@ export function describeStructureLines(q: ReadingTestQuestion): string[] {
 export function describeAnswerLines(q: ReadingTestQuestion): string[] {
   const s = q.structure;
   if (!s) return [];
-  return s.parts.map((p, i) => `(${toRoman(i + 1)}) ${p.answers.join(" / ")}`);
+  return s.parts.map((p, i) => {
+    const wrong = q.type === "proofreading" ? s.lines?.find((l) => l.id === p.id)?.wrong : undefined;
+    const answer = p.answers.join(" / ");
+    return `(${toRoman(i + 1)}) ${wrong ? `${wrong} → ${answer}` : answer}`;
+  });
 }

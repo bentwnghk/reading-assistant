@@ -14,10 +14,14 @@ import {
 import { cn } from "@/utils/style";
 import {
   PROOFREADING_TICK,
-  isPartCorrect,
+  decodeMark,
+  encodeMark,
+  isQuestionPartCorrect,
+  markKey,
   parseAnswerMap,
   setPartAnswer,
   toRoman,
+  tokenizeLine,
 } from "@/utils/readingTestGrading";
 
 const NO_ASSIST = {
@@ -48,7 +52,7 @@ function MultiPartQuestion({ question, showResult, onChange }: MultiPartQuestion
   const status = (id: string) => {
     const part = structure.parts.find((p) => p.id === id);
     if (!showResult || !part) return null;
-    return isPartCorrect(part, answers[id]);
+    return isQuestionPartCorrect(question, part, answers);
   };
 
   const correction = (id: string) => {
@@ -216,18 +220,56 @@ function MultiPartQuestion({ question, showResult, onChange }: MultiPartQuestion
       {(structure.lines ?? []).map((line) => {
         const ok = status(line.id);
         const ticked = answers[line.id] === PROOFREADING_TICK;
+        const mark = decodeMark(answers[markKey(line.id)]);
+        const tokens = tokenizeLine(line.text);
+        const update = (changes: Record<string, string>) => {
+          const next = { ...answers };
+          for (const [k, v] of Object.entries(changes)) {
+            if (v === "") delete next[k];
+            else next[k] = v;
+          }
+          onChange(Object.keys(next).length > 0 ? JSON.stringify(next) : "");
+        };
         return (
           <div
             key={line.id}
             className="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm"
           >
             <span className="text-xs text-muted-foreground">{label(line.id)}</span>
-            <span className="flex-1 min-w-48">{line.text}</span>
+            <span className="flex-1 min-w-48 leading-8">
+              {tokens.map((token, i) => {
+                const selected = mark?.index === i && !ticked;
+                return (
+                  <Fragment key={i}>
+                    <button
+                      type="button"
+                      disabled={showResult || ticked}
+                      aria-pressed={selected}
+                      title={t("reading.readingTest.clickToUnderline")}
+                      onClick={() =>
+                        update(
+                          selected
+                            ? { [markKey(line.id)]: "", [line.id]: "" }
+                            : { [markKey(line.id)]: encodeMark(i, token) },
+                        )
+                      }
+                      className={cn(
+                        "rounded px-0.5 transition-colors",
+                        !showResult && !ticked && "hover:bg-muted cursor-pointer",
+                        selected && "underline decoration-2 underline-offset-4 decoration-red-500 bg-red-50 dark:bg-red-950/40",
+                      )}
+                    >
+                      {token}
+                    </button>{" "}
+                  </Fragment>
+                );
+              })}
+            </span>
             <Input
               {...NO_ASSIST}
               value={ticked ? "" : (answers[line.id] ?? "")}
-              onChange={(e) => setValue(line.id, e.target.value)}
-              disabled={showResult || ticked}
+              onChange={(e) => update({ [line.id]: e.target.value })}
+              disabled={showResult || ticked || !mark}
               placeholder={t("reading.readingTest.correctionPlaceholder")}
               aria-label={`${t("reading.readingTest.correction")} ${label(line.id)}`}
               className={cn(
@@ -244,7 +286,13 @@ function MultiPartQuestion({ question, showResult, onChange }: MultiPartQuestion
               disabled={showResult}
               aria-pressed={ticked}
               title={t("reading.readingTest.noMistake")}
-              onClick={() => setValue(line.id, ticked ? "" : PROOFREADING_TICK)}
+              onClick={() =>
+                update(
+                  ticked
+                    ? { [line.id]: "" }
+                    : { [line.id]: PROOFREADING_TICK, [markKey(line.id)]: "" },
+                )
+              }
             >
               <Check className="h-4 w-4" />
             </Button>

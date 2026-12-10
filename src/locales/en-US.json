@@ -1252,6 +1252,7 @@
       "correction": "Correction",
       "correctionPlaceholder": "Correct word",
       "noMistake": "No mistake in this line",
+      "clickToUnderline": "Click the word that is wrong to underline it",
       "true": "True",
       "false": "False",
       "notGiven": "Not Given",

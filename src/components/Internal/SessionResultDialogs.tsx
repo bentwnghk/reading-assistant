@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { scoreQuestion, isMultiPartType, parseAnswerMap, toRoman, isPartCorrect } from "@/utils/readingTestGrading"
+import { scoreQuestion, isMultiPartType, parseAnswerMap, toRoman, isQuestionPartCorrect, decodeMark, markKey, PROOFREADING_TICK } from "@/utils/readingTestGrading"
 import {
   Dialog,
   DialogContent,
@@ -50,7 +50,11 @@ export function MultiPartAnswerReview({ q, noAnswerLabel }: { q: ReadingTestQues
     <div className="space-y-1">
       {parts.map((part, i) => {
         const value = given[part.id]
-        const ok = isPartCorrect(part, value)
+        const ok = isQuestionPartCorrect(q, part, given)
+        const proofreading = q.type === "proofreading"
+        const ticked = value === PROOFREADING_TICK
+        const underlined = proofreading && !ticked ? decodeMark(given[markKey(part.id)])?.word : undefined
+        const expectedWrong = proofreading ? q.structure?.lines?.find((l) => l.id === part.id)?.wrong : undefined
         return (
           <div
             key={part.id}
@@ -58,8 +62,18 @@ export function MultiPartAnswerReview({ q, noAnswerLabel }: { q: ReadingTestQues
           >
             {ok ? <Check className="h-3 w-3 shrink-0" /> : <X className="h-3 w-3 shrink-0" />}
             <span className="font-medium">({toRoman(i + 1)})</span>
+            {proofreading && !ticked && (
+              <span className="underline decoration-red-500 decoration-2 underline-offset-2">
+                {underlined ?? <em>{noAnswerLabel}</em>}
+              </span>
+            )}
+            {proofreading && !ticked && <span>→</span>}
             <span>{value?.trim() ? value : <em>{noAnswerLabel}</em>}</span>
-            {!ok && <span className="ml-auto text-green-700 dark:text-green-400">{part.answers[0]}</span>}
+            {!ok && (
+              <span className="ml-auto text-green-700 dark:text-green-400">
+                {expectedWrong ? `${expectedWrong} → ${part.answers[0]}` : part.answers[0]}
+              </span>
+            )}
           </div>
         )
       })}
