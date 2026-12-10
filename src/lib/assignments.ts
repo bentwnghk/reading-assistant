@@ -395,6 +395,32 @@ export async function createAssignment(input: CreateAssignmentInput): Promise<As
   }
 }
 
+/**
+ * Whether any assignment (active or archived — an archived one was still
+ * assigned at some point) was created from the given session by the given
+ * teacher. `source_session_id` is only ever set to one of the teacher's OWN
+ * sessions (resolved via getReadingSession on the create route), so filtering
+ * by teacher_id + session id is the owner-scoped check. Deleted assignments
+ * drop their rows, which un-freezes the session again.
+ */
+export async function isSessionAssignedToStudents(
+  teacherId: string,
+  sessionId: string
+): Promise<boolean> {
+  const client = await getClient()
+  try {
+    const result = await client.query(
+      `SELECT 1 FROM assignments
+       WHERE teacher_id = $1 AND source_session_id = $2
+       LIMIT 1`,
+      [teacherId, sessionId]
+    )
+    return (result.rowCount ?? 0) > 0
+  } finally {
+    client.release()
+  }
+}
+
 function mapAssignmentRow(row: Record<string, unknown>): Assignment {
   return {
     id: row.id as string,

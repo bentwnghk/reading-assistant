@@ -211,6 +211,32 @@ export async function getPendingShareCount(recipientId: string): Promise<number>
   }
 }
 
+/**
+ * Whether the given session has been shared by its owner with any recipient
+ * and that share is still live (pending or accepted) — i.e. the session has
+ * been distributed to, or is queued for, a student. Rejected shares no longer
+ * hold the session out to anyone and don't count. Shares are always created
+ * by the session owner (POST /api/shares resolves the caller's own session),
+ * so sender_id is the owner.
+ */
+export async function isSessionSharedWithStudents(
+  senderId: string,
+  sessionId: string
+): Promise<boolean> {
+  const client = await getClient()
+  try {
+    const result = await client.query(
+      `SELECT 1 FROM shared_sessions
+       WHERE sender_id = $1 AND session_id = $2 AND status IN ('pending', 'accepted')
+       LIMIT 1`,
+      [senderId, sessionId]
+    )
+    return (result.rowCount ?? 0) > 0
+  } finally {
+    client.release()
+  }
+}
+
 export async function acceptSharedSession(
   shareId: string,
   recipientId: string

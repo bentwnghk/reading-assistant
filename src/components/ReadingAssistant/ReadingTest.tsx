@@ -23,6 +23,7 @@ import {
   ListChecks,
   SlidersHorizontal,
   TrendingUp,
+  Trash2,
 } from "lucide-react";
 import {
   Document,
@@ -48,6 +49,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import GuideDialog from "@/components/Internal/GuideDialog";
 import { useReadingStore } from "@/store/reading";
 import useReadingAssistant from "@/hooks/useReadingAssistant";
@@ -171,6 +180,7 @@ function ReadingTest() {
   const {
     extractedText,
     docTitle,
+    id,
     readingTest,
     testScore,
     testCompleted,
@@ -191,8 +201,11 @@ function ReadingTest() {
   const [showReview, setShowReview] = useState(false);
   const [evaluatingShortAnswer, setEvaluatingShortAnswer] = useState(false);
   const [retryMissedIds, setRetryMissedIds] = useState<Set<string>>(new Set());
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [questionCounts, setQuestionCounts] = useState<ReadingTestQuestionCounts>(() => getReadingTestPreset(studentAge));
   const [historicalWeakestSkill, setHistoricalWeakestSkill] = useState<ReadingTestSkill | null>(null);
+
+  const testCount = readingTest.length;
 
   // Fetch the learner's cross-session weakest skill so targeted practice can
   // include the chronic weak area, not just the current test's misses.
@@ -207,7 +220,41 @@ function ReadingTest() {
       .catch(() => {});
   }, []);
 
+  // Whether the session has been distributed to students — a live (pending or
+  // accepted) share or an assignment created from it — cached per session id.
+  // The staff-only "delete & start anew" action is offered only while this is
+  // false: distribution, not attempt state, is the freeze point (students
+  // always work on stripped copies created at share/assignment time, so the
+  // owner's own preview attempts don't matter). An unknown entry (fetch still
+  // in flight or failed) keeps the button hidden — fail closed. Shares and
+  // assignments are created from other pages, so returning here always
+  // remounts and refetches; regenerating a deleted test also refires via
+  // testCount.
+  const [distributionBySession, setDistributionBySession] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!isTeacherOrAbove || !id || testCount === 0) return;
+    let cancelled = false;
+    fetch(`/api/sessions/${id}/share-status`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        setDistributionBySession((prev) => ({
+          ...prev,
+          [id]: !!data.shared || !!data.assigned,
+        }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [id, isTeacherOrAbove, testCount]);
+
   const isGenerating = !!activeGenerations["reading-test"] || !!activeGenerations["targeted-practice"];
+
+  // Delete & start anew: staff only, and only while the session has never
+  // been shared with or assigned to students (unknown = hidden, fail closed).
+  const canDeleteTest = isTeacherOrAbove && distributionBySession[id] === false;
 
   const totalQuestionCount = (Object.values(questionCounts) as number[]).reduce((sum, n) => sum + n, 0);
   const isTotalValid = totalQuestionCount >= MIN_TOTAL_QUESTIONS && totalQuestionCount <= MAX_TOTAL_QUESTIONS;
@@ -278,6 +325,21 @@ function ReadingTest() {
     setShowReview(false);
     setCurrentQuestionIndex(0);
     setRetryMissedIds(new Set());
+  };
+
+  // Staff-only: delete the generated test and return to the question-type
+  // setup screen. setReadingTest([]) also resets testCompleted/testScore/
+  // testEarnedPoints/testTotalPoints and syncs the cleared fields to the
+  // history store and the API (PUT /api/sessions/[id]), so the deletion
+  // survives a session switch and reload. The custom question counts are
+  // kept so the steppers reflect the mix the teacher wants to adjust.
+  const handleDeleteTest = () => {
+    useReadingStore.getState().setReadingTest([]);
+    setQuizState("idle");
+    setShowReview(false);
+    setCurrentQuestionIndex(0);
+    setRetryMissedIds(new Set());
+    setShowDeleteConfirm(false);
   };
 
   const handleRetryMissed = () => {
@@ -849,25 +911,39 @@ function ReadingTest() {
             {t("reading.readingTest.title")}
             <ReadingTestGuide />
           </h3>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                <FileDown className="h-4 w-4" />
-                <span className="hidden sm:inline">{t("reading.readingTest.downloadWord")}</span>
-                <ChevronDown className="h-3 w-3 ml-1" />
+          <div className="flex items-center gap-2">
+            {canDeleteTest && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={() => setShowDeleteConfirm(true)}
+                disabled={isGenerating}
+              >
+                <Trash2 className="h-4 w-4" />
+                <span className="hidden sm:inline">{t("reading.readingTest.deleteTest")}</span>
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => downloadWord(false)}>
-                {t("reading.readingTest.downloadBlank")}
-              </DropdownMenuItem>
-              {(testCompleted || isTeacherOrAbove) && (
-                <DropdownMenuItem onClick={() => downloadWord(true)}>
-                  {t("reading.readingTest.downloadWithAnswers")}
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <FileDown className="h-4 w-4" />
+                  <span className="hidden sm:inline">{t("reading.readingTest.downloadWord")}</span>
+                  <ChevronDown className="h-3 w-3 ml-1" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => downloadWord(false)}>
+                  {t("reading.readingTest.downloadBlank")}
                 </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                {(testCompleted || isTeacherOrAbove) && (
+                  <DropdownMenuItem onClick={() => downloadWord(true)}>
+                    {t("reading.readingTest.downloadWithAnswers")}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
 
         <div className="space-y-6 py-4">
@@ -999,6 +1075,24 @@ function ReadingTest() {
             )}
           </div>
         </div>
+        <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle>{t("reading.readingTest.confirmDeleteTitle")}</DialogTitle>
+              <DialogDescription>
+                {t("reading.readingTest.confirmDeleteDesc")}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>
+                {t("reading.adaptedText.cancel")}
+              </Button>
+              <Button variant="destructive" onClick={handleDeleteTest}>
+                {t("reading.readingTest.confirmDeleteAction")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </section>
     );
   }
