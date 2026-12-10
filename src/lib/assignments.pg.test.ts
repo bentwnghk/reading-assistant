@@ -71,8 +71,15 @@ function sourceSession(): ReadingStore {
   } as unknown as ReadingStore;
 }
 
-/** Column list mirrors insertStudentAssignmentSession / the queries under test. */
+/** Column list mirrors insertStudentAssignmentSession / the queries under test.
+ *  users is read by getSchoolForUser (v8.48 roster-name resolution in
+ *  getAssignment); leaving it empty yields a no-op roster resolver, which is
+ *  all these tests need. */
 const SCHEMA = `
+  CREATE TABLE users (
+    id TEXT PRIMARY KEY,
+    school_id TEXT
+  );
   CREATE TABLE reading_sessions (
     id TEXT PRIMARY KEY, user_id TEXT, doc_title TEXT, source TEXT, student_age INT,
     extracted_text TEXT, generated_text_meta JSONB, summary TEXT, adapted_text TEXT,
