@@ -29,6 +29,7 @@ export function stripSessionForAssignment(sessionData: ReadingStore): Record<str
           const clean: Record<string, unknown> = { ...q }
           delete clean.userAnswer
           delete clean.earnedPoints
+          delete clean.aiAccepted
           return clean
         })
       : sessionData.readingTest,

@@ -1237,6 +1237,28 @@ Guidelines:
 - Keep feedback brief and encouraging`;
 }
 
+export function evaluateProofreadingCorrectionsPrompt(
+  context: string,
+  items: { id: string; line: string; wrong: string; expected: string[]; given: string }[]
+) {
+  return `A Hong Kong student is doing a content proofreading exercise. Each line is a summary of a text in which ONE word was replaced by a word that contradicts or distorts the original idea. The student must write the word that restores the correct idea.
+
+Question: ${context}
+
+Each item below shows the line (with the wrong word), the wrong word, the answer key (the original word(s) from the text), and the student's correction. The student's correction did not match the answer key exactly. Decide whether it is nevertheless acceptable.
+
+Items:
+${JSON.stringify(items, null, 2)}
+
+Respond with ONLY a JSON object (no markdown, no code blocks) mapping each item id to a boolean:
+{ "<id>": true | false }
+
+Guidelines:
+- true only if the student's word, put in place of the wrong word, makes the line express the same idea as the answer key (a genuine synonym or equivalent expression), is grammatically correct in that position, and is correctly spelled
+- false if the meaning differs, is vague, still distorts the idea, is misspelled, or is the wrong word itself
+- Do not accept an answer merely because it is plausible; it must preserve the text's idea`;
+}
+
 // ── Grammar Games AI prompts ─────────────────────────────────────────────────
 
 /**

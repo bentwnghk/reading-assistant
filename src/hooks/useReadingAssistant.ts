@@ -31,6 +31,7 @@ import {
   evaluateGrammarPracticePrompt,
   generateGrammarQuizPrompt,
   evaluateGrammarRewritePrompt,
+  evaluateProofreadingCorrectionsPrompt,
   generateGrammarScramblePrompt,
   generateGrammarWorkshopPrompt,
   generateErrorSurgeryPrompt,
@@ -47,7 +48,11 @@ import { fetchAppConfig } from "@/utils/app-config";
 import { logActivity } from "@/utils/activityLogger";
 import { generateSignature } from "@/utils/signature";
 import { computeSkillBreakdown } from "@/utils/skillProfile";
-import { normalizeReadingTestQuestions, scoreQuestion } from "@/utils/readingTestGrading";
+import {
+  normalizeReadingTestQuestions,
+  scoreQuestion,
+  proofreadingCandidates,
+} from "@/utils/readingTestGrading";
 import { mergeSplitGlossaryEntries } from "@/utils/vocabulary";
 
 function smoothTextStream(type: "character" | "word" | "line") {
@@ -1327,6 +1332,45 @@ Guidelines:
     }
   }
 
+  /**
+   * Second opinion for proofreading corrections that missed the answer key.
+   * Accepted words are stored per part and only count while the student's
+   * answer is unchanged. Fails closed: any error leaves the key-based grade.
+   */
+  async function evaluateProofreadingAnswers(question: ReadingTestQuestion) {
+    const isSameSession = createSessionGuard();
+    const { setQuestionAiAccepted } = readingStore;
+    const candidates = proofreadingCandidates(question);
+    if (candidates.length === 0) return;
+
+    try {
+      const text = await readingTestGenerateText(
+        evaluateProofreadingCorrectionsPrompt(
+          question.question,
+          candidates.map((c) => ({
+            id: c.partId,
+            line: c.line,
+            wrong: c.wrong,
+            expected: c.expected,
+            given: c.given,
+          })),
+        ),
+        getSystemPrompt(),
+      );
+      if (!isSameSession()) return;
+
+      const verdicts: unknown = JSON.parse(text);
+      if (!verdicts || typeof verdicts !== "object" || Array.isArray(verdicts)) return;
+      const accepted: Record<string, string> = { ...(question.aiAccepted ?? {}) };
+      for (const c of candidates) {
+        if ((verdicts as Record<string, unknown>)[c.partId] === true) accepted[c.partId] = c.given;
+      }
+      if (Object.keys(accepted).length > 0) setQuestionAiAccepted(question.id, accepted);
+    } catch (error) {
+      console.error("Error evaluating proofreading answers:", error);
+    }
+  }
+
   async function generateTargetedPractice(missedSkills: ReadingTestSkill[]) {
     if (useReadingStore.getState().activeGenerations["targeted-practice"]) return [];
     const isSameSession = createSessionGuard();
@@ -2152,6 +2196,7 @@ Guidelines:
     generateGrammarQuestions,
     calculateTestScore,
     evaluateShortAnswer,
+    evaluateProofreadingAnswers,
     askTutor,
     generateReadingText,
     regenerateReadingText,

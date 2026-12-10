@@ -70,6 +70,8 @@ interface ReadingTestQuestion {
   difficultyLevel: DifficultyLevel;
   points: number;
   earnedPoints?: number;
+  /** Proofreading only: `{ [partId]: answer }` the AI judged acceptable though not in `answers`. Valid only while the student's answer is unchanged. */
+  aiAccepted?: Record<string, string>;
 }
 
 interface GlossaryEntry {

@@ -328,6 +328,7 @@ interface ReadingActions {
   setReadingTest: (questions: ReadingTestQuestion[]) => void;
   setUserAnswer: (questionId: string, answer: string) => void;
   setQuestionEarnedPoints: (questionId: string, points: number) => void;
+  setQuestionAiAccepted: (questionId: string, accepted: Record<string, string> | undefined) => void;
   setGlossary: (entries: GlossaryEntry[]) => void;
   setGlossaryRating: (word: string, rating: GlossaryRating) => void;
   setGrammarTopics: (topics: GrammarTopic[]) => void;
@@ -828,6 +829,20 @@ export const useReadingStore = create(
           const newState = {
             readingTest: state.readingTest.map((q) =>
               q.id === questionId ? { ...q, earnedPoints: points } : q
+            ),
+            updatedAt: Date.now(),
+          };
+          syncToHistoryIfNeeded({ ...state, ...newState });
+          if (currentUserId && state.id) {
+            syncToAPI(state.id, newState);
+          }
+          return newState;
+        }),
+      setQuestionAiAccepted: (questionId, accepted) =>
+        set((state) => {
+          const newState = {
+            readingTest: state.readingTest.map((q) =>
+              q.id === questionId ? { ...q, aiAccepted: accepted } : q
             ),
             updatedAt: Date.now(),
           };

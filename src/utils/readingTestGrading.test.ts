@@ -4,6 +4,7 @@ import {
   scoreQuestion,
   isQuestionAnswered,
   setPartAnswer,
+  proofreadingCandidates,
   PROOFREADING_TICK,
 } from "./readingTestGrading";
 
@@ -98,5 +99,41 @@ describe("scoreQuestion for multi-part", () => {
     const [q] = normalizeReadingTestQuestions([cloze()]);
     expect(isQuestionAnswered({ ...q, userAnswer: setPartAnswer(undefined, "1", "x") })).toBe(false);
     expect(isQuestionAnswered({ ...q, userAnswer: setPartAnswer(setPartAnswer(undefined, "1", "x"), "2", "y") })).toBe(true);
+  });
+});
+
+describe("proofreading AI-accepted corrections", () => {
+  const q = (aiAccepted?: Record<string, string>): ReadingTestQuestion => ({
+    id: "p",
+    type: "proofreading",
+    ...base,
+    structure: {
+      lines: [
+        { id: "1", text: "People reject it.", wrong: "reject" },
+        { id: "2", text: "Fine line." },
+      ],
+      parts: [{ id: "1", answers: ["love"] }, { id: "2", answers: [PROOFREADING_TICK] }],
+    },
+    userAnswer: JSON.stringify({
+      "1": "adore",
+      "1@mark": "1:reject",
+      "2": PROOFREADING_TICK,
+    }),
+    aiAccepted,
+    points: 2,
+  } as ReadingTestQuestion);
+
+  it("lists only key-missing corrections whose underline was right", () => {
+    expect(proofreadingCandidates(q()).map((c) => c.partId)).toEqual(["1"]);
+    const wrongMark = q();
+    wrongMark.userAnswer = JSON.stringify({ "1": "adore", "1@mark": "0:People", "2": PROOFREADING_TICK });
+    expect(proofreadingCandidates(wrongMark)).toHaveLength(0);
+  });
+
+  it("scores an AI-accepted word only while the answer is unchanged", () => {
+    expect(scoreQuestion(q()).earned).toBe(1);
+    expect(scoreQuestion(q({ "1": "Adore" })).earned).toBe(2);
+    expect(scoreQuestion(q({ "1": "like" })).earned).toBe(1);
+    expect(proofreadingCandidates(q({ "1": "adore" }))).toHaveLength(0);
   });
 });

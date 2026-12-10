@@ -105,6 +105,49 @@ export function tokenizeLine(text: string): string[] {
   return text.split(/\s+/).filter(Boolean);
 }
 
+function isAiAccepted(
+  q: ReadingTestQuestion,
+  part: ReadingTestPart,
+  value: string | undefined,
+): boolean {
+  if (q.type !== "proofreading" || !value) return false;
+  const accepted = q.aiAccepted?.[part.id];
+  return !!accepted && normalizeWord(accepted) === normalizeWord(value);
+}
+
+export interface ProofreadingCandidate {
+  partId: string;
+  /** The line text containing the planted wrong word. */
+  line: string;
+  wrong: string;
+  expected: string[];
+  given: string;
+}
+
+/**
+ * Proofreading corrections that missed the answer key but whose underlined
+ * word was right — the only ones worth an AI second opinion.
+ */
+export function proofreadingCandidates(q: ReadingTestQuestion): ProofreadingCandidate[] {
+  if (q.type !== "proofreading" || !q.structure) return [];
+  const map = parseAnswerMap(q.userAnswer);
+  const hasMarks = Object.keys(map).some((k) => k.endsWith("@mark"));
+  const out: ProofreadingCandidate[] = [];
+  for (const part of q.structure.parts) {
+    const given = (map[part.id] ?? "").trim();
+    if (!given || given === PROOFREADING_TICK) continue;
+    const line = q.structure.lines?.find((l) => l.id === part.id);
+    if (!line?.wrong) continue;
+    if (isPartCorrect(part, given) || isAiAccepted(q, part, given)) continue;
+    if (hasMarks) {
+      const mark = decodeMark(map[markKey(part.id)]);
+      if (!mark || normalizeToken(mark.word) !== normalizeToken(line.wrong)) continue;
+    }
+    out.push({ partId: part.id, line: line.text, wrong: line.wrong, expected: part.answers, given });
+  }
+  return out;
+}
+
 /**
  * Part-level correctness that understands the proofreading "underline, then
  * correct" step. Answers saved before the underline step existed carry no marks
@@ -116,7 +159,7 @@ export function isQuestionPartCorrect(
   map: Record<string, string>,
 ): boolean {
   const value = map[part.id];
-  if (!isPartCorrect(part, value)) return false;
+  if (!isPartCorrect(part, value) && !isAiAccepted(q, part, value)) return false;
   if (q.type !== "proofreading" || value === PROOFREADING_TICK) return true;
   const hasMarks = Object.keys(map).some((k) => k.endsWith("@mark"));
   if (!hasMarks) return true;

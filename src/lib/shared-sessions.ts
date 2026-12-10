@@ -85,6 +85,7 @@ function stripUserData(sessionData: ReadingStore): Record<string, unknown> {
           const clean: Record<string, unknown> = { ...q }
           delete clean.userAnswer
           delete clean.earnedPoints
+          delete clean.aiAccepted
           return clean
         })
       : sessionData.readingTest,

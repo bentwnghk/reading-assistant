@@ -219,7 +219,7 @@ function ReadingTest() {
     setTestMode,
     studentAge,
   } = useReadingStore();
-  const { activeGenerations, generateReadingTest, generateTargetedPractice, calculateTestScore, evaluateShortAnswer } = useReadingAssistant();
+  const { activeGenerations, generateReadingTest, generateTargetedPractice, calculateTestScore, evaluateShortAnswer, evaluateProofreadingAnswers } = useReadingAssistant();
   const { data: session } = useSession();
   const isTeacherOrAbove = session?.user?.role === "teacher" || session?.user?.role === "admin" || session?.user?.role === "super-admin";
   
@@ -326,6 +326,8 @@ function ReadingTest() {
           question.userAnswer,
           question.points
         );
+      } else if (question.type === "proofreading") {
+        await evaluateProofreadingAnswers(question);
       }
     }
     
