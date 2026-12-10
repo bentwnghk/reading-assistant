@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { scoreQuestion, isMultiPartType, parseAnswerMap, toRoman, isPartCorrect } from "@/utils/readingTestGrading"
 import {
   Dialog,
   DialogContent,
@@ -38,15 +39,32 @@ function isGrammarAnswerCorrect(q: GrammarQuizQuestion): boolean {
 }
 
 function isReadingTestAnswerCorrect(q: ReadingTestQuestion): boolean {
-  if (q.type === "short-answer") {
-    return (q.earnedPoints ?? 0) >= q.points
-  }
-  const ua = q.userAnswer?.toLowerCase().trim().replace(/[-\s]+/g, "-")
-  const ca = q.correctAnswer.toLowerCase().trim().replace(/[-\s]+/g, "-")
-  if (q.type === "multiple-choice" || q.type === "inference" || q.type === "vocab-context" || q.type === "referencing") {
-    return ua === ca || ua === ca.charAt(0)
-  }
-  return ua === ca
+  return scoreQuestion(q).correct
+}
+
+/** Per-part answer review for multi-part reading-test formats (cloze, table, matching, proofreading). */
+export function MultiPartAnswerReview({ q, noAnswerLabel }: { q: ReadingTestQuestion; noAnswerLabel: string }) {
+  const parts = q.structure?.parts ?? []
+  const given = parseAnswerMap(q.userAnswer)
+  return (
+    <div className="space-y-1">
+      {parts.map((part, i) => {
+        const value = given[part.id]
+        const ok = isPartCorrect(part, value)
+        return (
+          <div
+            key={part.id}
+            className={`text-xs px-2 py-1 rounded flex items-center gap-1.5 ${ok ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400" : "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"}`}
+          >
+            {ok ? <Check className="h-3 w-3 shrink-0" /> : <X className="h-3 w-3 shrink-0" />}
+            <span className="font-medium">({toRoman(i + 1)})</span>
+            <span>{value?.trim() ? value : <em>{noAnswerLabel}</em>}</span>
+            {!ok && <span className="ml-auto text-green-700 dark:text-green-400">{part.answers[0]}</span>}
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 export interface VocabQuizDrillDownData {
@@ -307,7 +325,9 @@ export function ReadingTestDrillDownDialog({
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium">{q.question}</p>
                       <div className="mt-2 space-y-1">
-                        {hasOptions ? (
+                        {isMultiPartType(q.type) ? (
+                          <MultiPartAnswerReview q={q} noAnswerLabel={t("userManagement.studentData.noAnswer")} />
+                        ) : hasOptions ? (
                           q.options!.map((opt) => {
                             const optLetter = opt.charAt(0).toUpperCase()
                             const isUserAnswer = opt === q.userAnswer || optLetter === q.userAnswer?.toUpperCase().trim()

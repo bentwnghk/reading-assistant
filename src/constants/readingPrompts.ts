@@ -332,37 +332,72 @@ ${JSON.stringify(mindMap, null, 2)}
 5. Output ONLY the translated JSON object with the identical shape. Do not wrap it in markdown fences or add any text.`;
 }
 
+const MULTI_PART_GUIDELINES = `**Multi-part question types (cloze-summary, table-completion, matching, proofreading):**
+These are exam-style questions with several blanks/items in ONE question. They carry a "structure" object INSTEAD of "options"/"correctAnswer". Do NOT include "options", "optionsZh", "correctAnswer" or "points" for them. Every part has a unique string "id" ("1", "2", ...) and an "answers" array: the first entry is the model answer, extra entries are other acceptable answers (e.g. valid synonyms or spellings taken from the text).
+- Use as many parts as suits the text and student: roughly 3-5 for foundation/intermediate, 4-6 for advanced (matching: 4-6 prompts; proofreading: 4-6 lines). Never fewer than 2.
+- Every part must be answerable from ONE specific paragraph or section — name it in the "question" using square brackets, e.g. "paragraph [3]" or "paragraphs [3] and [4]".
+- cloze-summary:
+  - "passage" is a short summary (2-4 sentences) of the stated paragraph(s), written in your own words, with each blank written as {{id}} (e.g. {{1}}). Each {{id}} appears EXACTLY once and every part id appears in the passage.
+  - Each blank's answer is ONE word taken EXACTLY from the stated paragraph(s) (the "ONE word taken from the paragraph" format). Choose content words (nouns, verbs, adjectives) that carry the key idea, not articles/prepositions. The answer must be the only sensible word given the summary wording.
+  - Put the instruction in "question" (e.g. "Complete the following summary of paragraph [1] using ONE word taken from the paragraph in each blank.").
+- table-completion:
+  - "layout" is "table" (comparison/classification — use "columns" for headers and rows with optional "label") or "flow" (a sequence of events/steps — each row is ONE box with a single cell, shown top to bottom with arrows; no columns/labels needed). Pick the layout that fits the text: flow for a process or chain of cause and effect, table for comparing things.
+  - Cells are short note-style text with blanks written as {{id}}. Each {{id}} appears EXACTLY once across all cells, and every part id appears.
+  - Each answer is ONE word taken EXACTLY from the stated paragraph(s). Some cells may have no blank (context).
+- matching:
+  - "prompts" are the people/organisations/speakers (or the items to match) with where they appear, e.g. "Wanda Huang (paragraph [3])". "choices" are lettered options ("id": "A", "B", ...) — typically the quotes/comments each person could have made, or the people when comments are the prompts. Include ONE or TWO more choices than prompts, so some choices are unused (distractors).
+  - Each prompt matches exactly ONE choice; no choice is used twice. A part's "answers" has exactly one entry: the choice letter. Part ids equal the prompt ids.
+  - Comments must be paraphrases/representations of what the person says or stands for in the text (not copied verbatim sentences), and each must clearly fit one person only. If the text has no named speakers, use viewpoints/sections/paragraph headings matched to the paragraph or group they describe.
+  - In "question" say: use each letter ONCE only, and that some are NOT used.
+- proofreading (content/ideas, NOT grammar or spelling):
+  - "lines" is a short summary of the stated paragraph(s) split into 4-6 consecutive lines (continuous prose across lines). Each line has an "id". In MOST lines, replace ONE word with a word that CONTRADICTS or distorts the idea in the text (e.g. an antonym or a wrong idea: "reject" for "love", "soft" for "chewy") and give that wrong word in the line's "wrong" field. Exactly ONE line has NO mistake and NO "wrong" field.
+  - The corrupted word must appear in the line text exactly as written in "wrong". The wrong word must be grammatically correct and correctly spelled in its place — the error is only in meaning. Do NOT create grammar, spelling, punctuation or tense mistakes.
+  - Part ids equal the line ids. For a line with a mistake, "answers" lists the correct word(s) from the text (first is the model answer). For the line with no mistake, "answers" is ["✓"].
+  - In "question" say there is ONE mistake in the ideas in some lines, that the student should write the word that expresses the correct idea, and that one line has no mistake (tick it).
+- For these types, "explanation"/"explanationZh" must say, part by part, where in the text each answer comes from.
+- For these types, "paragraphRef" is the first paragraph covered.`;
+
 export function getReadingTestPreset(age: number): ReadingTestQuestionCounts {
-  const schoolLevel = age <= 11 ? "primary" : age <= 15 ? "secondary" : "dse";
-  switch (schoolLevel) {
-    case "primary":
-      return {
-        "multiple-choice": 4,
-        "true-false-not-given": 2,
-        "inference": 0,
-        "vocab-context": 2,
-        "referencing": 1,
-        "short-answer": 1,
-      };
-    case "secondary":
-      return {
-        "multiple-choice": 2,
-        "true-false-not-given": 2,
-        "inference": 2,
-        "vocab-context": 2,
-        "referencing": 1,
-        "short-answer": 1,
-      };
-    case "dse":
-      return {
-        "multiple-choice": 2,
-        "true-false-not-given": 1,
-        "inference": 3,
-        "vocab-context": 2,
-        "referencing": 1,
-        "short-answer": 1,
-      };
+  if (age <= 11) {
+    return {
+      "multiple-choice": 4,
+      "true-false-not-given": 2,
+      "inference": 0,
+      "vocab-context": 2,
+      "referencing": 1,
+      "short-answer": 1,
+      "cloze-summary": 0,
+      "table-completion": 0,
+      "matching": 0,
+      "proofreading": 0,
+    };
   }
+  if (age <= 15) {
+    return {
+      "multiple-choice": 2,
+      "true-false-not-given": 1,
+      "inference": 1,
+      "vocab-context": 1,
+      "referencing": 1,
+      "short-answer": 1,
+      "cloze-summary": 1,
+      "table-completion": 1,
+      "matching": 1,
+      "proofreading": 0,
+    };
+  }
+  return {
+    "multiple-choice": 1,
+    "true-false-not-given": 1,
+    "inference": 1,
+    "vocab-context": 1,
+    "referencing": 1,
+    "short-answer": 1,
+    "cloze-summary": 1,
+    "table-completion": 1,
+    "matching": 1,
+    "proofreading": 1,
+  };
 }
 
 export function generateReadingTestPrompt(text: string, age: number, questionCounts: ReadingTestQuestionCounts) {
@@ -378,6 +413,10 @@ export function generateReadingTestPrompt(text: string, age: number, questionCou
     `Vocabulary in Context (type "vocab-context"): ${questionCounts["vocab-context"]}`,
     `Pronoun Reference (type "referencing"): ${questionCounts["referencing"]}`,
     `Short Answer (type "short-answer"): ${questionCounts["short-answer"]}`,
+    `Cloze Summary (type "cloze-summary"): ${questionCounts["cloze-summary"]}`,
+    `Table/Diagram Completion (type "table-completion"): ${questionCounts["table-completion"]}`,
+    `Matching Comments to People (type "matching"): ${questionCounts["matching"]}`,
+    `Proofreading for Content (type "proofreading"): ${questionCounts["proofreading"]}`,
   ].join("\n");
 
   return `Create a reading comprehension test for a ${age}-year-old Hong Kong ${schoolLevel} student based on this text.
@@ -474,6 +513,97 @@ Generate exactly ${total} questions in JSON format. You MUST respond with ONLY a
     "skillTested": "main-idea",
     "difficultyLevel": "${difficultyLevel}",
     "points": 3
+  },
+  {
+    "id": "q7",
+    "type": "cloze-summary",
+    "question": "Complete the following summary of paragraph [2] using ONE word taken from the paragraph in each blank.",
+    "questionZh": "從第[2]段選取一個詞語填入空格，完成以下摘要。",
+    "structure": {
+      "passage": "Visiting a coffee shop is a key part of {{1}} in America. Will people {{2}} their preferences from coffee to bubble tea?",
+      "parts": [
+        { "id": "1", "answers": ["culture"] },
+        { "id": "2", "answers": ["switch", "shift"] }
+      ]
+    },
+    "explanation": "Where each answer comes from in the text",
+    "explanationZh": "每個答案在文中的出處",
+    "skillTested": "main-idea",
+    "paragraphRef": 2,
+    "difficultyLevel": "${difficultyLevel}"
+  },
+  {
+    "id": "q8",
+    "type": "table-completion",
+    "question": "Complete the information below using ONE word taken from paragraphs [3] and [4] for each gap.",
+    "questionZh": "從第[3]及[4]段選取一個詞語填入每個空格，完成以下資料。",
+    "structure": {
+      "layout": "table",
+      "columns": ["", "Option A", "Option B"],
+      "rows": [
+        { "label": "Method", "cells": ["Publishing a detailed {{1}} for staff", "Creating a step-by-step {{2}} for each task"] },
+        { "label": "Benefit", "cells": ["Reliable quality", "Efficient {{3}} service"] }
+      ],
+      "parts": [
+        { "id": "1", "answers": ["manual"] },
+        { "id": "2", "answers": ["procedure"] },
+        { "id": "3", "answers": ["customer"] }
+      ]
+    },
+    "explanation": "Where each answer comes from in the text",
+    "explanationZh": "每個答案在文中的出處",
+    "skillTested": "detail",
+    "paragraphRef": 3,
+    "difficultyLevel": "${difficultyLevel}"
+  },
+  {
+    "id": "q9",
+    "type": "matching",
+    "question": "Match each person with the comment that best represents them. Use each letter ONCE only. One comment is NOT used.",
+    "questionZh": "把每位人物與最能代表他的說話配對。每個字母只可使用一次，其中一個說話不會用到。",
+    "structure": {
+      "prompts": [
+        { "id": "1", "text": "Dr Lee (paragraph [2])" },
+        { "id": "2", "text": "Ms Wong (paragraph [4])" }
+      ],
+      "choices": [
+        { "id": "A", "text": "\"It has changed my entire life.\"" },
+        { "id": "B", "text": "\"Always ask an expert first.\"" },
+        { "id": "C", "text": "\"I cannot let our heritage be lost.\"" }
+      ],
+      "parts": [
+        { "id": "1", "answers": ["B"] },
+        { "id": "2", "answers": ["A"] }
+      ]
+    },
+    "explanation": "Why each comment fits that speaker",
+    "explanationZh": "每個說話為何配合該人物",
+    "skillTested": "main-idea",
+    "paragraphRef": 2,
+    "difficultyLevel": "${difficultyLevel}"
+  },
+  {
+    "id": "q10",
+    "type": "proofreading",
+    "question": "Below is a summary of paragraphs [1]-[3]. In some of the lines there is ONE mistake in the IDEA (a word that contradicts the text). Write the word that expresses the correct idea. In one line there is no mistake.",
+    "questionZh": "以下是第[1]至[3]段的摘要。部分行有一個意思上的錯誤（與原文相反的詞語），請寫出正確的詞語。其中一行沒有錯誤。",
+    "structure": {
+      "lines": [
+        { "id": "1", "text": "People reject bubble tea for many reasons. Some think it is", "wrong": "reject" },
+        { "id": "2", "text": "better than coffee because of its visual experience." },
+        { "id": "3", "text": "One minute they need to chew, and then the next sip it is all soft.", "wrong": "soft" }
+      ],
+      "parts": [
+        { "id": "1", "answers": ["love", "enjoy"] },
+        { "id": "2", "answers": ["✓"] },
+        { "id": "3", "answers": ["chewy"] }
+      ]
+    },
+    "explanation": "What the text actually says for each corrected line",
+    "explanationZh": "各行修正後與原文相符的說明",
+    "skillTested": "inference",
+    "paragraphRef": 1,
+    "difficultyLevel": "${difficultyLevel}"
   }
 ]
 
@@ -504,10 +634,12 @@ ${distributionLines}
 - Include ALL required metadata fields for each question.
 - **IMPORTANT: When referencing paragraphs in questions, use square-bracketed format (e.g., "paragraph [1]", "paragraph [2]") to match the extracted text. NEVER use line numbers or "line X" references.**
 - paragraphRef should be 1-indexed (first paragraph = 1).
-- Points: MC/TFNG/Vocab/Referencing = 1, Inference = 2, Short-answer = 3.
+- Points: MC/TFNG/Vocab/Referencing = 1, Inference = 2, Short-answer = 3. For the four multi-part types below, points = the number of parts (the app recalculates it).
 - Chinese translations (questionZh, optionsZh, explanationZh) are REQUIRED for all questions.
 - Use Traditional Chinese (繁體中文) for all Chinese text.
 - **skillTested MUST be one of these exact values: "main-idea", "detail", "inference", "vocabulary", "purpose". No other values are permitted.**
+
+${MULTI_PART_GUIDELINES}
 
 **Respond with ONLY the JSON array, no markdown, no code blocks.**`;
 }
@@ -532,12 +664,81 @@ export function generateTargetedPracticePrompt(
   };
 
   const skillQuestionTypes: Record<ReadingTestSkill, string[]> = {
-    "main-idea": ["multiple-choice", "short-answer"],
-    "detail": ["multiple-choice", "true-false-not-given", "referencing"],
-    "inference": ["inference", "multiple-choice"],
+    "main-idea": ["multiple-choice", "short-answer", "cloze-summary", "matching"],
+    "detail": ["multiple-choice", "true-false-not-given", "referencing", "cloze-summary", "table-completion"],
+    "inference": ["inference", "multiple-choice", "proofreading"],
     "vocabulary": ["vocab-context"],
     "purpose": ["inference", "multiple-choice"]
   };
+
+  const multiPartExamples = `,
+  {
+    "id": "q2",
+    "type": "cloze-summary",
+    "question": "Complete the following summary of paragraph [2] using ONE word taken from the paragraph in each blank.",
+    "questionZh": "從第[2]段選取一個詞語填入空格，完成以下摘要。",
+    "structure": {
+      "passage": "Visiting a coffee shop is a key part of {{1}} in America. Will people {{2}} their preferences?",
+      "parts": [{ "id": "1", "answers": ["culture"] }, { "id": "2", "answers": ["switch", "shift"] }]
+    },
+    "explanation": "Where each answer comes from in the text",
+    "explanationZh": "每個答案在文中的出處",
+    "skillTested": "main-idea",
+    "paragraphRef": 2,
+    "difficultyLevel": "${difficultyLevel}"
+  },
+  {
+    "id": "q3",
+    "type": "table-completion",
+    "question": "Complete the information below using ONE word taken from paragraph [3] for each gap.",
+    "questionZh": "從第[3]段選取一個詞語填入每個空格，完成以下資料。",
+    "structure": {
+      "layout": "table",
+      "columns": ["", "Option A", "Option B"],
+      "rows": [{ "label": "Method", "cells": ["A detailed {{1}}", "A step-by-step {{2}}"] }],
+      "parts": [{ "id": "1", "answers": ["manual"] }, { "id": "2", "answers": ["procedure"] }]
+    },
+    "explanation": "Where each answer comes from in the text",
+    "explanationZh": "每個答案在文中的出處",
+    "skillTested": "detail",
+    "paragraphRef": 3,
+    "difficultyLevel": "${difficultyLevel}"
+  },
+  {
+    "id": "q4",
+    "type": "matching",
+    "question": "Match each person with the comment that best represents them. Use each letter ONCE only. One comment is NOT used.",
+    "questionZh": "把每位人物與最能代表他的說話配對。每個字母只可使用一次，其中一個說話不會用到。",
+    "structure": {
+      "prompts": [{ "id": "1", "text": "Dr Lee (paragraph [2])" }, { "id": "2", "text": "Ms Wong (paragraph [4])" }],
+      "choices": [{ "id": "A", "text": "\\"It changed my life.\\"" }, { "id": "B", "text": "\\"Ask an expert first.\\"" }, { "id": "C", "text": "\\"Heritage must be kept.\\"" }],
+      "parts": [{ "id": "1", "answers": ["B"] }, { "id": "2", "answers": ["A"] }]
+    },
+    "explanation": "Why each comment fits that speaker",
+    "explanationZh": "每個說話為何配合該人物",
+    "skillTested": "main-idea",
+    "paragraphRef": 2,
+    "difficultyLevel": "${difficultyLevel}"
+  },
+  {
+    "id": "q5",
+    "type": "proofreading",
+    "question": "Below is a summary of paragraphs [1]-[2]. In some lines there is ONE mistake in the IDEA. Write the word that expresses the correct idea. One line has no mistake.",
+    "questionZh": "以下是第[1]至[2]段的摘要。部分行有一個意思上的錯誤，請寫出正確的詞語。其中一行沒有錯誤。",
+    "structure": {
+      "lines": [
+        { "id": "1", "text": "People reject bubble tea for many reasons.", "wrong": "reject" },
+        { "id": "2", "text": "Some think it is better than coffee." },
+        { "id": "3", "text": "Its texture is all soft.", "wrong": "soft" }
+      ],
+      "parts": [{ "id": "1", "answers": ["love"] }, { "id": "2", "answers": ["✓"] }, { "id": "3", "answers": ["chewy"] }]
+    },
+    "explanation": "What the text actually says for each corrected line",
+    "explanationZh": "各行修正後與原文相符的說明",
+    "skillTested": "inference",
+    "paragraphRef": 1,
+    "difficultyLevel": "${difficultyLevel}"
+  }`;
 
   return `Create ${questionCount} targeted practice questions for a ${age}-year-old Hong Kong ${schoolLevel} student.
 
@@ -565,7 +766,7 @@ Generate ${questionCount} questions focusing ONLY on the skills listed above. Yo
     "paragraphRef": 1,
     "difficultyLevel": "${difficultyLevel}",
     "points": 1
-  }
+  }${multiPartExamples}
 ]
 
 **Question Type to Skill Mapping:**
@@ -584,10 +785,13 @@ ${Object.entries(skillQuestionTypes).map(([skill, types]) => `- ${skill}: use ${
 - Include ALL required metadata fields
 - **IMPORTANT: When referencing paragraphs in questions, use square-bracketed format (e.g., "paragraph [1]", "paragraph [2]") to match the extracted text. NEVER use line numbers or "line X" references.**
 - paragraphRef should be 1-indexed
-- Points: MC/TFNG/Vocab/Referencing = 1, Inference = 2, Short-answer = 3
+- Points: MC/TFNG/Vocab/Referencing = 1, Inference = 2, Short-answer = 3. Multi-part types: points = number of parts (the app recalculates it)
+- Include at least one multi-part question (cloze-summary, table-completion, matching or proofreading) when the text suits it; the examples q2-q5 show their format. The other questions use the single-answer formats.
 - Chinese translations (questionZh, optionsZh, explanationZh) are REQUIRED
 - Use Traditional Chinese (繁體中文) for all Chinese text
 - **skillTested MUST be one of these exact values: "main-idea", "detail", "inference", "vocabulary", "purpose". No other values are permitted.**
+
+${MULTI_PART_GUIDELINES}
 
 **Respond with ONLY the JSON array, no markdown, no code blocks.**`;
 }

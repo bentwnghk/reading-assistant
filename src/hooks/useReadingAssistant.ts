@@ -47,6 +47,7 @@ import { fetchAppConfig } from "@/utils/app-config";
 import { logActivity } from "@/utils/activityLogger";
 import { generateSignature } from "@/utils/signature";
 import { computeSkillBreakdown } from "@/utils/skillProfile";
+import { normalizeReadingTestQuestions, scoreQuestion } from "@/utils/readingTestGrading";
 import { mergeSplitGlossaryEntries } from "@/utils/vocabulary";
 
 function smoothTextStream(type: "character" | "word" | "line") {
@@ -962,7 +963,10 @@ function useReadingAssistant() {
         return [];
       }
 
-      const questions: ReadingTestQuestion[] = JSON.parse(text);
+      const questions = normalizeReadingTestQuestions(JSON.parse(text));
+      if (questions.length === 0) {
+        throw new Error("The AI returned no usable questions. Please try again.");
+      }
       const sorted = sortQuestionsByParagraph(questions);
       setReadingTest(sorted);
 
@@ -1228,30 +1232,9 @@ function useReadingAssistant() {
     let totalPoints = 0;
     
     for (const question of readingTest) {
-      totalPoints += question.points;
-      
-      if (question.type === "short-answer") {
-        if (question.earnedPoints !== undefined) {
-          earnedPoints += question.earnedPoints;
-        }
-        continue;
-      }
-      
-      const userAnswer = question.userAnswer?.toLowerCase().trim().replace(/[-\s]+/g, "-");
-      const correctAnswer = question.correctAnswer.toLowerCase().trim().replace(/[-\s]+/g, "-");
-      
-      if (question.type === "multiple-choice" || 
-          question.type === "inference" || 
-          question.type === "vocab-context" || 
-          question.type === "referencing") {
-        if (userAnswer === correctAnswer || userAnswer === correctAnswer.charAt(0)) {
-          earnedPoints += question.points;
-        }
-      } else if (question.type === "true-false-not-given") {
-        if (userAnswer === correctAnswer) {
-          earnedPoints += question.points;
-        }
-      }
+      const score = scoreQuestion(question);
+      totalPoints += score.total;
+      earnedPoints += score.earned;
     }
     
     // Point totals persist into INTEGER columns. Legacy sessions can carry
@@ -1378,7 +1361,10 @@ Guidelines:
         return [];
       }
 
-      const questions: ReadingTestQuestion[] = JSON.parse(text);
+      const questions = normalizeReadingTestQuestions(JSON.parse(text));
+      if (questions.length === 0) {
+        throw new Error("The AI returned no usable questions. Please try again.");
+      }
       const sorted = sortQuestionsByParagraph(questions);
       setReadingTest(sorted);
 

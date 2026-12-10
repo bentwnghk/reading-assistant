@@ -29,10 +29,11 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import { BattleSourceBadge } from "@/components/Internal/SessionResultDialogs"
+import { BattleSourceBadge, MultiPartAnswerReview } from "@/components/Internal/SessionResultDialogs"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "sonner"
 import type { UserWithRole, StudentSessionData, SchoolInfo } from "@/lib/users"
+import { scoreQuestion, isMultiPartType } from "@/utils/readingTestGrading"
 import { exportStudentDataToExcel } from "@/utils/excelExport"
 import { highlightTextAndSentences } from "@/utils/highlight"
 import {
@@ -54,15 +55,7 @@ function isGrammarAnswerCorrect(q: GrammarQuizQuestion): boolean {
 }
 
 function isReadingTestAnswerCorrect(q: ReadingTestQuestion): boolean {
-  if (q.type === "short-answer") {
-    return (q.earnedPoints ?? 0) >= q.points
-  }
-  const ua = q.userAnswer?.toLowerCase().trim().replace(/[-\s]+/g, "-")
-  const ca = q.correctAnswer.toLowerCase().trim().replace(/[-\s]+/g, "-")
-  if (q.type === "multiple-choice" || q.type === "inference" || q.type === "vocab-context" || q.type === "referencing") {
-    return ua === ca || ua === ca.charAt(0)
-  }
-  return ua === ca
+  return scoreQuestion(q).correct
 }
 
 interface TeacherDataViewProps {
@@ -1375,7 +1368,9 @@ export default function TeacherDataView({ isSuperAdmin, isAdmin: _isAdmin, initi
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium">{q.question}</p>
                         <div className="mt-2 space-y-1">
-                          {hasOptions ? (
+                          {isMultiPartType(q.type) ? (
+                            <MultiPartAnswerReview q={q} noAnswerLabel={t("userManagement.teacherData.noAnswer")} />
+                          ) : hasOptions ? (
                             q.options!.map((opt) => {
                               const optLetter = opt.charAt(0).toUpperCase()
                               const isUserAnswer = opt === q.userAnswer || optLetter === q.userAnswer?.toUpperCase().trim()

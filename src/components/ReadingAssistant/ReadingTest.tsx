@@ -65,10 +65,31 @@ import { cn } from "@/utils/style";
 import { logActivity } from "@/utils/activityLogger";
 import { getReadingTestPreset } from "@/constants/readingPrompts";
 import NumberStepper from "@/components/Internal/NumberStepper";
+import MultiPartQuestion from "@/components/ReadingAssistant/MultiPartQuestion";
+import {
+  scoreQuestion,
+  isMultiPartType,
+  isQuestionAnswered,
+  describeStructureLines,
+  describeAnswerLines,
+} from "@/utils/readingTestGrading";
 
 const MIN_TOTAL_QUESTIONS = 10;
 const MAX_TOTAL_QUESTIONS = 20;
 const MAX_PER_TYPE = 10;
+
+const QUESTION_TYPE_ORDER: ReadingTestQuestionType[] = [
+  "multiple-choice",
+  "true-false-not-given",
+  "inference",
+  "vocab-context",
+  "referencing",
+  "short-answer",
+  "cloze-summary",
+  "table-completion",
+  "matching",
+  "proofreading",
+];
 
 type QuizState = "idle" | "in-progress" | "completed";
 
@@ -79,6 +100,10 @@ const QUESTION_TYPE_LABELS: Record<ReadingTestQuestionType, string> = {
   "inference": "inference",
   "vocab-context": "vocabContext",
   "referencing": "referencing",
+  "cloze-summary": "clozeSummary",
+  "table-completion": "tableCompletion",
+  "matching": "matching",
+  "proofreading": "proofreading",
 };
 
 const SKILL_LABELS: Record<string, string> = {
@@ -380,17 +405,7 @@ function ReadingTest() {
   };
 
   const missedQuestions = useMemo(() => {
-    return readingTest.filter((q) => {
-      if (q.type === "short-answer") {
-        return (q.earnedPoints ?? 0) < q.points;
-      }
-      const userAnswer = q.userAnswer?.toLowerCase().trim().replace(/[-\s]+/g, "-");
-      const correctAnswer = q.correctAnswer.toLowerCase().trim().replace(/[-\s]+/g, "-");
-      if (q.type === "multiple-choice" || q.type === "inference" || q.type === "vocab-context" || q.type === "referencing") {
-        return userAnswer !== correctAnswer && userAnswer !== correctAnswer.charAt(0);
-      }
-      return userAnswer !== correctAnswer;
-    });
+    return readingTest.filter((q) => !scoreQuestion(q).correct);
   }, [readingTest]);
 
   const skillStats = useMemo(() => {
@@ -400,28 +415,11 @@ function ReadingTest() {
       if (!stats[skill]) {
         stats[skill] = { earned: 0, total: 0, correct: 0, count: 0 };
       }
-      stats[skill].total += q.points;
+      const score = scoreQuestion(q);
+      stats[skill].total += score.total;
       stats[skill].count += 1;
-      
-      if (q.type === "short-answer") {
-        stats[skill].earned += q.earnedPoints ?? 0;
-        if ((q.earnedPoints ?? 0) >= q.points) {
-          stats[skill].correct += 1;
-        }
-      } else {
-        const userAnswer = q.userAnswer?.toLowerCase().trim().replace(/[-\s]+/g, "-");
-        const correctAnswer = q.correctAnswer.toLowerCase().trim().replace(/[-\s]+/g, "-");
-        let isCorrect = false;
-        if (q.type === "multiple-choice" || q.type === "inference" || q.type === "vocab-context" || q.type === "referencing") {
-          isCorrect = userAnswer === correctAnswer || userAnswer === correctAnswer.charAt(0);
-        } else {
-          isCorrect = userAnswer === correctAnswer;
-        }
-        if (isCorrect) {
-          stats[skill].earned += q.points;
-          stats[skill].correct += 1;
-        }
-      }
+      stats[skill].earned += score.earned;
+      if (score.correct) stats[skill].correct += 1;
     });
     return stats;
   }, [readingTest]);
@@ -579,6 +577,17 @@ function ReadingTest() {
         });
       }
 
+      if (isMultiPartType(question.type)) {
+        describeStructureLines(question).forEach((line) => {
+          children.push(
+            new Paragraph({
+              children: [new TextRun({ text: `   ${line}` })],
+              spacing: { after: 80 },
+            })
+          );
+        });
+      }
+
       if (question.type === "short-answer") {
         children.push(
           new Paragraph({
@@ -601,6 +610,18 @@ function ReadingTest() {
               spacing: { before: 100, after: 100 },
             })
           );
+        } else if (isMultiPartType(question.type)) {
+          describeAnswerLines(question).forEach((line, i) => {
+            children.push(
+              new Paragraph({
+                children: [
+                  ...(i === 0 ? [new TextRun({ text: `${t("reading.readingTest.suggestedAnswer")}: `, bold: true })] : []),
+                  new TextRun({ text: line, color: "22C55E" }),
+                ],
+                spacing: { before: i === 0 ? 100 : 0, after: 40 },
+              })
+            );
+          });
         } else {
           children.push(
             new Paragraph({
@@ -661,18 +682,9 @@ function ReadingTest() {
   }, [readingTest, extractedText, docTitle, t]);
 
   const renderQuestion = (question: ReadingTestQuestion, index: number, showResult: boolean = false) => {
-    let isCorrect = false;
-    if (question.type === "short-answer") {
-      isCorrect = (question.earnedPoints ?? 0) >= question.points;
-    } else {
-      const userAnswer = question.userAnswer?.toLowerCase().trim().replace(/[-\s]+/g, "-");
-      const correctAnswer = question.correctAnswer.toLowerCase().trim().replace(/[-\s]+/g, "-");
-      if (question.type === "multiple-choice" || question.type === "inference" || question.type === "vocab-context" || question.type === "referencing") {
-        isCorrect = userAnswer === correctAnswer || userAnswer === correctAnswer.charAt(0);
-      } else {
-        isCorrect = userAnswer === correctAnswer;
-      }
-    }
+    const questionScore = scoreQuestion(question);
+    const isCorrect = questionScore.correct;
+    const isPartial = !isCorrect && (question.type === "short-answer" || isMultiPartType(question.type));
 
     const typeLabelKey = QUESTION_TYPE_LABELS[question.type] || question.type;
     const skillLabelKey = SKILL_LABELS[question.skillTested] || question.skillTested;
@@ -682,8 +694,8 @@ function ReadingTest() {
         key={question.id}
         className={cn(
           "p-4 border rounded-lg",
-          showResult && question.type !== "short-answer" && (isCorrect ? "border-green-500 bg-green-50 dark:bg-green-950" : "border-red-500 bg-red-50 dark:bg-red-950"),
-          showResult && question.type === "short-answer" && (isCorrect ? "border-green-500 bg-green-50 dark:bg-green-950" : "border-yellow-500 bg-yellow-50 dark:bg-yellow-950")
+          showResult && !isPartial && (isCorrect ? "border-green-500 bg-green-50 dark:bg-green-950" : "border-red-500 bg-red-50 dark:bg-red-950"),
+          showResult && isPartial && (isCorrect ? "border-green-500 bg-green-50 dark:bg-green-950" : "border-yellow-500 bg-yellow-50 dark:bg-yellow-950")
         )}
       >
         <div className="flex items-start gap-3 mb-3">
@@ -708,13 +720,13 @@ function ReadingTest() {
             )}
           </div>
           {showResult && (
-            question.type === "short-answer" ? (
+            question.type === "short-answer" || isMultiPartType(question.type) ? (
               <div className="text-right">
                 {isCorrect ? (
                   <CheckCircle className="h-5 w-5 text-green-600" />
                 ) : (
-                  <span className={cn("text-sm font-medium", getScoreColor(Math.round(((question.earnedPoints ?? 0) / question.points) * 100)))}>
-                    {question.earnedPoints ?? 0}/{question.points}
+                  <span className={cn("text-sm font-medium", getScoreColor(questionScore.total > 0 ? Math.round((questionScore.earned / questionScore.total) * 100) : 0))}>
+                    {questionScore.earned}/{questionScore.total}
                   </span>
                 )}
               </div>
@@ -775,6 +787,14 @@ function ReadingTest() {
               <Label htmlFor={`${question.id}-not-given`}>{t("reading.readingTest.notGiven")}</Label>
             </div>
           </RadioGroup>
+        )}
+
+        {isMultiPartType(question.type) && (
+          <MultiPartQuestion
+            question={question}
+            showResult={showResult}
+            onChange={(answer) => handleAnswerChange(question.id, answer)}
+          />
         )}
 
         {question.type === "short-answer" && (
@@ -856,7 +876,7 @@ function ReadingTest() {
               </Button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {(["multiple-choice", "true-false-not-given", "inference", "vocab-context", "referencing", "short-answer"] as ReadingTestQuestionType[]).map((type) => (
+              {QUESTION_TYPE_ORDER.map((type) => (
                 <div
                   key={type}
                   className="flex items-center justify-between gap-2 rounded-md border px-3 py-2"
@@ -1222,8 +1242,7 @@ function ReadingTest() {
 
   if (testMode === "question-by-question" && quizState === "in-progress") {
     const currentQuestion = questionsToDisplay[currentQuestionIndex];
-    const currentAnswer = currentQuestion?.userAnswer;
-    const allAnswered = questionsToDisplay.every((q) => q.userAnswer && q.userAnswer.trim() !== "");
+    const allAnswered = questionsToDisplay.every(isQuestionAnswered);
 
     return (
       <section className="p-4 border rounded-md mt-4">
@@ -1288,7 +1307,7 @@ function ReadingTest() {
                 )}
               </Button>
             ) : (
-              <Button onClick={goToNext} disabled={!currentAnswer}>
+              <Button onClick={goToNext} disabled={!currentQuestion || !isQuestionAnswered(currentQuestion)}>
                 {t("reading.readingTest.next")}
                 <ChevronRight className="h-4 w-4 ml-2" />
               </Button>

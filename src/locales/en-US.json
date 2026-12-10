@@ -1244,6 +1244,14 @@
       "inference": "Inference",
       "vocabContext": "Vocabulary in Context",
       "referencing": "Pronoun Reference",
+      "clozeSummary": "Cloze Summary",
+      "tableCompletion": "Table/Diagram Completion",
+      "matching": "Matching Comments to People",
+      "proofreading": "Proofreading (Ideas)",
+      "blank": "Blank",
+      "correction": "Correction",
+      "correctionPlaceholder": "Correct word",
+      "noMistake": "No mistake in this line",
       "true": "True",
       "false": "False",
       "notGiven": "Not Given",
@@ -1304,8 +1312,8 @@
         "intro": "Check your understanding with AI comprehension questions, then review your answers and practise your weak spots.",
         "items": {
           "types": {
-            "name": "Six Question Types",
-            "desc": "Multiple choice, True/False/Not Given, Short answer, Inference, Vocabulary in context and Pronoun reference."
+            "name": "Ten Question Types",
+            "desc": "Multiple choice, True/False/Not Given, Short answer, Inference, Vocabulary in context, Pronoun reference, plus exam-style Cloze summary, Table/Diagram completion, Matching comments to people and Proofreading (ideas)."
           },
           "customise": {
             "name": "Customise Your Test",

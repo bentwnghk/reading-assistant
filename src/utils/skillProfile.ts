@@ -1,3 +1,5 @@
+import { scoreQuestion } from "@/utils/readingTestGrading";
+
 const SKILLS: ReadingTestSkill[] = ["main-idea", "detail", "inference", "vocabulary", "purpose"];
 
 /**
@@ -15,29 +17,12 @@ export function computeSkillBreakdown(questions: ReadingTestQuestion[]): SkillBr
   for (const q of questions) {
     const stat: SkillStat | undefined = breakdown[q.skillTested];
     if (!stat) continue;
-    stat.total += q.points;
+    stat.total += scoreQuestion(q).total;
     stat.count += 1;
 
-    let isCorrect = false;
-    if (q.type === "short-answer") {
-      stat.earned += q.earnedPoints ?? 0;
-      isCorrect = (q.earnedPoints ?? 0) >= q.points;
-    } else {
-      const userAnswer = q.userAnswer?.toLowerCase().trim().replace(/[-\s]+/g, "-");
-      const correctAnswer = q.correctAnswer.toLowerCase().trim().replace(/[-\s]+/g, "-");
-      if (
-        q.type === "multiple-choice" ||
-        q.type === "inference" ||
-        q.type === "vocab-context" ||
-        q.type === "referencing"
-      ) {
-        isCorrect = userAnswer === correctAnswer || userAnswer === correctAnswer.charAt(0);
-      } else {
-        isCorrect = userAnswer === correctAnswer;
-      }
-      if (isCorrect) stat.earned += q.points;
-    }
-    if (isCorrect) stat.correct += 1;
+    const score = scoreQuestion(q);
+    stat.earned += score.earned;
+    if (score.correct) stat.correct += 1;
   }
 
   return breakdown;

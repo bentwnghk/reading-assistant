@@ -1244,6 +1244,14 @@
       "inference": "推論題",
       "vocabContext": "詞彙理解",
       "referencing": "代詞參照",
+      "clozeSummary": "摘要填空",
+      "tableCompletion": "表格／圖表填空",
+      "matching": "人物與說話配對",
+      "proofreading": "校對（內容）",
+      "blank": "空格",
+      "correction": "更正",
+      "correctionPlaceholder": "正確的詞語",
+      "noMistake": "此行沒有錯誤",
       "true": "正確",
       "false": "錯誤",
       "notGiven": "未有提及",
@@ -1304,8 +1312,8 @@
         "intro": "透過 AI 閱讀理解題目測試你的理解，然後檢視答案並針對弱項練習。",
         "items": {
           "types": {
-            "name": "六種題型",
-            "desc": "選擇題、正確／錯誤／未有提及、短答題、推論題、詞彙理解及代詞參照。"
+            "name": "十種題型",
+            "desc": "選擇題、正確／錯誤／未有提及、短答題、推論題、詞彙理解及代詞參照，以及考試形式的摘要填空、表格／圖表填空、人物與說話配對及內容校對。"
           },
           "customise": {
             "name": "自訂測驗",

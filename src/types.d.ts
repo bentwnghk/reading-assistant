@@ -9,9 +9,36 @@ type ReadingTestQuestionType =
   | "short-answer" 
   | "inference" 
   | "vocab-context" 
-  | "referencing";
+  | "referencing"
+  | "cloze-summary"
+  | "table-completion"
+  | "matching"
+  | "proofreading";
 
 type ReadingTestQuestionCounts = Record<ReadingTestQuestionType, number>;
+
+/** One gradable blank / item inside a multi-part question. `answers[0]` is canonical; the rest are accepted alternatives. */
+interface ReadingTestPart {
+  id: string;
+  answers: string[];
+}
+
+/**
+ * Layout + answer key for the multi-part formats (cloze-summary,
+ * table-completion, matching, proofreading). `{{id}}` markers in `passage` /
+ * `rows[].cells` are replaced by inputs. The student's `userAnswer` is a JSON
+ * object `{ [partId]: string }`.
+ */
+interface ReadingTestStructure {
+  parts: ReadingTestPart[];
+  passage?: string;
+  layout?: "table" | "flow";
+  columns?: string[];
+  rows?: { label?: string; cells: string[] }[];
+  prompts?: { id: string; text: string }[];
+  choices?: { id: string; text: string }[];
+  lines?: { id: string; text: string; wrong?: string }[];
+}
 
 type ReadingTestSkill = "main-idea" | "detail" | "inference" | "vocabulary" | "purpose";
 
@@ -35,6 +62,7 @@ interface ReadingTestQuestion {
   optionsZh?: string[];
   correctAnswer: string;
   userAnswer?: string;
+  structure?: ReadingTestStructure;
   explanation?: string;
   explanationZh?: string;
   skillTested: ReadingTestSkill;
