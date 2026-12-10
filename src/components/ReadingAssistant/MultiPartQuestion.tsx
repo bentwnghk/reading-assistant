@@ -102,7 +102,7 @@ function MultiPartQuestion({ question, showResult, onChange }: MultiPartQuestion
     return nodes;
   };
 
-  if (question.type === "cloze-summary") {
+  if (question.type === "cloze-summary" || question.type === "cloze-summary-open") {
     return (
       <p className="ml-6 mt-2 rounded-md border bg-muted/30 p-3 leading-10 text-sm">
         {renderWithBlanks(structure.passage ?? "")}

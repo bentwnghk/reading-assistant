@@ -276,7 +276,7 @@
         },
         "test": {
           "title": "Reading Test",
-          "desc": "10 question types — including exam-style Cloze Summary, Table/Diagram Completion, Matching Comments to People and Proofreading (Ideas) — 5 skills tested, skill breakdown, retry missed questions, and adaptive targeted practice that remembers your weak spots across reading sessions and drills them until they improve!"
+          "desc": "11 question types — including exam-style Cloze Summary, open Cloze Summary, Table/Diagram Completion, Matching Comments to People and Proofreading (Ideas) — 5 skills tested, skill breakdown, retry missed questions, and adaptive targeted practice that remembers your weak spots across reading sessions and drills them until they improve!"
         },
         "achievements": {
           "title": "Achievements",
@@ -390,7 +390,7 @@
         },
         "q5": {
           "q": "I often struggle with questions in school reading exams, especially DSE exam practices. How can Mr.🆖 ProReader help?",
-          "a": "<p>Mr.🆖 ProReader's <strong>Reading Comprehension Test</strong> simulates real exam conditions and targets the skills that DSE and school exams test:</p><p><strong>1. Auto-generated, exam-style questions</strong> — Upload any text and the AI generates the test you configure: 10–20 questions with age-based presets (Primary / Secondary / DSE). Question types mirror real exams: Multiple Choice, True/False/Not Given, Vocabulary in Context, Referencing, Inference, and Short Answer — plus four exam-style formats: <strong>Cloze Summary</strong> and <strong>Table/Diagram Completion</strong> (fill each blank with ONE word taken from the paragraph), <strong>Matching Comments to People</strong> (pick the comment that represents each person — each letter is used once and some are not used), and <strong>Proofreading (Ideas)</strong> — click the wrong word to underline it, then type the correction; one line has no mistake. From age 12 up the preset mix includes the exam-style formats, so practice looks like the real paper. The multi-part formats are graded part-by-part — one point per blank/item.</p><p><strong>2. Detailed explanations with skill tracking</strong> — Every question is tagged with the skill it tests: Main Idea, Detail, Inference, Vocabulary, or Author's Purpose. After submitting, you get a skill-by-skill breakdown and detailed explanations for every answer in both English and Chinese.</p><p><strong>3. Retry missed questions and targeted practice</strong> — Retry Missed lets you re-attempt only the wrong ones. Targeted Practice generates a brand new set of questions focused specifically on your weakest skills — any of the ten question types can appear, including the exam-style formats.</p><p><strong>Pro tip:</strong> After each reading session, generate a test and treat it like a real exam — don't look at the text while answering. Then use Targeted Practice to get fresh questions for your weakest skills. Repeat across different texts for steady improvement.</p>"
+          "a": "<p>Mr.🆖 ProReader's <strong>Reading Comprehension Test</strong> simulates real exam conditions and targets the skills that DSE and school exams test:</p><p><strong>1. Auto-generated, exam-style questions</strong> — Upload any text and the AI generates the test you configure: 10–20 questions with age-based presets (Primary / Secondary / DSE). Question types mirror real exams: Multiple Choice, True/False/Not Given, Vocabulary in Context, Referencing, Inference, and Short Answer — plus five exam-style formats: <strong>Cloze Summary</strong> and <strong>Table/Diagram Completion</strong> (fill each blank with ONE word taken from the paragraph), <strong>Cloze Summary (Open)</strong> (write ONE grammatically correct word in each blank — the word is <em>not</em> in the paragraph, so you must supply it yourself; AI double-checks valid answers that differ from the answer key), <strong>Matching Comments to People</strong> (pick the comment that represents each person — each letter is used once and some are not used), and <strong>Proofreading (Ideas)</strong> — click the wrong word to underline it, then type the correction; one line has no mistake. From age 12 up the preset mix includes the exam-style formats, so practice looks like the real paper. The multi-part formats are graded part-by-part — one point per blank/item.</p><p><strong>2. Detailed explanations with skill tracking</strong> — Every question is tagged with the skill it tests: Main Idea, Detail, Inference, Vocabulary, or Author's Purpose. After submitting, you get a skill-by-skill breakdown and detailed explanations for every answer in both English and Chinese.</p><p><strong>3. Retry missed questions and targeted practice</strong> — Retry Missed lets you re-attempt only the wrong ones. Targeted Practice generates a brand new set of questions focused specifically on your weakest skills — any of the eleven question types can appear, including the exam-style formats.</p><p><strong>Pro tip:</strong> After each reading session, generate a test and treat it like a real exam — don't look at the text while answering. Then use Targeted Practice to get fresh questions for your weakest skills. Repeat across different texts for steady improvement.</p>"
         },
         "q6": {
           "q": "I don't know what text to read. I just want to read more to practice for the DSE.",
@@ -1245,6 +1245,7 @@
       "vocabContext": "Vocabulary in Context",
       "referencing": "Pronoun Reference",
       "clozeSummary": "Cloze Summary",
+      "clozeSummaryOpen": "Cloze Summary (Open)",
       "tableCompletion": "Table/Diagram Completion",
       "matching": "Matching Comments to People",
       "proofreading": "Proofreading (Ideas)",
@@ -1317,8 +1318,8 @@
         "intro": "Check your understanding with AI comprehension questions, then review your answers and practise your weak spots.",
         "items": {
           "types": {
-            "name": "Ten Question Types",
-            "desc": "Multiple choice, True/False/Not Given, Short answer, Inference, Vocabulary in context and Pronoun reference, plus four exam-style formats: Cloze Summary and Table/Diagram Completion (type one word taken from the paragraph in each blank), Matching Comments to People (pick a letter for each person — each letter is used once and some are not used) and Proofreading (Ideas) — click the wrong word to underline it, then type the correction; one line has no mistake. Every blank/part earns one point."
+            "name": "Eleven Question Types",
+            "desc": "Multiple choice, True/False/Not Given, Short answer, Inference, Vocabulary in context and Pronoun reference, plus five exam-style formats: Cloze Summary and Table/Diagram Completion (type one word taken from the paragraph in each blank), Cloze Summary (Open) (write one grammatically correct word in each blank — the word is not in the paragraph, and AI double-checks valid answers that differ from the key), Matching Comments to People (pick a letter for each person — each letter is used once and some are not used) and Proofreading (Ideas) — click the wrong word to underline it, then type the correction; one line has no mistake. Every blank/part earns one point."
           },
           "customise": {
             "name": "Customise Your Test",

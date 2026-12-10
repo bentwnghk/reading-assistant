@@ -2,6 +2,7 @@ export const PROOFREADING_TICK = "✓";
 
 const MULTI_PART_TYPES: ReadingTestQuestionType[] = [
   "cloze-summary",
+  "cloze-summary-open",
   "table-completion",
   "matching",
   "proofreading",
@@ -11,6 +12,7 @@ const SKILLS: ReadingTestSkill[] = ["main-idea", "detail", "inference", "vocabul
 
 const DEFAULT_SKILL: Partial<Record<ReadingTestQuestionType, ReadingTestSkill>> = {
   "cloze-summary": "detail",
+  "cloze-summary-open": "inference",
   "table-completion": "detail",
   "matching": "main-idea",
   "proofreading": "inference",
@@ -110,9 +112,35 @@ function isAiAccepted(
   part: ReadingTestPart,
   value: string | undefined,
 ): boolean {
-  if (q.type !== "proofreading" || !value) return false;
+  if ((q.type !== "proofreading" && q.type !== "cloze-summary-open") || !value) return false;
   const accepted = q.aiAccepted?.[part.id];
   return !!accepted && normalizeWord(accepted) === normalizeWord(value);
+}
+
+export interface ClozeOpenCandidate {
+  partId: string;
+  /** The summary with the blank under review marked as `____` and the other blanks as `(n)`. */
+  sentence: string;
+  expected: string[];
+  given: string;
+}
+
+/** Open-cloze answers that missed the key and have not yet had an AI second opinion. */
+export function clozeOpenCandidates(q: ReadingTestQuestion): ClozeOpenCandidate[] {
+  if (q.type !== "cloze-summary-open" || !q.structure?.passage) return [];
+  const map = parseAnswerMap(q.userAnswer);
+  const parts = q.structure.parts;
+  const passage = q.structure.passage;
+  const out: ClozeOpenCandidate[] = [];
+  for (const part of parts) {
+    const given = (map[part.id] ?? "").trim();
+    if (!given || isPartCorrect(part, given) || isAiAccepted(q, part, given)) continue;
+    const sentence = passage.replace(MARKER, (_m, id: string) =>
+      id === part.id ? "____" : `(${toRoman(parts.findIndex((p) => p.id === id) + 1)})`,
+    );
+    out.push({ partId: part.id, sentence, expected: part.answers, given });
+  }
+  return out;
 }
 
 export interface ProofreadingCandidate {
@@ -260,7 +288,7 @@ function buildStructure(type: ReadingTestQuestionType, raw: unknown): ReadingTes
   const sameIds = (found: string[]) =>
     found.length === ids.size && found.every((id) => ids.has(id)) && new Set(found).size === ids.size;
 
-  if (type === "cloze-summary") {
+  if (type === "cloze-summary" || type === "cloze-summary-open") {
     const passage = str(r.passage);
     if (!sameIds(markerIds(passage))) return null;
     return { parts, passage };
@@ -378,7 +406,7 @@ export function describeStructureLines(q: ReadingTestQuestion): string[] {
       return `(${toRoman(idx + 1)}) ________`;
     });
 
-  if (q.type === "cloze-summary") return [blank(s.passage ?? "")];
+  if (q.type === "cloze-summary" || q.type === "cloze-summary-open") return [blank(s.passage ?? "")];
 
   if (q.type === "table-completion") {
     const lines: string[] = [];

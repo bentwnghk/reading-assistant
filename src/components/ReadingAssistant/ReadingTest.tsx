@@ -87,6 +87,7 @@ const QUESTION_TYPE_ORDER: ReadingTestQuestionType[] = [
   "referencing",
   "short-answer",
   "cloze-summary",
+  "cloze-summary-open",
   "table-completion",
   "matching",
   "proofreading",
@@ -102,6 +103,7 @@ const QUESTION_TYPE_LABELS: Record<ReadingTestQuestionType, string> = {
   "vocab-context": "vocabContext",
   "referencing": "referencing",
   "cloze-summary": "clozeSummary",
+  "cloze-summary-open": "clozeSummaryOpen",
   "table-completion": "tableCompletion",
   "matching": "matching",
   "proofreading": "proofreading",
@@ -219,7 +221,7 @@ function ReadingTest() {
     setTestMode,
     studentAge,
   } = useReadingStore();
-  const { activeGenerations, generateReadingTest, generateTargetedPractice, calculateTestScore, evaluateShortAnswer, evaluateProofreadingAnswers } = useReadingAssistant();
+  const { activeGenerations, generateReadingTest, generateTargetedPractice, calculateTestScore, evaluateShortAnswer, evaluateProofreadingAnswers, evaluateClozeOpenAnswers } = useReadingAssistant();
   const { data: session } = useSession();
   const isTeacherOrAbove = session?.user?.role === "teacher" || session?.user?.role === "admin" || session?.user?.role === "super-admin";
   
@@ -328,6 +330,8 @@ function ReadingTest() {
         );
       } else if (question.type === "proofreading") {
         await evaluateProofreadingAnswers(question);
+      } else if (question.type === "cloze-summary-open") {
+        await evaluateClozeOpenAnswers(question);
       }
     }
     

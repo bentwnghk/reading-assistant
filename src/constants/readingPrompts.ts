@@ -332,7 +332,7 @@ ${JSON.stringify(mindMap, null, 2)}
 5. Output ONLY the translated JSON object with the identical shape. Do not wrap it in markdown fences or add any text.`;
 }
 
-const MULTI_PART_GUIDELINES = `**Multi-part question types (cloze-summary, table-completion, matching, proofreading):**
+const MULTI_PART_GUIDELINES = `**Multi-part question types (cloze-summary, cloze-summary-open, table-completion, matching, proofreading):**
 These are exam-style questions with several blanks/items in ONE question. They carry a "structure" object INSTEAD of "options"/"correctAnswer". Do NOT include "options", "optionsZh", "correctAnswer" or "points" for them. Every part has a unique string "id" ("1", "2", ...) and an "answers" array: the first entry is the model answer, extra entries are other acceptable answers (e.g. valid synonyms or spellings taken from the text).
 - Use as many parts as suits the text and student: roughly 3-5 for foundation/intermediate, 4-6 for advanced (matching: 4-6 prompts; proofreading: 4-6 lines). Never fewer than 2.
 - Every part must be answerable from ONE specific paragraph or section — name it in the "question" using square brackets, e.g. "paragraph [3]" or "paragraphs [3] and [4]".
@@ -340,6 +340,12 @@ These are exam-style questions with several blanks/items in ONE question. They c
   - "passage" is a short summary (2-4 sentences) of the stated paragraph(s), written in your own words, with each blank written as {{id}} (e.g. {{1}}). Each {{id}} appears EXACTLY once and every part id appears in the passage.
   - Each blank's answer is ONE word taken EXACTLY from the stated paragraph(s) (the "ONE word taken from the paragraph" format). Choose content words (nouns, verbs, adjectives) that carry the key idea, not articles/prepositions. The answer must be the only sensible word given the summary wording.
   - Put the instruction in "question" (e.g. "Complete the following summary of paragraph [1] using ONE word taken from the paragraph in each blank.").
+- cloze-summary-open (DSE-style open cloze: the answer words are NOT taken from the text):
+  - "passage" is a short summary (3-5 sentences) of the stated paragraph(s), in your own words, with each blank written as {{id}}. Each {{id}} appears EXACTLY once and every part id appears in the passage. Same JSON shape as cloze-summary.
+  - Each blank needs ONE word that completes the summary so it is meaningful AND grammatically correct. The answer must NOT be a word that appears in the stated paragraph(s) for ANY blank: the student must supply it themselves (a synonym or paraphrase of what the paragraph says, a different word form such as noun/verb/adverb of a word in the paragraph, or a word that fits the idea and grammar). Never copy the answer word from the paragraph.
+  - Choose blanks where the sentence context makes the answer tightly constrained (part of speech, collocation, meaning). List ALL other genuinely acceptable one-word answers after the model answer in "answers" (valid synonyms and word forms), so correct alternatives are not marked wrong.
+  - Put the instruction in "question" (e.g. "Based on the information in paragraph [2], complete the summary of the paragraph by writing ONE word in each blank. Your answers must be grammatically correct.").
+  - "explanation"/"explanationZh" must say, blank by blank, why the answer fits and which idea in the paragraph it paraphrases.
 - table-completion:
   - "layout" is "table" (comparison/classification — use "columns" for headers and rows with optional "label") or "flow" (a sequence of events/steps — each row is ONE box with a single cell, shown top to bottom with arrows; no columns/labels needed). In a table, "columns" has one header per cell in a row; when rows have a "label", add an extra FIRST header (use "" if it needs no title) for the label column. Pick the layout that fits the text: flow for a process or chain of cause and effect, table for comparing things.
   - Cells are short note-style text with blanks written as {{id}}. Each {{id}} appears EXACTLY once across all cells, and every part id appears.
@@ -367,6 +373,7 @@ export function getReadingTestPreset(age: number): ReadingTestQuestionCounts {
       "referencing": 1,
       "short-answer": 1,
       "cloze-summary": 0,
+      "cloze-summary-open": 0,
       "table-completion": 0,
       "matching": 0,
       "proofreading": 0,
@@ -381,6 +388,7 @@ export function getReadingTestPreset(age: number): ReadingTestQuestionCounts {
       "referencing": 1,
       "short-answer": 1,
       "cloze-summary": 1,
+      "cloze-summary-open": 0,
       "table-completion": 1,
       "matching": 1,
       "proofreading": 0,
@@ -394,6 +402,7 @@ export function getReadingTestPreset(age: number): ReadingTestQuestionCounts {
     "referencing": 1,
     "short-answer": 1,
     "cloze-summary": 1,
+    "cloze-summary-open": 1,
     "table-completion": 1,
     "matching": 1,
     "proofreading": 1,
@@ -414,6 +423,7 @@ export function generateReadingTestPrompt(text: string, age: number, questionCou
     `Pronoun Reference (type "referencing"): ${questionCounts["referencing"]}`,
     `Short Answer (type "short-answer"): ${questionCounts["short-answer"]}`,
     `Cloze Summary (type "cloze-summary"): ${questionCounts["cloze-summary"]}`,
+    `Cloze Summary, open word (type "cloze-summary-open"): ${questionCounts["cloze-summary-open"]}`,
     `Table/Diagram Completion (type "table-completion"): ${questionCounts["table-completion"]}`,
     `Matching Comments to People (type "matching"): ${questionCounts["matching"]}`,
     `Proofreading for Content (type "proofreading"): ${questionCounts["proofreading"]}`,
@@ -529,6 +539,24 @@ Generate exactly ${total} questions in JSON format. You MUST respond with ONLY a
     "explanation": "Where each answer comes from in the text",
     "explanationZh": "每個答案在文中的出處",
     "skillTested": "main-idea",
+    "paragraphRef": 2,
+    "difficultyLevel": "${difficultyLevel}"
+  },
+  {
+    "id": "q7b",
+    "type": "cloze-summary-open",
+    "question": "Based on the information in paragraph [2], complete the summary of the paragraph by writing ONE word in each blank. Your answers must be grammatically correct.",
+    "questionZh": "根據第[2]段的資料，在每個空格填寫一個詞語，完成該段的摘要。答案必須語法正確。",
+    "structure": {
+      "passage": "Coffee shops are an important part of American {{1}}. However, younger people are {{2}} towards bubble tea, which they find more fun.",
+      "parts": [
+        { "id": "1", "answers": ["culture"] },
+        { "id": "2", "answers": ["turning", "shifting", "moving", "gravitating"] }
+      ]
+    },
+    "explanation": "Blank-by-blank reasoning and which idea in the text each word paraphrases",
+    "explanationZh": "逐個空格說明理由及該詞對應原文哪個意思",
+    "skillTested": "inference",
     "paragraphRef": 2,
     "difficultyLevel": "${difficultyLevel}"
   },
@@ -666,7 +694,7 @@ export function generateTargetedPracticePrompt(
   const skillQuestionTypes: Record<ReadingTestSkill, string[]> = {
     "main-idea": ["multiple-choice", "short-answer", "cloze-summary", "matching"],
     "detail": ["multiple-choice", "true-false-not-given", "referencing", "cloze-summary", "table-completion"],
-    "inference": ["inference", "multiple-choice", "proofreading"],
+    "inference": ["inference", "multiple-choice", "proofreading", "cloze-summary-open"],
     "vocabulary": ["vocab-context"],
     "purpose": ["inference", "multiple-choice"]
   };
@@ -786,7 +814,7 @@ ${Object.entries(skillQuestionTypes).map(([skill, types]) => `- ${skill}: use ${
 - **IMPORTANT: When referencing paragraphs in questions, use square-bracketed format (e.g., "paragraph [1]", "paragraph [2]") to match the extracted text. NEVER use line numbers or "line X" references.**
 - paragraphRef should be 1-indexed
 - Points: MC/TFNG/Vocab/Referencing = 1, Inference = 2, Short-answer = 3. Multi-part types: points = number of parts (the app recalculates it)
-- Include at least one multi-part question (cloze-summary, table-completion, matching or proofreading) when the text suits it; the examples q2-q5 show their format. The other questions use the single-answer formats.
+- Include at least one multi-part question (cloze-summary, cloze-summary-open, table-completion, matching or proofreading) when the text suits it; the examples q2-q5 show their format. The other questions use the single-answer formats.
 - Chinese translations (questionZh, optionsZh, explanationZh) are REQUIRED
 - Use Traditional Chinese (繁體中文) for all Chinese text
 - **skillTested MUST be one of these exact values: "main-idea", "detail", "inference", "vocabulary", "purpose". No other values are permitted.**
@@ -1257,6 +1285,28 @@ Guidelines:
 - true only if the student's word, put in place of the wrong word, makes the line express the same idea as the answer key (a genuine synonym or equivalent expression), is grammatically correct in that position, and is correctly spelled
 - false if the meaning differs, is vague, still distorts the idea, is misspelled, or is the wrong word itself
 - Do not accept an answer merely because it is plausible; it must preserve the text's idea`;
+}
+
+export function evaluateClozeOpenAnswersPrompt(
+  context: string,
+  items: { id: string; sentence: string; expected: string[]; given: string }[]
+) {
+  return `A Hong Kong student is doing an open cloze summary exercise (DSE style): each blank needs ONE word that completes the summary meaningfully and grammatically. The word is not necessarily in the original text.
+
+Question: ${context}
+
+Each item below shows the summary with the blank being judged marked as ____ (other blanks are shown as (i), (ii)...), the answer key (the model answer first, then other accepted answers), and the student's word. The student's word did not match the answer key exactly. Decide whether it is nevertheless acceptable.
+
+Items:
+${JSON.stringify(items, null, 2)}
+
+Respond with ONLY a JSON object (no markdown, no code blocks) mapping each item id to a boolean:
+{ "<id>": true | false }
+
+Guidelines:
+- true only if the student's single word, put in the blank, keeps the same meaning as the answer key, fits the grammar of the sentence (part of speech, tense, number, agreement) and is correctly spelled
+- false if it is more than one word, changes or weakens the meaning, is grammatically wrong in that position, is misspelled, or is only loosely related
+- Do not accept an answer merely because it is plausible; it must be a genuinely good fit`;
 }
 
 // ── Grammar Games AI prompts ─────────────────────────────────────────────────

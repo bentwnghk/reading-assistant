@@ -32,6 +32,7 @@ import {
   generateGrammarQuizPrompt,
   evaluateGrammarRewritePrompt,
   evaluateProofreadingCorrectionsPrompt,
+  evaluateClozeOpenAnswersPrompt,
   generateGrammarScramblePrompt,
   generateGrammarWorkshopPrompt,
   generateErrorSurgeryPrompt,
@@ -52,6 +53,7 @@ import {
   normalizeReadingTestQuestions,
   scoreQuestion,
   proofreadingCandidates,
+  clozeOpenCandidates,
 } from "@/utils/readingTestGrading";
 import { mergeSplitGlossaryEntries } from "@/utils/vocabulary";
 
@@ -1371,6 +1373,43 @@ Guidelines:
     }
   }
 
+  /**
+   * Second opinion for open-cloze answers that missed the answer key.
+   * Same storage and fail-closed semantics as evaluateProofreadingAnswers.
+   */
+  async function evaluateClozeOpenAnswers(question: ReadingTestQuestion) {
+    const isSameSession = createSessionGuard();
+    const { setQuestionAiAccepted } = readingStore;
+    const candidates = clozeOpenCandidates(question);
+    if (candidates.length === 0) return;
+
+    try {
+      const text = await readingTestGenerateText(
+        evaluateClozeOpenAnswersPrompt(
+          question.question,
+          candidates.map((c) => ({
+            id: c.partId,
+            sentence: c.sentence,
+            expected: c.expected,
+            given: c.given,
+          })),
+        ),
+        getSystemPrompt(),
+      );
+      if (!isSameSession()) return;
+
+      const verdicts: unknown = JSON.parse(text);
+      if (!verdicts || typeof verdicts !== "object" || Array.isArray(verdicts)) return;
+      const accepted: Record<string, string> = { ...(question.aiAccepted ?? {}) };
+      for (const c of candidates) {
+        if ((verdicts as Record<string, unknown>)[c.partId] === true) accepted[c.partId] = c.given;
+      }
+      if (Object.keys(accepted).length > 0) setQuestionAiAccepted(question.id, accepted);
+    } catch (error) {
+      console.error("Error evaluating open cloze answers:", error);
+    }
+  }
+
   async function generateTargetedPractice(missedSkills: ReadingTestSkill[]) {
     if (useReadingStore.getState().activeGenerations["targeted-practice"]) return [];
     const isSameSession = createSessionGuard();
@@ -2197,6 +2236,7 @@ Guidelines:
     calculateTestScore,
     evaluateShortAnswer,
     evaluateProofreadingAnswers,
+    evaluateClozeOpenAnswers,
     askTutor,
     generateReadingText,
     regenerateReadingText,

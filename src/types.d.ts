@@ -11,6 +11,7 @@ type ReadingTestQuestionType =
   | "vocab-context" 
   | "referencing"
   | "cloze-summary"
+  | "cloze-summary-open"
   | "table-completion"
   | "matching"
   | "proofreading";

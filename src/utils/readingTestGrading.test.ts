@@ -5,6 +5,7 @@ import {
   isQuestionAnswered,
   setPartAnswer,
   proofreadingCandidates,
+  clozeOpenCandidates,
   PROOFREADING_TICK,
 } from "./readingTestGrading";
 
@@ -135,5 +136,33 @@ describe("proofreading AI-accepted corrections", () => {
     expect(scoreQuestion(q({ "1": "Adore" })).earned).toBe(2);
     expect(scoreQuestion(q({ "1": "like" })).earned).toBe(1);
     expect(proofreadingCandidates(q({ "1": "adore" }))).toHaveLength(0);
+  });
+});
+
+describe("open cloze summary AI-accepted answers", () => {
+  const q = (aiAccepted?: Record<string, string>): ReadingTestQuestion => ({
+    id: "c",
+    type: "cloze-summary-open",
+    ...base,
+    structure: {
+      passage: "Youth find it {{1}} in school and feel {{2}} at work.",
+      parts: [{ id: "1", answers: ["useful", "helpful"] }, { id: "2", answers: ["resentful"] }],
+    },
+    userAnswer: JSON.stringify({ "1": "beneficial", "2": "resentful" }),
+    aiAccepted,
+    points: 2,
+  } as ReadingTestQuestion);
+
+  it("lists only answers that missed the key, with the blank marked", () => {
+    const c = clozeOpenCandidates(q());
+    expect(c.map((x) => x.partId)).toEqual(["1"]);
+    expect(c[0].sentence).toBe("Youth find it ____ in school and feel (ii) at work.");
+  });
+
+  it("scores an AI-accepted word only while the answer is unchanged", () => {
+    expect(scoreQuestion(q()).earned).toBe(1);
+    expect(scoreQuestion(q({ "1": "Beneficial" })).earned).toBe(2);
+    expect(scoreQuestion(q({ "1": "valuable" })).earned).toBe(1);
+    expect(clozeOpenCandidates(q({ "1": "beneficial" }))).toHaveLength(0);
   });
 });
