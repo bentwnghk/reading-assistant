@@ -166,3 +166,38 @@ describe("open cloze summary AI-accepted answers", () => {
     expect(clozeOpenCandidates(q({ "1": "beneficial" }))).toHaveLength(0);
   });
 });
+
+describe("sentence completion", () => {
+  const raw = (extra: Record<string, unknown> = {}) => ({
+    id: "s",
+    type: "sentence-completion",
+    ...base,
+    structure: {
+      passage: "Travel can help people avoid {{1}} towards others.",
+      parts: [{ id: "1", answers: ["prejudice", "negative stereotypes"] }],
+    },
+    ...extra,
+  });
+  const answered = (value: string, aiAccepted?: Record<string, string>) =>
+    ({ ...normalizeReadingTestQuestions([raw()])[0], userAnswer: JSON.stringify({ "1": value }), aiAccepted }) as ReadingTestQuestion;
+
+  it("accepts a single-blank structure worth one point", () => {
+    const [q] = normalizeReadingTestQuestions([raw()]);
+    expect(q.points).toBe(1);
+    expect(q.skillTested).toBe("detail");
+  });
+
+  it("drops a structure whose blank marker is missing", () => {
+    expect(normalizeReadingTestQuestions([raw({ structure: { passage: "No blank.", parts: [{ id: "1", answers: ["x"] }] } })])).toHaveLength(0);
+  });
+
+  it("grades against the key and sends misses to the AI second opinion", () => {
+    expect(scoreQuestion(answered("Prejudice.")).earned).toBe(1);
+    const miss = answered("bias");
+    expect(scoreQuestion(miss).earned).toBe(0);
+    expect(clozeOpenCandidates(miss).map((c) => c.partId)).toEqual(["1"]);
+    expect(clozeOpenCandidates(miss)[0].sentence).toBe("Travel can help people avoid ____ towards others.");
+    expect(scoreQuestion(answered("bias", { "1": "bias" })).earned).toBe(1);
+    expect(clozeOpenCandidates(answered("bias", { "1": "bias" }))).toHaveLength(0);
+  });
+});

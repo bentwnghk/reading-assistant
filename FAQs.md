@@ -141,7 +141,7 @@ That's where Mr.🆖 ProReader's **Reading Comprehension Test** really shines. I
 
 ### 1. Auto-generated, exam-style questions
 
-Upload any text, and the AI generates **10 questions** tailored to your age and school level (Primary / Secondary / DSE). The question types mirror what you'll see in real exams:
+Upload any text, and the AI generates **10–20 questions** (you choose how many of each type on the setup screen) tailored to your age and school level (Primary / Secondary / DSE). The question types mirror what you'll see in real exams:
 
 | Question Type | What it tests |
 |---|---|
@@ -151,8 +151,15 @@ Upload any text, and the AI generates **10 questions** tailored to your age and 
 | **Referencing** | What a pronoun or phrase refers to in context |
 | **Inference** | What can be logically deduced but isn't explicitly stated |
 | **Short Answer** | Open-ended responses requiring 2–3 sentences |
+| **Cloze Summary** / **Table or Diagram Completion** | Gapped summary/table — type ONE word taken from the paragraph in each blank |
+| **Cloze Summary (Open)** | DSE-style open cloze — each blank needs ONE word that is *not* in the paragraph, so you supply it yourself |
+| **Sentence Completion** | Finish ONE unfinished statement about the paragraph with a short phrase in your own words |
+| **Matching Comments to People** | Which comment represents which person (letters are used once; some are not used) |
+| **Proofreading (Ideas)** | Spot the word that contradicts the text, underline it and write the correction — one line has no mistake |
 
-For DSE students, the distribution is weighted heavily toward **inference** (3 questions) and **vocabulary in context** (2 questions) — exactly what DSE papers emphasize.
+For Cloze Summary (Open) and Sentence Completion, an answer that misses the answer key is double-checked by AI when you submit, so a genuine, grammatically correct wording is still accepted.
+
+The age-based preset decides the default mix: from age 12 the first exam-style formats (Cloze Summary, Table/Diagram Completion, Matching) join the paper, and from age 16 the preset includes one of every type — so senior students practise the full exam-style paper. You can adjust the counts on the setup screen (total 10–20).
 
 ### 2. Detailed explanations with skill tracking
 

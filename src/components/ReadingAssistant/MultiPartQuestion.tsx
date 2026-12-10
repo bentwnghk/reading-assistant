@@ -102,6 +102,37 @@ function MultiPartQuestion({ question, showResult, onChange }: MultiPartQuestion
     return nodes;
   };
 
+  if (question.type === "sentence-completion") {
+    const part = structure.parts[0];
+    const ok = part ? status(part.id) : null;
+    const sentence = (structure.passage ?? "").split(MARKER);
+    return (
+      <div className="ml-6 mt-2 text-sm leading-10">
+        {sentence[0]}
+        {part && (
+          <span className="inline-flex items-center gap-1 align-middle mx-1">
+            <Input
+              {...NO_ASSIST}
+              value={answers[part.id] ?? ""}
+              onChange={(e) => setValue(part.id, e.target.value)}
+              disabled={showResult}
+              aria-label={t("reading.readingTest.blank")}
+              className={cn(
+                "h-8 w-64 max-w-full px-2 py-1 text-sm",
+                ok === true && "border-green-500",
+                ok === false && "border-red-500",
+              )}
+            />
+            {ok === true && <Check className="h-4 w-4 text-green-600" />}
+            {ok === false && <X className="h-4 w-4 text-red-600" />}
+            {correction(part.id)}
+          </span>
+        )}
+        {sentence.slice(2).join("")}
+      </div>
+    );
+  }
+
   if (question.type === "cloze-summary" || question.type === "cloze-summary-open") {
     return (
       <p className="ml-6 mt-2 rounded-md border bg-muted/30 p-3 leading-10 text-sm">

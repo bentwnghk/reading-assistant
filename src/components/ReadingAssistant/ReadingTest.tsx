@@ -88,6 +88,7 @@ const QUESTION_TYPE_ORDER: ReadingTestQuestionType[] = [
   "short-answer",
   "cloze-summary",
   "cloze-summary-open",
+  "sentence-completion",
   "table-completion",
   "matching",
   "proofreading",
@@ -104,6 +105,7 @@ const QUESTION_TYPE_LABELS: Record<ReadingTestQuestionType, string> = {
   "referencing": "referencing",
   "cloze-summary": "clozeSummary",
   "cloze-summary-open": "clozeSummaryOpen",
+  "sentence-completion": "sentenceCompletion",
   "table-completion": "tableCompletion",
   "matching": "matching",
   "proofreading": "proofreading",
@@ -330,7 +332,7 @@ function ReadingTest() {
         );
       } else if (question.type === "proofreading") {
         await evaluateProofreadingAnswers(question);
-      } else if (question.type === "cloze-summary-open") {
+      } else if (question.type === "cloze-summary-open" || question.type === "sentence-completion") {
         await evaluateClozeOpenAnswers(question);
       }
     }

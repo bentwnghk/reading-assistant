@@ -3,16 +3,22 @@ export const PROOFREADING_TICK = "✓";
 const MULTI_PART_TYPES: ReadingTestQuestionType[] = [
   "cloze-summary",
   "cloze-summary-open",
+  "sentence-completion",
   "table-completion",
   "matching",
   "proofreading",
 ];
+
+function isOpenBlankType(type: ReadingTestQuestionType): boolean {
+  return type === "cloze-summary-open" || type === "sentence-completion";
+}
 
 const SKILLS: ReadingTestSkill[] = ["main-idea", "detail", "inference", "vocabulary", "purpose"];
 
 const DEFAULT_SKILL: Partial<Record<ReadingTestQuestionType, ReadingTestSkill>> = {
   "cloze-summary": "detail",
   "cloze-summary-open": "inference",
+  "sentence-completion": "detail",
   "table-completion": "detail",
   "matching": "main-idea",
   "proofreading": "inference",
@@ -112,7 +118,7 @@ function isAiAccepted(
   part: ReadingTestPart,
   value: string | undefined,
 ): boolean {
-  if ((q.type !== "proofreading" && q.type !== "cloze-summary-open") || !value) return false;
+  if ((q.type !== "proofreading" && !isOpenBlankType(q.type)) || !value) return false;
   const accepted = q.aiAccepted?.[part.id];
   return !!accepted && normalizeWord(accepted) === normalizeWord(value);
 }
@@ -125,9 +131,12 @@ export interface ClozeOpenCandidate {
   given: string;
 }
 
-/** Open-cloze answers that missed the key and have not yet had an AI second opinion. */
+/**
+ * Open-cloze and sentence-completion answers that missed the key and have not
+ * yet had an AI second opinion.
+ */
 export function clozeOpenCandidates(q: ReadingTestQuestion): ClozeOpenCandidate[] {
-  if (q.type !== "cloze-summary-open" || !q.structure?.passage) return [];
+  if (!isOpenBlankType(q.type) || !q.structure?.passage) return [];
   const map = parseAnswerMap(q.userAnswer);
   const parts = q.structure.parts;
   const passage = q.structure.passage;
@@ -283,12 +292,12 @@ function buildStructure(type: ReadingTestQuestionType, raw: unknown): ReadingTes
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const parts = parseParts(r.parts);
-  if (parts.length < 2) return null;
+  if (parts.length < (type === "sentence-completion" ? 1 : 2)) return null;
   const ids = new Set(parts.map((p) => p.id));
   const sameIds = (found: string[]) =>
     found.length === ids.size && found.every((id) => ids.has(id)) && new Set(found).size === ids.size;
 
-  if (type === "cloze-summary" || type === "cloze-summary-open") {
+  if (type === "cloze-summary" || type === "cloze-summary-open" || type === "sentence-completion") {
     const passage = str(r.passage);
     if (!sameIds(markerIds(passage))) return null;
     return { parts, passage };
@@ -407,6 +416,10 @@ export function describeStructureLines(q: ReadingTestQuestion): string[] {
     });
 
   if (q.type === "cloze-summary" || q.type === "cloze-summary-open") return [blank(s.passage ?? "")];
+
+  if (q.type === "sentence-completion") {
+    return [(s.passage ?? "").replace(MARKER, "________________")];
+  }
 
   if (q.type === "table-completion") {
     const lines: string[] = [];

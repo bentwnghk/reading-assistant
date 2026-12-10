@@ -1393,6 +1393,7 @@ Guidelines:
             expected: c.expected,
             given: c.given,
           })),
+          question.type === "sentence-completion" ? "sentence" : "cloze",
         ),
         getSystemPrompt(),
       );

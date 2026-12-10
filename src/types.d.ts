@@ -12,6 +12,7 @@ type ReadingTestQuestionType =
   | "referencing"
   | "cloze-summary"
   | "cloze-summary-open"
+  | "sentence-completion"
   | "table-completion"
   | "matching"
   | "proofreading";
@@ -71,7 +72,7 @@ interface ReadingTestQuestion {
   difficultyLevel: DifficultyLevel;
   points: number;
   earnedPoints?: number;
-  /** Proofreading only: `{ [partId]: answer }` the AI judged acceptable though not in `answers`. Valid only while the student's answer is unchanged. */
+  /** Proofreading, open cloze and sentence completion only: `{ [partId]: answer }` the AI judged acceptable though not in `answers`. Valid only while the student's answer is unchanged. */
   aiAccepted?: Record<string, string>;
 }
 
