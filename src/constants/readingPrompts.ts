@@ -341,7 +341,7 @@ These are exam-style questions with several blanks/items in ONE question. They c
   - Each blank's answer is ONE word taken EXACTLY from the stated paragraph(s) (the "ONE word taken from the paragraph" format). Choose content words (nouns, verbs, adjectives) that carry the key idea, not articles/prepositions. The answer must be the only sensible word given the summary wording.
   - Put the instruction in "question" (e.g. "Complete the following summary of paragraph [1] using ONE word taken from the paragraph in each blank.").
 - table-completion:
-  - "layout" is "table" (comparison/classification — use "columns" for headers and rows with optional "label") or "flow" (a sequence of events/steps — each row is ONE box with a single cell, shown top to bottom with arrows; no columns/labels needed). Pick the layout that fits the text: flow for a process or chain of cause and effect, table for comparing things.
+  - "layout" is "table" (comparison/classification — use "columns" for headers and rows with optional "label") or "flow" (a sequence of events/steps — each row is ONE box with a single cell, shown top to bottom with arrows; no columns/labels needed). In a table, "columns" has one header per cell in a row; when rows have a "label", add an extra FIRST header (use "" if it needs no title) for the label column. Pick the layout that fits the text: flow for a process or chain of cause and effect, table for comparing things.
   - Cells are short note-style text with blanks written as {{id}}. Each {{id}} appears EXACTLY once across all cells, and every part id appears.
   - Each answer is ONE word taken EXACTLY from the stated paragraph(s). Some cells may have no blank (context).
 - matching:

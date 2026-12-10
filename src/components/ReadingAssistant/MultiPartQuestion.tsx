@@ -128,7 +128,11 @@ function MultiPartQuestion({ question, showResult, onChange }: MultiPartQuestion
         </div>
       );
     }
-    const columns = structure.columns ?? [];
+    const rawColumns = structure.columns ?? [];
+    const hasLabels = rows.some((row) => row.label !== undefined);
+    const cellCount = Math.max(0, ...rows.map((row) => row.cells.length));
+    // Headers describing only the data columns need a blank corner cell above the label column.
+    const columns = hasLabels && rawColumns.length === cellCount ? ["", ...rawColumns] : rawColumns;
     return (
       <div className="ml-6 mt-2 overflow-x-auto">
         <table className="w-full border-collapse text-sm">
