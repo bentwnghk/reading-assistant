@@ -950,7 +950,10 @@ function ReadingTest() {
               spacing: { before: 100, after: 100 },
             })
           );
-        } else if (isMultiPartType(question.type) && !multipartBlock) {
+        } else if (multipartBlock) {
+          // Multi-part with structure: every answer is already shown inline
+          // in the block above (green bold) — nothing more to add.
+        } else if (isMultiPartType(question.type)) {
           // Legacy structure-less questions: their answers are not rendered
           // inline anywhere, so keep the flat answer list for them.
           describeAnswerLines(question).forEach((line, i) => {
