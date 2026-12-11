@@ -35,6 +35,11 @@ import {
   AlignmentType,
   convertInchesToTwip,
   PageOrientation,
+  Table,
+  TableRow,
+  TableCell,
+  WidthType,
+  BorderStyle,
 } from "docx";
 import { saveAs } from "file-saver";
 import { Button } from "@/components/ui/button";
@@ -73,6 +78,8 @@ import {
   isQuestionAnswered,
   describeStructureLines,
   describeAnswerLines,
+  toRoman,
+  normalizeToken,
 } from "@/utils/readingTestGrading";
 
 const MIN_TOTAL_QUESTIONS = 10;
@@ -204,6 +211,318 @@ function TestResultScreen({
       {tier === "master" && <div className="absolute inset-0 pointer-events-none transition-opacity duration-700" style={{ background: "linear-gradient(90deg, transparent 0%, rgba(255,215,0,0.15) 50%, transparent 100%)", backgroundSize: "200% 100%", animation: "shimmer 3s linear infinite" }} />}
     </div>
   );
+}
+
+const TABLE_EDGE = { style: BorderStyle.SINGLE, size: 4, color: "9CA3AF" };
+const TABLE_HEADER_FILL = "F3F4F6";
+const TABLE_LABEL_FILL = "F9FAFB";
+const ANSWER_COLOR = "22C55E";
+const BLANK_TEXT = "________";
+const MARKER_REGEX = /\{\{\s*([^}\s]+)\s*\}\}/g;
+
+/** Split a proofreading line around its planted wrong word (token-level match, ignoring case/punctuation — same semantics as the grader). */
+function splitLineAroundWrong(
+  text: string,
+  wrong: string
+): { before: string; hit: string; after: string } | null {
+  const tokens = text.split(/(\s+)/);
+  let acc = "";
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (tok === "" || /^\s+$/.test(tok)) {
+      acc += tok;
+      continue;
+    }
+    if (normalizeToken(tok) === normalizeToken(wrong)) {
+      return { before: acc, hit: tok, after: tokens.slice(i + 1).join("") };
+    }
+    acc += tok;
+  }
+  return null;
+}
+
+/**
+ * Word export for every multi-part question type, mirroring
+ * MultiPartQuestion's on-screen rendering:
+ * - cloze-summary / cloze-summary-open / sentence-completion: boxed passage
+ *   with inline blanks.
+ * - table-completion: bordered table (table layout) or boxes joined by ↓
+ *   arrows (flow/"diagram" layout).
+ * - matching: choices table, then a prompts table with an answer column.
+ * - proofreading: numbered lines table with an answer column (the worksheet
+ *   keeps the planted wrong word unmarked — finding it is the exercise; the
+ *   answer key underlines it and shows `wrong → correction`, `✓` for clean
+ *   lines).
+ * Blanks appear as `(i) ________`; in the answer key the correct answer
+ * replaces the blank in green bold, so no separate answer list is needed.
+ * Returns null when there is no structure to draw (caller falls back to
+ * describeStructureLines / describeAnswerLines).
+ */
+function buildMultiPartBlock(
+  question: ReadingTestQuestion,
+  includeAnswers: boolean
+): (Paragraph | Table)[] | null {
+  const s = question.structure;
+  if (!s) return null;
+
+  const partIndex = (id: string) => s.parts.findIndex((p) => p.id === id);
+
+  // The correct answer, inline in green bold.
+  const answerRun = (part: ReadingTestPart): TextRun =>
+    new TextRun({ text: part.answers[0], bold: true, color: ANSWER_COLOR });
+
+  // A {{marker}} blank (or its inline answer) with its roman label.
+  const blankRuns = (id: string): TextRun[] => {
+    const idx = partIndex(id);
+    if (idx < 0) return [new TextRun({ text: BLANK_TEXT })];
+    return [
+      new TextRun({ text: `(${toRoman(idx + 1)}) ` }),
+      includeAnswers ? answerRun(s.parts[idx]) : new TextRun({ text: BLANK_TEXT }),
+    ];
+  };
+
+  // Marker-bearing text (passage / cell) as runs.
+  const textWithBlanks = (text: string): TextRun[] => {
+    const runs: TextRun[] = [];
+    let last = 0;
+    for (const m of text.matchAll(MARKER_REGEX)) {
+      if (m.index > last) runs.push(new TextRun({ text: text.slice(last, m.index) }));
+      runs.push(...blankRuns(m[1]));
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) runs.push(new TextRun({ text: text.slice(last) }));
+    return runs.length > 0 ? runs : [new TextRun({ text })];
+  };
+
+  const cellMargins = { top: 80, bottom: 80, left: 120, right: 120 };
+  const borders = { top: TABLE_EDGE, bottom: TABLE_EDGE, left: TABLE_EDGE, right: TABLE_EDGE };
+
+  const cell = (
+    content: string | TextRun[],
+    opts?: { fill?: string; bold?: boolean; width?: number }
+  ): TableCell =>
+    new TableCell({
+      borders,
+      margins: cellMargins,
+      shading: opts?.fill ? { fill: opts.fill } : undefined,
+      width: opts?.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
+      children: [
+        new Paragraph({
+          children:
+            typeof content === "string"
+              ? [new TextRun({ text: content, bold: opts?.bold })]
+              : content,
+          spacing: { after: 0 },
+        }),
+      ],
+    });
+
+  // Full-width single-cell box (cloze passages, flow diagram steps).
+  const box = (paragraphs: Paragraph[], fill?: string): Table =>
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          cantSplit: true,
+          children: [
+            new TableCell({
+              borders,
+              margins: cellMargins,
+              shading: fill ? { fill } : undefined,
+              children: paragraphs,
+            }),
+          ],
+        }),
+      ],
+    });
+
+  const spacer = () => new Paragraph({ text: "", spacing: { after: 80 } });
+
+  if (
+    question.type === "cloze-summary" ||
+    question.type === "cloze-summary-open" ||
+    question.type === "sentence-completion"
+  ) {
+    if (!s.passage) return null;
+    return [
+      box(
+        [new Paragraph({ children: textWithBlanks(s.passage), spacing: { after: 0 } })],
+        TABLE_LABEL_FILL
+      ),
+      spacer(),
+    ];
+  }
+
+  if (question.type === "table-completion") {
+    const rows = s.rows ?? [];
+    if (rows.length === 0) return null;
+
+    if (s.layout === "flow") {
+      // Diagram layout: each row is a full-width box; boxes are joined by ↓ arrows.
+      const block: (Paragraph | Table)[] = [];
+      rows.forEach((row, i) => {
+        const runs: TextRun[] = [];
+        row.cells.forEach((c, j) => {
+          if (j > 0) runs.push(new TextRun({ text: " " }));
+          runs.push(...textWithBlanks(c));
+        });
+        block.push(
+          box([new Paragraph({ children: runs, spacing: { after: 0 } })], TABLE_LABEL_FILL)
+        );
+        if (i < rows.length - 1) {
+          block.push(
+            new Paragraph({
+              text: "↓",
+              alignment: AlignmentType.CENTER,
+              spacing: { before: 60, after: 60 },
+            })
+          );
+        }
+      });
+      block.push(spacer());
+      return block;
+    }
+
+    // Table layout: optional header row + optional bold label column.
+    const hasLabels = rows.some((r) => r.label !== undefined);
+    const cellCount = Math.max(0, ...rows.map((r) => r.cells.length));
+    // Headers describing only the data columns need a blank corner cell above the label column.
+    const rawColumns = s.columns ?? [];
+    const columns =
+      hasLabels && rawColumns.length === cellCount ? ["", ...rawColumns] : rawColumns;
+    const gridMatches = columns.length === cellCount + (hasLabels ? 1 : 0);
+    const labelWidth = 18;
+    const dataWidth = Math.floor((100 - labelWidth) / Math.max(1, cellCount));
+
+    const tableRows: TableRow[] = [];
+    if (columns.length > 0) {
+      tableRows.push(
+        new TableRow({
+          tableHeader: true,
+          cantSplit: true,
+          children: columns.map((col, i) =>
+            cell(col, {
+              fill: TABLE_HEADER_FILL,
+              bold: true,
+              width: gridMatches ? (hasLabels && i === 0 ? labelWidth : dataWidth) : undefined,
+            })
+          ),
+        })
+      );
+    }
+    rows.forEach((row) => {
+      const cells: TableCell[] = [];
+      if (row.label !== undefined) {
+        cells.push(
+          cell(row.label, {
+            fill: TABLE_LABEL_FILL,
+            bold: true,
+            width: gridMatches ? labelWidth : undefined,
+          })
+        );
+      }
+      row.cells.forEach((c) =>
+        cells.push(cell(textWithBlanks(c), { width: gridMatches ? dataWidth : undefined }))
+      );
+      tableRows.push(new TableRow({ cantSplit: true, children: cells }));
+    });
+
+    return [
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: tableRows,
+      }),
+      spacer(),
+    ];
+  }
+
+  if (question.type === "matching") {
+    const choices = s.choices ?? [];
+    const prompts = s.prompts ?? [];
+    if (choices.length === 0 || prompts.length === 0) return null;
+
+    const choiceRows = choices.map((c) =>
+      new TableRow({
+        cantSplit: true,
+        children: [
+          cell(c.id, { fill: TABLE_LABEL_FILL, bold: true, width: 10 }),
+          cell(c.text),
+        ],
+      })
+    );
+    const promptRows = prompts.map((p) => {
+      const idx = partIndex(p.id);
+      const part = idx >= 0 ? s.parts[idx] : undefined;
+      return new TableRow({
+        cantSplit: true,
+        children: [
+          cell(idx >= 0 ? `(${toRoman(idx + 1)})` : "", {
+            fill: TABLE_LABEL_FILL,
+            bold: true,
+            width: 10,
+          }),
+          cell(p.text),
+          cell(includeAnswers && part ? [answerRun(part)] : BLANK_TEXT, { width: 18 }),
+        ],
+      });
+    });
+    return [
+      new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: choiceRows }),
+      spacer(),
+      new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: promptRows }),
+      spacer(),
+    ];
+  }
+
+  if (question.type === "proofreading") {
+    const lines = s.lines ?? [];
+    if (lines.length === 0) return null;
+    const rows = lines.map((line) => {
+      const idx = partIndex(line.id);
+      const part = idx >= 0 ? s.parts[idx] : undefined;
+      // The worksheet keeps the planted wrong word unmarked (finding it is the
+      // exercise); the answer key underlines it in the line.
+      const split =
+        includeAnswers && line.wrong ? splitLineAroundWrong(line.text, line.wrong) : null;
+      const textRuns: TextRun[] = split
+        ? [
+            ...(split.before ? [new TextRun({ text: split.before })] : []),
+            new TextRun({ text: split.hit, underline: {} }),
+            ...(split.after ? [new TextRun({ text: split.after })] : []),
+          ]
+        : [new TextRun({ text: line.text })];
+      const answerContent: string | TextRun[] =
+        includeAnswers && part
+          ? line.wrong
+            ? [
+                new TextRun({
+                  text: `${line.wrong} → ${part.answers[0]}`,
+                  bold: true,
+                  color: ANSWER_COLOR,
+                }),
+              ]
+            : [answerRun(part)]
+          : BLANK_TEXT;
+      return new TableRow({
+        cantSplit: true,
+        children: [
+          cell(idx >= 0 ? `(${toRoman(idx + 1)})` : "", {
+            fill: TABLE_LABEL_FILL,
+            bold: true,
+            width: 8,
+          }),
+          cell(textRuns),
+          cell(answerContent, { width: 26 }),
+        ],
+      });
+    });
+    return [
+      new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows }),
+      spacer(),
+    ];
+  }
+
+  return null;
 }
 
 function ReadingTest() {
@@ -489,7 +808,7 @@ function ReadingTest() {
     const title = docTitle || extractedText.split(/\n/).find((l) => l.trim()) || "Reading Test";
     const generatedAt = formatDateTime(new Date());
 
-    const children: Paragraph[] = [];
+    const children: (Paragraph | Table)[] = [];
 
     children.push(
       new Paragraph({
@@ -590,15 +909,23 @@ function ReadingTest() {
         });
       }
 
+      const multipartBlock = isMultiPartType(question.type)
+        ? buildMultiPartBlock(question, includeAnswers)
+        : null;
+
       if (isMultiPartType(question.type)) {
-        describeStructureLines(question).forEach((line) => {
-          children.push(
-            new Paragraph({
-              children: [new TextRun({ text: `   ${line}` })],
-              spacing: { after: 80 },
-            })
-          );
-        });
+        if (multipartBlock) {
+          children.push(...multipartBlock);
+        } else {
+          describeStructureLines(question).forEach((line) => {
+            children.push(
+              new Paragraph({
+                children: [new TextRun({ text: `   ${line}` })],
+                spacing: { after: 80 },
+              })
+            );
+          });
+        }
       }
 
       if (question.type === "short-answer") {
@@ -623,7 +950,9 @@ function ReadingTest() {
               spacing: { before: 100, after: 100 },
             })
           );
-        } else if (isMultiPartType(question.type)) {
+        } else if (isMultiPartType(question.type) && !multipartBlock) {
+          // Legacy structure-less questions: their answers are not rendered
+          // inline anywhere, so keep the flat answer list for them.
           describeAnswerLines(question).forEach((line, i) => {
             children.push(
               new Paragraph({

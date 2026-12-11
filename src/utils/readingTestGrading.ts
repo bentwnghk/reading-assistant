@@ -101,7 +101,7 @@ export function decodeMark(value: string | undefined): { index: number; word: st
   return { index, word: value.slice(sep + 1) };
 }
 
-function normalizeToken(s: string): string {
+export function normalizeToken(s: string): string {
   return s
     .toLowerCase()
     .replace(/[\u2018\u2019]/g, "'")
