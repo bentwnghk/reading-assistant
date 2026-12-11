@@ -127,6 +127,14 @@ const SKILL_LABELS: Record<string, string> = {
   "referencing": "detail",
 };
 
+// True/False/Not Given options — single source shared by the on-screen radio
+// group and the Word answer-key export so they can never drift apart.
+const TF_NG_OPTIONS = [
+  { value: "true", labelKey: "reading.readingTest.true" },
+  { value: "false", labelKey: "reading.readingTest.false" },
+  { value: "not-given", labelKey: "reading.readingTest.notGiven" },
+] as const;
+
 function ReadingTestGuide() {
   return (
     <GuideDialog
@@ -886,19 +894,17 @@ function ReadingTest() {
       }
 
       if (question.type === "true-false-not-given") {
-        const options = [
-          { label: t("reading.readingTest.true"), value: "true" },
-          { label: t("reading.readingTest.false"), value: "false" },
-          { label: t("reading.readingTest.notGiven"), value: "not-given" },
-        ];
-        const normalizedCorrectAnswer = question.correctAnswer.toLowerCase().trim();
-        options.forEach((opt) => {
+        // Same normalization as scoreQuestion: the AI returns "Not Given" with
+        // a space, the option value is hyphenated — collapse whitespace and
+        // hyphens so every T/F/NG answer highlights green, not just True/False.
+        const normalizedCorrectAnswer = question.correctAnswer.toLowerCase().trim().replace(/[-\s]+/g, "-");
+        TF_NG_OPTIONS.forEach((opt) => {
           const isCorrect = opt.value === normalizedCorrectAnswer;
           children.push(
             new Paragraph({
               children: [
                 new TextRun({
-                  text: `   ◯ ${opt.label}`,
+                  text: `   ◯ ${t(opt.labelKey)}`,
                   bold: isCorrect && includeAnswers,
                   color: isCorrect && includeAnswers ? "22C55E" : "000000",
                 }),
@@ -1125,18 +1131,20 @@ function ReadingTest() {
             disabled={showResult}
             className="space-y-2 ml-6"
           >
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="true" id={`${question.id}-true`} />
-              <Label htmlFor={`${question.id}-true`}>{t("reading.readingTest.true")}</Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="false" id={`${question.id}-false`} />
-              <Label htmlFor={`${question.id}-false`}>{t("reading.readingTest.false")}</Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="not-given" id={`${question.id}-not-given`} />
-              <Label htmlFor={`${question.id}-not-given`}>{t("reading.readingTest.notGiven")}</Label>
-            </div>
+            {TF_NG_OPTIONS.map((opt) => {
+              // Same normalization as scoreQuestion: the AI answers "Not Given"
+              // with a space, the stored value is hyphenated.
+              const isCorrect = showResult && opt.value === question.correctAnswer.toLowerCase().trim().replace(/[-\s]+/g, "-");
+              return (
+                <div
+                  key={opt.value}
+                  className={cn("flex items-center space-x-2", isCorrect && "text-green-600 font-medium")}
+                >
+                  <RadioGroupItem value={opt.value} id={`${question.id}-${opt.value}`} />
+                  <Label htmlFor={`${question.id}-${opt.value}`}>{t(opt.labelKey)}</Label>
+                </div>
+              );
+            })}
           </RadioGroup>
         )}
 
