@@ -4866,7 +4866,7 @@
       "changeSession": "Change",
       "help": {
         "title": "How to Create an Assignment",
-        "intro": "Turn one of your reading sessions into homework in two steps: pick the session and set the details, then choose the students who receive it.",
+        "intro": "Turn one of your reading sessions into homework in two steps: pick the session and set the details — including any required activities — then choose the students who receive it.",
         "items": {
           "session": {
             "name": "Pick a session",
@@ -4876,6 +4876,11 @@
             "name": "Set the details",
             "desc": "Give the assignment a title, plus an optional subject, due date and instructions students should follow."
           },
+          "required": {
+            "name": "Required activities",
+            "desc": "Tick which activities students must finish — reading test, vocab quiz, spelling, grammar quiz, grammar game (any one game counts). Nothing is pre-ticked: leave all unticked and the assignment completes at 100% progress as before. Students see a done/to-do checklist and the assignment is submitted automatically once every ticked activity is finished."
+          },
+
           "students": {
             "name": "Choose students",
             "desc": "Pick students from your classes, or load a saved roster (created by school admins) to select a whole group at once."
@@ -4888,7 +4893,7 @@
         "stepsTitle": "How it works",
         "steps": {
           "s1": "Click \"Create assignment\" and pick one of your reading sessions — use the search box to find it quickly, then press \"Continue\".",
-          "s2": "Fill in the title, subject, due date and instructions for the assignment.",
+          "s2": "Fill in the title, subject, due date and instructions, and tick any required activities — reading test, vocab quiz, spelling, grammar quiz or grammar game.",
           "s3": "Select the students who receive it (or load a saved roster), then press \"Create assignment\".",
           "s4": "Students find the assignment under My Assignments; open it anytime to see their progress and scores."
         },
@@ -4908,6 +4913,11 @@
             "name": "Edit the details",
             "desc": "Update the title, subject, due date or instructions. Changes apply to every assigned student as soon as you press Save."
           },
+          "required": {
+            "name": "Required activities are fixed",
+            "desc": "The required activities were ticked when the assignment was created and cannot be changed here. Students who already finished them stay submitted; students still working keep their checklist unchanged."
+          },
+
           "students": {
             "name": "Adjust the roster",
             "desc": "Add or remove students. Added students receive their own fresh copy right away; removed students' unopened copies are deleted — work they already started stays in their history."
@@ -4919,7 +4929,7 @@
         },
         "stepsTitle": "How it works",
         "steps": {
-          "s1": "Change the title, subject, due date or instructions as needed.",
+          "s1": "Change the title, subject, due date or instructions as needed. Required activities cannot be edited — they were fixed when the assignment was created.",
           "s2": "In the student list, tick students to add them or untick to remove them; students outside your classes appear as removable chips at the top.",
           "s3": "Press Save — added students receive their copy immediately, and removed students' unopened copies are deleted."
         },

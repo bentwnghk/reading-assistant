@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowLeftRight,
+  BadgeCheck,
   BookOpen,
   ClipboardList,
   Users,
@@ -406,6 +407,7 @@ export default function CreateAssignmentDialog({
               items={[
                 { key: "session", icon: BookOpen, bgClass: "bg-sky-500/10", iconClass: "text-sky-500" },
                 { key: "details", icon: ClipboardList, bgClass: "bg-amber-500/10", iconClass: "text-amber-500" },
+                { key: "required", icon: BadgeCheck, bgClass: "bg-violet-500/10", iconClass: "text-violet-500" },
                 { key: "students", icon: Users, bgClass: "bg-emerald-500/10", iconClass: "text-emerald-500" },
                 { key: "progress", icon: BarChart3, bgClass: "bg-indigo-500/10", iconClass: "text-indigo-500" },
               ]}

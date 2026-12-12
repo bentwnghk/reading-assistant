@@ -1105,6 +1105,7 @@ function EditDialog({
               itemsBaseKey="assignments.edit.help.items"
               items={[
                 { key: "details", icon: Pencil, bgClass: "bg-amber-500/10", iconClass: "text-amber-500" },
+                { key: "required", icon: BadgeCheck, bgClass: "bg-violet-500/10", iconClass: "text-violet-500" },
                 { key: "students", icon: Users, bgClass: "bg-emerald-500/10", iconClass: "text-emerald-500" },
                 { key: "snapshot", icon: BookOpen, bgClass: "bg-sky-500/10", iconClass: "text-sky-500" },
               ]}
