@@ -54,13 +54,14 @@ const VocabularySpelling = dynamic(
 const ReviewHistory = dynamic(() => import("./ReviewHistory"));
 const PhrasesTab = dynamic(() => import("./PhrasesTab"));
 
-const toEntry = (w: { word: string; syllabification?: string; partOfSpeech: string; englishDefinition: string; chineseDefinition: string; example?: string }): GlossaryEntry => ({
+const toEntry = (w: { word: string; syllabification?: string; partOfSpeech: string; englishDefinition: string; chineseDefinition: string; example?: string; exampleZh?: string }): GlossaryEntry => ({
   word: w.word,
   syllabification: w.syllabification || undefined,
   partOfSpeech: w.partOfSpeech,
   englishDefinition: w.englishDefinition,
   chineseDefinition: w.chineseDefinition,
   example: w.example || undefined,
+  exampleZh: w.exampleZh || undefined,
 });
 
 /**

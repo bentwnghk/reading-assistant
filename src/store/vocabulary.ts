@@ -100,6 +100,13 @@ interface VocabularyStoreActions {
     correct: boolean
   ) => Promise<VocabularySrsOutcome | null>;
   /**
+   * Stores the on-demand Traditional Chinese translation of a word's example
+   * sentence: optimistic local update, then PATCH /api/vocabulary/word to
+   * persist to user_vocabulary.example_zh. No-op in read-only student view.
+   * Returns false when the server write failed (local copy kept).
+   */
+  setWordExampleZh: (word: string, exampleZh: string) => Promise<boolean>;
+  /**
    * Soft-deletes the given word ids from My Vocabulary (server sets
    * hidden_at). Review-list queue entries carry client-only
    * "review-list-*" ids with no DB row — they are filtered out. Returns the
@@ -453,6 +460,36 @@ export const useVocabularyStore = create<
     } catch (error) {
       console.error("Failed to update review:", error);
       return null;
+    }
+  },
+
+  setWordExampleZh: async (word, exampleZh) => {
+    const state = get();
+    if (state.viewingUserId) return false;
+    const normalized = word.toLowerCase();
+    // Optimistic: the table shows the translation immediately; the PATCH
+    // below persists it to user_vocabulary.example_zh.
+    set((s) => ({
+      words: s.words.map((w) =>
+        w.word.toLowerCase() === normalized
+          ? { ...w, exampleZh, updatedAt: Date.now() }
+          : w
+      ),
+    }));
+    try {
+      const res = await fetch("/api/vocabulary/word", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ word, exampleZh }),
+      });
+      if (!res.ok) {
+        console.error("Failed to save example translation:", await res.text());
+        return false;
+      }
+      return true;
+    } catch (error) {
+      console.error("Failed to save example translation:", error);
+      return false;
     }
   },
 

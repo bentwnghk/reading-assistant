@@ -83,6 +83,8 @@ interface GlossaryEntry {
   englishDefinition: string;
   chineseDefinition: string;
   example?: string;
+  /** On-demand Traditional Chinese translation of `example` (per-row icon or "translate all"); persists inside the glossary JSONB. Reset when the glossary is regenerated. */
+  exampleZh?: string;
 }
 
 type GlossaryRating = "easy" | "medium" | "hard";
@@ -1020,6 +1022,8 @@ interface VocabularyWord {
   englishDefinition: string;
   chineseDefinition: string;
   example: string;
+  /** On-demand Traditional Chinese translation of `example` ('' when not translated); persisted in user_vocabulary.example_zh. */
+  exampleZh?: string;
   rating: GlossaryRating | null;
   srsCounts: { hard: number; medium: number };
   masteryLevel: VocabularyMasteryLevel;

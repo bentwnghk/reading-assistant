@@ -182,6 +182,7 @@ export type GenerationType =
   | "grammar-questions"
   | "grammar-lesson"
   | "sentence-analysis"
+  | "glossary-example-zh"
   | "tutor"
   | "reading-text"
   | "collocations";
@@ -331,6 +332,8 @@ interface ReadingActions {
   setQuestionAiAccepted: (questionId: string, accepted: Record<string, string> | undefined) => void;
   setGlossary: (entries: GlossaryEntry[]) => void;
   setGlossaryRating: (word: string, rating: GlossaryRating) => void;
+  /** Stores/updates the Traditional Chinese translation of one glossary entry's example sentence (persists via syncToAPI like setGlossaryRating). */
+  setGlossaryExampleZh: (word: string, exampleZh: string) => void;
   setGrammarTopics: (topics: GrammarTopic[]) => void;
   enrichGrammarTopic: (topicId: string, enrichment: Partial<GrammarTopic>) => void;
   setGrammarQuiz: (questions: GrammarQuizQuestion[]) => void;
@@ -869,6 +872,23 @@ export const useReadingStore = create(
         set((state) => {
           const newState = {
             glossaryRatings: { ...state.glossaryRatings, [word]: rating },
+            updatedAt: Date.now(),
+          };
+          syncToHistoryIfNeeded({ ...state, ...newState });
+          if (currentUserId && state.id) {
+            syncToAPI(state.id, newState);
+          }
+          return newState;
+        }),
+      setGlossaryExampleZh: (word, exampleZh) =>
+        set((state) => {
+          // Unknown word (e.g. the glossary was regenerated mid-generation):
+          // no-op instead of writing a translation into a mismatched entry.
+          if (!state.glossary.some((g) => g.word === word)) return state;
+          const newState = {
+            glossary: state.glossary.map((g) =>
+              g.word === word ? { ...g, exampleZh } : g
+            ),
             updatedAt: Date.now(),
           };
           syncToHistoryIfNeeded({ ...state, ...newState });

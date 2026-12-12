@@ -905,6 +905,20 @@ For each listed term, provide exactly ONE bilingual glossary entry. You MUST res
   **Respond with ONLY the JSON array, no markdown, no code blocks.`;
 }
 
+export function translateGlossaryExamplePrompt(word: string, example: string) {
+  return `Translate the following English example sentence into Traditional Chinese (繁體中文, Hong Kong usage).
+
+The sentence is a learning example for the vocabulary term "${word}". Translate it faithfully to how "${word}" is used in this sentence.
+
+<example>
+${example}
+</example>
+
+**Requirements:**
+- Use natural, fluent Traditional Chinese (繁體中文), not Simplified, suited for school students.
+- Respond with ONLY the translated sentence — no quotes, no pinyin, no word annotations, no explanations, no extra text.`;
+}
+
 export function suggestVocabularyPrompt(age: number, text: string, count: number, excludeWords?: string[]) {
   const schoolLevel = age <= 11 ? "primary" : age <= 15 ? "junior secondary" : "senior secondary/DSE";
 

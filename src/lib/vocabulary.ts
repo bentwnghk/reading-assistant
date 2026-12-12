@@ -31,6 +31,7 @@ function rowToVocabularyWord(row: Record<string, unknown>): VocabularyWord {
     englishDefinition: (row.english_definition as string) || "",
     chineseDefinition: (row.chinese_definition as string) || "",
     example: (row.example as string) || "",
+    exampleZh: (row.example_zh as string) || "",
     rating: (row.rating as GlossaryRating) || null,
     srsCounts: {
       hard: rawCounts?.hard ?? 0,
@@ -205,15 +206,16 @@ export async function upsertVocabularyFromGlossary(
     const upserted = await pool.query(
       `INSERT INTO user_vocabulary (
         user_id, word, syllabification, part_of_speech,
-        english_definition, chinese_definition, example,
+        english_definition, chinese_definition, example, example_zh,
         rating, source_session_ids, entry_type, created_at, updated_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $11)
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $12)
       ON CONFLICT (user_id, word) DO UPDATE SET
         syllabification = COALESCE(NULLIF(EXCLUDED.syllabification, ''), user_vocabulary.syllabification),
         part_of_speech = COALESCE(NULLIF(EXCLUDED.part_of_speech, ''), user_vocabulary.part_of_speech),
         english_definition = COALESCE(NULLIF(EXCLUDED.english_definition, ''), user_vocabulary.english_definition),
         chinese_definition = COALESCE(NULLIF(EXCLUDED.chinese_definition, ''), user_vocabulary.chinese_definition),
         example = COALESCE(NULLIF(EXCLUDED.example, ''), user_vocabulary.example),
+        example_zh = COALESCE(NULLIF(EXCLUDED.example_zh, ''), user_vocabulary.example_zh),
         rating = CASE
           WHEN user_vocabulary.rating IS NULL THEN EXCLUDED.rating
           WHEN EXCLUDED.rating IS NULL THEN user_vocabulary.rating
@@ -236,7 +238,7 @@ export async function upsertVocabularyFromGlossary(
             user_vocabulary.source_session_ids || EXCLUDED.source_session_ids
           ) elem
         ),
-        updated_at = $11
+        updated_at = $12
       RETURNING (xmax = 0) AS inserted`,
       [
         userId,
@@ -246,6 +248,7 @@ export async function upsertVocabularyFromGlossary(
         entry.englishDefinition || "",
         entry.chineseDefinition || "",
         entry.example || "",
+        entry.exampleZh || "",
         rating,
         JSON.stringify([sessionId]),
         entryType,
@@ -386,6 +389,7 @@ type WordData = {
   englishDefinition: string;
   chineseDefinition: string;
   example: string;
+  exampleZh?: string;
   source: VocabularySource;
   sharedBy: string | null;
 };
@@ -486,9 +490,9 @@ export async function recordSRSAction(
     await pool.query(
       `INSERT INTO user_vocabulary (
         id, user_id, word, syllabification, part_of_speech,
-        english_definition, chinese_definition, example,
+        english_definition, chinese_definition, example, example_zh,
         srs_counts, entry_type, created_at, updated_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)`,
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)`,
       [
         id, userId, normalizedWord,
         wordData.syllabification || "",
@@ -496,6 +500,7 @@ export async function recordSRSAction(
         wordData.englishDefinition || "",
         wordData.chineseDefinition || "",
         wordData.example || "",
+        wordData.exampleZh || "",
         JSON.stringify({ hard: ratingKey === "hard" ? 1 : 0, medium: ratingKey === "medium" ? 1 : 0 }),
         isMultiWordEntry(normalizedWord) ? "phrase" : "word",
         now,
@@ -552,6 +557,26 @@ export async function updateVocabularyReview(
 }
 
 /**
+ * Persists the on-demand Traditional Chinese translation of a word's example
+ * sentence (Languages icon / "Translate Examples" on /vocabulary, and the
+ * main-page glossary mirroring into the bank). The word always exists on the
+ * /vocabulary path; a missing row simply reports false.
+ */
+export async function setVocabularyWordExampleZh(
+  userId: string,
+  word: string,
+  exampleZh: string
+): Promise<boolean> {
+  const pool = getPool();
+  const { rowCount } = await pool.query(
+    `UPDATE user_vocabulary SET example_zh = $3, updated_at = $4
+     WHERE user_id = $1 AND word = $2`,
+    [userId, word.toLowerCase(), exampleZh, Date.now()]
+  );
+  return (rowCount ?? 0) > 0;
+}
+
+/**
  * Inserts a word row carrying the review outcome when a review PATCH arrives
  * for a word that was never synced into user_vocabulary (failed glossary
  * sync, or review racing the first sync). ON CONFLICT DO NOTHING guards the
@@ -572,10 +597,10 @@ export async function insertVocabularyWordOnReview(
   const { rowCount } = await pool.query(
     `INSERT INTO user_vocabulary (
       id, user_id, word, syllabification, part_of_speech,
-      english_definition, chinese_definition, example,
+      english_definition, chinese_definition, example, example_zh,
       entry_type, mastery_level, review_count, correct_count,
       last_reviewed_at, next_review_at, created_at, updated_at
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1, $11, $12, $13, $12, $12)
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $12, $13, $14, $13, $13)
     ON CONFLICT (user_id, word) DO NOTHING`,
     [
       crypto.randomUUID(),
@@ -586,6 +611,7 @@ export async function insertVocabularyWordOnReview(
       wordData?.englishDefinition || "",
       wordData?.chineseDefinition || "",
       wordData?.example || "",
+      wordData?.exampleZh || "",
       isMultiWordEntry(normalizedWord) ? "phrase" : "word",
       masteryLevel,
       correct ? 1 : 0,
@@ -932,7 +958,7 @@ export async function shareVocabularyWords(
 
   const { rows: senderRows } = await pool.query(
     `SELECT id, word, syllabification, part_of_speech, english_definition,
-            chinese_definition, example, rating
+            chinese_definition, example, example_zh, rating
      FROM user_vocabulary
      WHERE user_id = $1 AND id = ANY($2::text[])`,
     [senderId, wordIds]
@@ -963,9 +989,9 @@ export async function shareVocabularyWords(
       await pool.query(
         `INSERT INTO user_vocabulary (
           user_id, word, syllabification, part_of_speech,
-          english_definition, chinese_definition, example,
+          english_definition, chinese_definition, example, example_zh,
           rating, shared_by, created_at, updated_at
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)`,
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)`,
         [
           recipientId,
           row.word,
@@ -974,6 +1000,7 @@ export async function shareVocabularyWords(
           row.english_definition || "",
           row.chinese_definition || "",
           row.example || "",
+          row.example_zh || "",
           row.rating || null,
           senderId,
           now,

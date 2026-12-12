@@ -14,6 +14,8 @@ import {
   UserCheck,
   ListChecks,
   Volume2,
+  Languages,
+  LoaderCircle,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useVocabularyStore } from "@/store/vocabulary";
 import { useSettingStore } from "@/store/setting";
+import { useVocabularyExampleTranslation } from "@/hooks/useVocabularyExampleTranslation";
 import { getMasteryColor, isDueForReview } from "@/utils/srs";
 import { formatDateLong } from "@/utils/formatDate";
 import { speakWord, stopSpeaking, unlockAudio } from "@/utils/tts";
@@ -74,6 +77,16 @@ function VocabularyTable() {
     openaicompatibleApiProxy,
   } = useSettingStore();
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // On-demand Chinese translation of example sentences (persisted to
+  // user_vocabulary.example_zh via the vocabulary store).
+  const {
+    translateOne,
+    translateAll,
+    translatingWord,
+    isBatchTranslating,
+    hiddenWords,
+  } = useVocabularyExampleTranslation();
 
   const handleSpeak = useCallback(
     async (word: string) => {
@@ -190,6 +203,57 @@ function VocabularyTable() {
     [sortField]
   );
 
+  // Translate-all scope: this table's entries (non-phrases), narrowed to the
+  // active review list when one is being viewed.
+  const translatableWords = useMemo(() => {
+    const base = activeReviewListWordIds
+      ? words.filter((w) => activeReviewListWordIds.has(w.id))
+      : words.filter((w) => w.entryType !== "phrase");
+    return base.filter((w) => w.example);
+  }, [words, activeReviewListWordIds]);
+  const pendingExampleCount = translatableWords.filter((w) => !w.exampleZh).length;
+
+  // Example cell with an on-demand Chinese translation toggle (same UX as the
+  // main-page glossary): the Languages icon generates (then shows/hides) the
+  // translation below the sentence. The translation itself comes from the
+  // persisted `exampleZh` field.
+  const renderExampleCell = (w: VocabularyWord) => {
+    if (!w.example) return "-";
+    const example = w.example;
+    const isTranslating = translatingWord === w.word;
+    const isHidden = hiddenWords.has(w.word);
+    return (
+      <div className="space-y-1">
+        <div className="flex items-start gap-1">
+          <span className="italic">{example}</span>
+          <button
+            type="button"
+            onClick={() => translateOne(w.word, example)}
+            disabled={readOnly || isBatchTranslating || (!!translatingWord && !isTranslating)}
+            className="shrink-0 rounded-md p-1 hover:bg-accent"
+            aria-label={t("reading.glossary.translateExample")}
+            aria-pressed={!!w.exampleZh && !isHidden}
+            title={t("reading.glossary.translateExample")}
+          >
+            {isTranslating ? (
+              <LoaderCircle className="h-4 w-4 animate-spin text-muted-foreground" />
+            ) : (
+              <Languages
+                className={cn(
+                  "h-4 w-4",
+                  w.exampleZh && !isHidden ? "text-primary" : "text-muted-foreground"
+                )}
+              />
+            )}
+          </button>
+        </div>
+        {w.exampleZh && !isHidden && (
+          <p className="font-noto-sans-tc not-italic text-sm text-foreground/80">{w.exampleZh}</p>
+        )}
+      </div>
+    );
+  };
+
   const allSelected =
     pagedWords.length > 0 &&
     pagedWords.every((w) => selectedWordIds.has(w.id));
@@ -263,6 +327,22 @@ function VocabularyTable() {
           />
         </div>
         <div className="flex items-center gap-1.5 flex-wrap justify-end">
+          {(pendingExampleCount > 0 || isBatchTranslating) && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => translateAll(translatableWords)}
+              disabled={readOnly || isBatchTranslating}
+              className="h-9"
+            >
+              {isBatchTranslating ? (
+                <LoaderCircle className="h-3.5 w-3.5 mr-1 animate-spin" />
+              ) : (
+                <Languages className="h-3.5 w-3.5 mr-1" />
+              )}
+              {t("reading.glossary.translateExamples")}
+            </Button>
+          )}
           <Button
             variant={filterRating !== "all" ? "default" : "outline"}
             size="sm"
@@ -497,8 +577,8 @@ function VocabularyTable() {
                 <TableCell className="font-noto-sans-tc">
                   {w.chineseDefinition}
                 </TableCell>
-                <TableCell className="text-muted-foreground italic">
-                  {w.example || "-"}
+                <TableCell className="text-muted-foreground">
+                  {renderExampleCell(w)}
                 </TableCell>
                 <TableCell>
                   <span className={cn(

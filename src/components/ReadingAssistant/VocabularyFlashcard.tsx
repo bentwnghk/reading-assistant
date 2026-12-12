@@ -519,6 +519,11 @@ function VocabularyFlashcard({ glossary, mergedRatings, onWordAction, onComplete
                   <div className="text-base italic">
                     &ldquo;{highlightWord(currentEntry.example, currentEntry.word)}&rdquo;
                   </div>
+                  {currentEntry.exampleZh && (
+                    <div className="mt-2 text-sm font-noto-sans-tc text-foreground/80">
+                      {currentEntry.exampleZh}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

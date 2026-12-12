@@ -1,8 +1,10 @@
 "use client";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import i18next from "i18next";
 import { toast } from "sonner";
-import { BookMarked, LoaderCircle, FileDown, FileSpreadsheet, ChevronDown, Table, Layers, ClipboardList, SpellCheck, ArrowUpDown, ExternalLink, Sword, Combine, Volume2, Info, Wand2, ListPlus } from "lucide-react";
+import { generateText } from "ai";
+import { BookMarked, LoaderCircle, FileDown, FileSpreadsheet, ChevronDown, Table, Layers, ClipboardList, SpellCheck, ArrowUpDown, ExternalLink, Sword, Combine, Volume2, Info, Wand2, ListPlus, Languages } from "lucide-react";
 import Link from "next/link";
 import {
   Document,
@@ -51,6 +53,10 @@ import { useSettingStore } from "@/store/setting";
 import { useVocabularyStore } from "@/store/vocabulary";
 import { useBattleStore } from "@/store/battle";
 import useReadingAssistant from "@/hooks/useReadingAssistant";
+import useModelProvider from "@/hooks/useAiProvider";
+import { parseError } from "@/utils/error";
+import { translateGlossaryExamplePrompt } from "@/constants/readingPrompts";
+import { sanitizeExampleTranslation } from "@/utils/text";
 import { speakWord, stopSpeaking, unlockAudio } from "@/utils/tts";
 import { MIN_GAME_WORDS } from "@/utils/vocabulary";
 
@@ -68,9 +74,12 @@ function isMultiWord(word: string): boolean {
   return word.trim().split(/\s+/).length > 1;
 }
 
+/** Parallel AI calls used by the "translate all examples" batch. */
+const TRANSLATE_EXAMPLES_CONCURRENCY = 4;
+
 function Glossary() {
   const { t } = useTranslation();
-  const { extractedText, highlightedWords, glossary } = useReadingStore();
+  const { extractedText, highlightedWords, glossary, setGlossaryExampleZh, setGenerating } = useReadingStore();
   const { activeGenerations, generateGlossary, suggestVocabulary } = useReadingAssistant();
   const {
     mode,
@@ -80,12 +89,23 @@ function Glossary() {
     ttsPlaybackRate,
     openaicompatibleApiKey,
     openaicompatibleApiProxy,
+    sentenceAnalysisModel,
   } = useSettingStore();
   const [activeTab, setActiveTab] = useState<TabType>("table");
   const [sortField, setSortField] = useState<SortField>(null);
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
   const [reviewListOpen, setReviewListOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const { createModelProvider } = useModelProvider();
+
+  // On-demand Chinese translation of example sentences (Words/Phrases tables).
+  // Translations live on the glossary entry (`exampleZh`) — persisted to the DB
+  // via the store's syncToAPI (localStorage for anonymous users), so they
+  // survive SPA navigation and page reloads. Only view state stays
+  // component-local: which rows are collapsed, and which single row is
+  // generating right now (granular per-row class, like evaluatingId).
+  const [hiddenExampleWords, setHiddenExampleWords] = useState<Set<string>>(new Set());
+  const [translatingExampleWord, setTranslatingExampleWord] = useState<string | null>(null);
 
   const handleSpeak = useCallback(
     async (word: string) => {
@@ -182,6 +202,127 @@ function Glossary() {
     }
   }, [sortField, sortOrder]);
 
+  // Languages icon on an example sentence: first click generates the
+  // Traditional Chinese translation via AI and persists it on the glossary
+  // entry (store → DB); further clicks toggle visibility (no re-billing).
+  // One single-row translation at a time, and never while "translate all" runs.
+  const isTranslatingAll = !!activeGenerations["glossary-example-zh"];
+  // Mirror a fresh translation into the /vocabulary word bank immediately, so
+  // it shows on /vocabulary without waiting for the next glossary sync (the
+  // sync upsert also carries exampleZh with a blank-never-clobbers rule; this
+  // PATCH keeps the bank in lockstep right away). Fire-and-forget.
+  const persistExampleZhToBank = useCallback((word: string, translation: string) => {
+    fetch("/api/vocabulary/word", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ word, exampleZh: translation }),
+    }).catch(() => {});
+  }, []);
+  const handleTranslateExample = useCallback(
+    async (word: string, example: string) => {
+      if (useReadingStore.getState().glossary.find((g) => g.word === word)?.exampleZh) {
+        setHiddenExampleWords((prev) => {
+          const next = new Set(prev);
+          if (next.has(word)) {
+            next.delete(word);
+          } else {
+            next.add(word);
+          }
+          return next;
+        });
+        return;
+      }
+      if (translatingExampleWord || isTranslatingAll) return;
+      setTranslatingExampleWord(word);
+      try {
+        const provider = await createModelProvider(sentenceAnalysisModel);
+        const result = await generateText({
+          model: provider,
+          prompt: translateGlossaryExamplePrompt(word, example),
+        });
+        const translation = sanitizeExampleTranslation(result.text);
+        if (translation) {
+          setGlossaryExampleZh(word, translation);
+          persistExampleZhToBank(word, translation);
+          // Make sure the fresh translation is the visible one.
+          setHiddenExampleWords((prev) => {
+            const next = new Set(prev);
+            next.delete(word);
+            return next;
+          });
+        }
+      } catch (error) {
+        toast.error(parseError(error));
+      } finally {
+        setTranslatingExampleWord(null);
+      }
+    },
+    [translatingExampleWord, isTranslatingAll, sentenceAnalysisModel, createModelProvider, setGlossaryExampleZh, persistExampleZhToBank],
+  );
+
+  // One-click translation of every example sentence that doesn't have a
+  // translation yet (Words + Phrases entries — one click covers the whole
+  // glossary). Small concurrency pool; each result is written to the store as
+  // it lands, so the table fills in progressively and completed translations
+  // persist. Loading state is store-level (`activeGenerations`) so the spinner
+  // survives SPA navigation (§A); a session switch mid-batch aborts before
+  // writing into another session's glossary (same guard as sentence analysis).
+  const handleTranslateAllExamples = useCallback(async () => {
+    if (useReadingStore.getState().activeGenerations["glossary-example-zh"]) return;
+    const sessionId = useReadingStore.getState().id;
+    const pending = useReadingStore
+      .getState()
+      .glossary.filter((e): e is GlossaryEntry & { example: string } => !!e.example && !e.exampleZh);
+    if (pending.length === 0) return;
+
+    setGenerating("glossary-example-zh", true);
+    let cursor = 0;
+    let failed = 0;
+    const isStale = () => useReadingStore.getState().id !== sessionId;
+    const worker = async () => {
+      while (cursor < pending.length && !isStale()) {
+        const entry = pending[cursor++];
+        try {
+          const provider = await createModelProvider(sentenceAnalysisModel);
+          const result = await generateText({
+            model: provider,
+            prompt: translateGlossaryExamplePrompt(entry.word, entry.example),
+          });
+          if (isStale()) return;
+          const translation = sanitizeExampleTranslation(result.text);
+          if (translation) {
+            setGlossaryExampleZh(entry.word, translation);
+            persistExampleZhToBank(entry.word, translation);
+          }
+        } catch {
+          failed += 1;
+        }
+      }
+    };
+    try {
+      await Promise.all(
+        Array.from({ length: Math.min(TRANSLATE_EXAMPLES_CONCURRENCY, pending.length) }, () => worker())
+      );
+      if (isStale()) {
+        toast.warning(i18next.t("reading.generationCancelled"));
+        return;
+      }
+      if (failed > 0) {
+        toast.warning(t("reading.glossary.translateExamplesFailed", { count: failed }));
+      }
+    } finally {
+      if (useReadingStore.getState().id === sessionId) {
+        setGenerating("glossary-example-zh", false);
+      }
+    }
+  }, [sentenceAnalysisModel, createModelProvider, setGlossaryExampleZh, persistExampleZhToBank, setGenerating, t]);
+
+  // Examples still missing a translation — drives the "Translate Examples" button.
+  const pendingExampleCount = useMemo(
+    () => glossary.filter((entry) => entry.example && !entry.exampleZh).length,
+    [glossary]
+  );
+
   // Shared by the flashcard, the spelling game and the vocabulary quiz —
   // PATCHes {word, correct} so the server advances mastery_level, review/
   // correct counts, last_reviewed_at and next_review_at from the
@@ -207,6 +348,7 @@ function Glossary() {
               englishDefinition: entry.englishDefinition || "",
               chineseDefinition: entry.chineseDefinition || "",
               example: entry.example || "",
+              exampleZh: entry.exampleZh || "",
               source: "own",
               sharedBy: null,
             },
@@ -297,6 +439,9 @@ function Glossary() {
       const docTitle = useReadingStore.getState().docTitle || "Glossary";
       const generatedAt = formatDateTime(new Date());
 
+      // The Chinese-example column appears once translations exist (all
+      // examples translated via "Translate Examples" or per-row icons).
+      const includeExampleZh = sortedGlossary.some((entry) => entry.exampleZh);
       const colHeaders = [
         t("reading.glossary.word"),
         t("reading.glossary.syllabification"),
@@ -305,6 +450,7 @@ function Glossary() {
         t("reading.glossary.chineseDefinition"),
         t("reading.glossary.example"),
       ];
+      if (includeExampleZh) colHeaders.push(t("reading.glossary.exampleZh"));
 
       const headerRow = new DocxTableRow({
         tableHeader: true,
@@ -322,22 +468,24 @@ function Glossary() {
                   spacing: { before: 60, after: 60 },
                 }),
               ],
-              width: { size: 100 / 6, type: WidthType.PERCENTAGE },
+              width: { size: 100 / colHeaders.length, type: WidthType.PERCENTAGE },
             })
         ),
       });
 
       const dataRows = sortedGlossary.map((entry, rowIdx) => {
         const isAlt = rowIdx % 2 === 1;
+        const cells = [
+          entry.word,
+          entry.syllabification || "",
+          entry.partOfSpeech || "",
+          entry.englishDefinition,
+          entry.chineseDefinition,
+          entry.example || "",
+        ];
+        if (includeExampleZh) cells.push(entry.exampleZh || "");
         return new DocxTableRow({
-          children: [
-            entry.word,
-            entry.syllabification || "",
-            entry.partOfSpeech || "",
-            entry.englishDefinition,
-            entry.chineseDefinition,
-            entry.example || "",
-          ].map(
+          children: cells.map(
             (cellText) =>
               new DocxTableCell({
                 ...(isAlt ? { shading: ALT_ROW_SHADING } : {}),
@@ -348,7 +496,7 @@ function Glossary() {
                     spacing: { before: 60, after: 60 },
                   }),
                 ],
-                width: { size: 100 / 6, type: WidthType.PERCENTAGE },
+                width: { size: 100 / cells.length, type: WidthType.PERCENTAGE },
               })
           ),
         });
@@ -431,6 +579,9 @@ function Glossary() {
         },
       });
 
+      // The Chinese-example column appears once translations exist (all
+      // examples translated via "Translate Examples" or per-row icons).
+      const includeExampleZh = glossary.some((entry) => entry.exampleZh);
       const colHeaders = [
         t("reading.glossary.word"),
         t("reading.glossary.syllabification"),
@@ -439,6 +590,7 @@ function Glossary() {
         t("reading.glossary.chineseDefinition"),
         t("reading.glossary.example"),
       ];
+      if (includeExampleZh) colHeaders.push(t("reading.glossary.exampleZh"));
 
       worksheet.columns = [
         { header: colHeaders[0], key: "word", width: 20 },
@@ -447,6 +599,9 @@ function Glossary() {
         { header: colHeaders[3], key: "englishDefinition", width: 40 },
         { header: colHeaders[4], key: "chineseDefinition", width: 30 },
         { header: colHeaders[5], key: "example", width: 45 },
+        ...(includeExampleZh
+          ? [{ header: colHeaders[6], key: "exampleZh", width: 45 }]
+          : []),
       ];
 
       glossary.forEach((entry) => {
@@ -457,6 +612,7 @@ function Glossary() {
           englishDefinition: entry.englishDefinition,
           chineseDefinition: entry.chineseDefinition,
           example: entry.example || "",
+          ...(includeExampleZh ? { exampleZh: entry.exampleZh || "" } : {}),
         });
       });
 
@@ -496,7 +652,7 @@ function Glossary() {
               fgColor: { argb: "EAF2FB" },
             };
           }
-          if (colNumber === 5) {
+          if (colNumber === 5 || colNumber === 7) {
             cell.font = { name: "Microsoft JhengHei", size: 11 };
           } else {
             cell.font = { size: 11 };
@@ -507,7 +663,7 @@ function Glossary() {
       worksheet.views = [{ state: "frozen", ySplit: 1 }];
       worksheet.autoFilter = {
         from: { row: 1, column: 1 },
-        to: { row: worksheet.rowCount, column: 6 },
+        to: { row: worksheet.rowCount, column: includeExampleZh ? 7 : 6 },
       };
 
       const buffer = await workbook.xlsx.writeBuffer();
@@ -565,6 +721,46 @@ function Glossary() {
           </div>
         );
       }
+      // Example cell with an on-demand Chinese translation toggle: the Languages
+      // icon generates (then shows/hides) the translation below the sentence.
+      // The translation itself comes from the persisted `exampleZh` entry field.
+      const renderExampleCell = (entry: GlossaryEntry) => {
+        if (!entry.example) return "-";
+        const example = entry.example;
+        const translation = entry.exampleZh;
+        const isHidden = hiddenExampleWords.has(entry.word);
+        const isTranslating = translatingExampleWord === entry.word;
+        return (
+          <div className="space-y-1">
+            <div className="flex items-start gap-1">
+              <span className="italic">{example}</span>
+              <button
+                type="button"
+                onClick={() => handleTranslateExample(entry.word, example)}
+                disabled={isTranslatingAll || (!!translatingExampleWord && !isTranslating)}
+                className="shrink-0 rounded-md p-1 hover:bg-accent"
+                aria-label={t("reading.glossary.translateExample")}
+                aria-pressed={!!translation && !isHidden}
+                title={t("reading.glossary.translateExample")}
+              >
+                {isTranslating ? (
+                  <LoaderCircle className="h-4 w-4 animate-spin text-muted-foreground" />
+                ) : (
+                  <Languages
+                    className={cn(
+                      "h-4 w-4",
+                      translation && !isHidden ? "text-primary" : "text-muted-foreground"
+                    )}
+                  />
+                )}
+              </button>
+            </div>
+            {translation && !isHidden && (
+              <p className="font-noto-sans-tc not-italic text-sm text-foreground/80">{translation}</p>
+            )}
+          </div>
+        );
+      };
       return (
         <div className="overflow-x-auto">
           <DataTable>
@@ -608,8 +804,8 @@ function Glossary() {
                   <TableCell className="text-muted-foreground italic text-xs">{entry.partOfSpeech || "-"}</TableCell>
                   <TableCell>{entry.englishDefinition}</TableCell>
                   <TableCell className="font-noto-sans-tc">{entry.chineseDefinition}</TableCell>
-                  <TableCell className="text-muted-foreground italic">
-                    {entry.example || "-"}
+                  <TableCell className="text-muted-foreground">
+                    {renderExampleCell(entry)}
                   </TableCell>
                 </TableRow>
               ))}
@@ -692,6 +888,21 @@ function Glossary() {
                 <ListPlus className="h-4 w-4" />
                 <span>{t("reading.glossary.addToReviewList")}</span>
               </Button>
+              {(pendingExampleCount > 0 || isTranslatingAll) && (
+                <Button
+                  onClick={handleTranslateAllExamples}
+                  disabled={isTranslatingAll}
+                  variant="secondary"
+                  size="sm"
+                >
+                  {isTranslatingAll ? (
+                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Languages className="h-4 w-4" />
+                  )}
+                  <span>{t("reading.glossary.translateExamples")}</span>
+                </Button>
+              )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="secondary" size="sm">

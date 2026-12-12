@@ -24,6 +24,7 @@ type ExportWord = Pick<
   | "englishDefinition"
   | "chineseDefinition"
   | "example"
+  | "exampleZh"
 >;
 
 function renderTextAsImage(
@@ -129,45 +130,60 @@ export async function exportGlossaryDocx(
 
   const sorted = [...words].sort((a, b) => a.word.localeCompare(b.word));
 
+  // The Chinese-example column appears once translations exist (generated via
+  // the Languages icons / "Translate Examples"); widths rebalance to fit.
+  const includeExampleZh = words.some((w) => w.exampleZh);
+  const colWidths = includeExampleZh
+    ? { index: 5, word: 14, pos: 7, enDef: 24, zhDef: 18, example: 16, exampleZh: 16 }
+    : { index: 5, word: 18, pos: 8, enDef: 30, zhDef: 22, example: 17, exampleZh: 0 };
+
   const headerRow = new TableRow({
     tableHeader: true,
     children: [
       new TableCell({
         children: [new Paragraph({ children: [new TextRun({ text: "#", bold: true })] })],
-        width: { size: 5, type: WidthType.PERCENTAGE },
+        width: { size: colWidths.index, type: WidthType.PERCENTAGE },
         shading: { type: ShadingType.SOLID, color: "E5E7EB" },
         verticalAlign: VerticalAlign.CENTER,
       }),
       new TableCell({
         children: [new Paragraph({ children: [new TextRun({ text: "Word", bold: true })] })],
-        width: { size: 18, type: WidthType.PERCENTAGE },
+        width: { size: colWidths.word, type: WidthType.PERCENTAGE },
         shading: { type: ShadingType.SOLID, color: "E5E7EB" },
         verticalAlign: VerticalAlign.CENTER,
       }),
       new TableCell({
         children: [new Paragraph({ children: [new TextRun({ text: "PoS", bold: true })] })],
-        width: { size: 8, type: WidthType.PERCENTAGE },
+        width: { size: colWidths.pos, type: WidthType.PERCENTAGE },
         shading: { type: ShadingType.SOLID, color: "E5E7EB" },
         verticalAlign: VerticalAlign.CENTER,
       }),
       new TableCell({
         children: [new Paragraph({ children: [new TextRun({ text: "English Definition", bold: true })] })],
-        width: { size: 30, type: WidthType.PERCENTAGE },
+        width: { size: colWidths.enDef, type: WidthType.PERCENTAGE },
         shading: { type: ShadingType.SOLID, color: "E5E7EB" },
         verticalAlign: VerticalAlign.CENTER,
       }),
       new TableCell({
         children: [new Paragraph({ children: [new TextRun({ text: "Chinese Definition", bold: true })] })],
-        width: { size: 22, type: WidthType.PERCENTAGE },
+        width: { size: colWidths.zhDef, type: WidthType.PERCENTAGE },
         shading: { type: ShadingType.SOLID, color: "E5E7EB" },
         verticalAlign: VerticalAlign.CENTER,
       }),
       new TableCell({
         children: [new Paragraph({ children: [new TextRun({ text: "Example", bold: true })] })],
-        width: { size: 17, type: WidthType.PERCENTAGE },
+        width: { size: colWidths.example, type: WidthType.PERCENTAGE },
         shading: { type: ShadingType.SOLID, color: "E5E7EB" },
         verticalAlign: VerticalAlign.CENTER,
       }),
+      ...(includeExampleZh
+        ? [new TableCell({
+            children: [new Paragraph({ children: [new TextRun({ text: "Example (Chinese)", bold: true })] })],
+            width: { size: colWidths.exampleZh, type: WidthType.PERCENTAGE },
+            shading: { type: ShadingType.SOLID, color: "E5E7EB" },
+            verticalAlign: VerticalAlign.CENTER,
+          })]
+        : []),
     ],
   });
 
@@ -223,6 +239,18 @@ export async function exportGlossaryDocx(
             ],
             verticalAlign: VerticalAlign.CENTER,
           }),
+          ...(includeExampleZh
+            ? [new TableCell({
+                children: [
+                  new Paragraph({
+                    children: [
+                      new TextRun({ text: w.exampleZh || "-", color: "444444" }),
+                    ],
+                  }),
+                ],
+                verticalAlign: VerticalAlign.CENTER,
+              })]
+            : []),
         ],
       })
   );

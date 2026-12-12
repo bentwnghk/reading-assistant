@@ -677,6 +677,7 @@ CREATE TABLE user_vocabulary (
   english_definition TEXT DEFAULT '',
   chinese_definition TEXT DEFAULT '',
   example TEXT DEFAULT '',
+  example_zh TEXT DEFAULT '',
   rating TEXT DEFAULT NULL CHECK (rating IS NULL OR rating IN ('easy', 'medium', 'hard')),
   mastery_level INTEGER NOT NULL DEFAULT 0 CHECK (mastery_level BETWEEN 0 AND 5),
   review_count INTEGER NOT NULL DEFAULT 0,

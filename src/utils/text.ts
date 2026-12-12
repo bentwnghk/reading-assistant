@@ -280,3 +280,12 @@ export function sanitizeSentenceAnalysis(
 
   return trimmed;
 }
+
+/** Strips wrapping quotes an LLM may add around a translated example sentence. */
+export function sanitizeExampleTranslation(text: string): string {
+  return text
+    .trim()
+    .replace(/^["「『"']+'?/, "")
+    .replace(/["「『"']+'?$/, "")
+    .trim();
+}

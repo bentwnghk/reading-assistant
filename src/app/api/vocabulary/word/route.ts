@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { recordSRSAction, updateVocabularyReview, insertVocabularyWordOnReview, getVocabularyWordMastery } from "@/lib/vocabulary";
+import { recordSRSAction, updateVocabularyReview, insertVocabularyWordOnReview, getVocabularyWordMastery, setVocabularyWordExampleZh } from "@/lib/vocabulary";
 import { calculateNextReview } from "@/utils/srs";
 
 export async function PATCH(request: Request) {
@@ -11,7 +11,7 @@ export async function PATCH(request: Request) {
 
   try {
     const body = await request.json();
-    const { word, srsAction, wordData, correct, masteryLevel, nextReviewAt } = body as {
+    const { word, srsAction, wordData, correct, masteryLevel, nextReviewAt, exampleZh } = body as {
       word: string;
       srsAction?: SRSAction;
       wordData?: {
@@ -20,12 +20,14 @@ export async function PATCH(request: Request) {
         englishDefinition: string;
         chineseDefinition: string;
         example: string;
+        exampleZh?: string;
         source: VocabularySource;
         sharedBy: string | null;
       };
       correct?: boolean;
       masteryLevel?: VocabularyMasteryLevel;
       nextReviewAt?: number;
+      exampleZh?: string;
     };
 
     if (!word) {
@@ -35,6 +37,13 @@ export async function PATCH(request: Request) {
     if (srsAction) {
       const result = await recordSRSAction(session.user.id, word, srsAction, wordData ?? undefined);
       return NextResponse.json({ success: true, rating: result.rating, srsCounts: result.srsCounts, id: result.id, source: result.source });
+    }
+
+    // Persist an on-demand example-sentence translation (Languages icon /
+    // "Translate Examples" on /vocabulary and the main-page glossary).
+    if (typeof exampleZh === "string" && exampleZh.trim()) {
+      const updated = await setVocabularyWordExampleZh(session.user.id, word, exampleZh.trim());
+      return NextResponse.json({ success: updated });
     }
 
     if (typeof correct === "boolean" && typeof masteryLevel === "number" && typeof nextReviewAt === "number") {
