@@ -727,7 +727,18 @@ function Glossary() {
       const toggleAllExampleTranslations = () => {
         if (translatedEntries.length === 0) return;
         const allHidden = translatedEntries.every((e) => hiddenExampleWords.has(e.word));
-        setHiddenExampleWords(allHidden ? new Set<string>() : new Set(translatedEntries.map((e) => e.word)));
+        // Scope the flip to THIS table's words: words and phrases share one
+        // hidden-set, so replacing it wholesale would clobber the other
+        // table's per-row hidden entries (its header state must survive).
+        setHiddenExampleWords((prev) => {
+          const next = new Set(prev);
+          if (allHidden) {
+            translatedEntries.forEach((e) => next.delete(e.word));
+          } else {
+            translatedEntries.forEach((e) => next.add(e.word));
+          }
+          return next;
+        });
       };
       // Example cell with an on-demand Chinese translation toggle: the Languages
       // icon generates (then shows/hides) the translation below the sentence.
