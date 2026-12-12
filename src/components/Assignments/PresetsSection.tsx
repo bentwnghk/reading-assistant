@@ -228,6 +228,12 @@ function PresetEditDialog({
   // dedupes students who belong to multiple classes)
   const [groups, setGroups] = useState<ShareTargetGroup[]>([])
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  // Classes explicitly checked (RecipientPicker pickedGroupKeys) — display
+  // state only: a preset is the student-id set (its name is the label), but
+  // without tracking the pick the checkbox derives from membership coverage
+  // and overlapping classes (same/subset students) all render checked when
+  // one is picked.
+  const [pickedClassIds, setPickedClassIds] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     if (!preset) {
@@ -237,10 +243,27 @@ function PresetEditDialog({
     setName(preset.name)
     setDescription(preset.description ?? "")
     setSelectedIds(new Set(preset.studentIds))
+    setPickedClassIds(new Set())
     // Fetch all assignable targets (grouped by class) for the picker
     fetch("/api/assignments/targets")
       .then((res) => (res.ok ? res.json() : []))
-      .then((data: ShareTargetGroup[]) => setGroups(data))
+      .then((data: ShareTargetGroup[]) => {
+        setGroups(data)
+        // Seed the pick from an UNAMBIGUOUS exact class match so editing a
+        // preset that mirrors one class still shows it checked; overlapping
+        // classes (same/subset students) match more than one group and stay
+        // unpicked — the admin chooses explicitly.
+        const rosterIds = new Set(preset.studentIds)
+        const exactMatches = data.filter(
+          (g) =>
+            g.classId &&
+            g.users.length === rosterIds.size &&
+            g.users.every((u) => rosterIds.has(u.id)),
+        )
+        if (exactMatches.length === 1) {
+          setPickedClassIds(new Set([exactMatches[0].classId!]))
+        }
+      })
       .catch(() => setGroups([]))
   }, [preset])
 
@@ -374,6 +397,8 @@ function PresetEditDialog({
                 groups={groups}
                 selectedIds={selectedIds}
                 onChange={setSelectedIds}
+                pickedGroupKeys={pickedClassIds}
+                onPickedGroupKeysChange={setPickedClassIds}
                 searchPlaceholder={t("assignments.create.searchStudents")}
                 selectAllLabel={t("assignments.create.selectAll")}
                 deselectAllLabel={t("assignments.create.deselectAll")}
