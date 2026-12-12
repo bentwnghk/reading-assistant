@@ -781,7 +781,27 @@ function Glossary() {
                 </TableHead>
                 <TableHead>{t("reading.glossary.englishDefinition")}</TableHead>
                 <TableHead className="w-[200px]">{t("reading.glossary.chineseDefinition")}</TableHead>
-                <TableHead>{t("reading.glossary.example")}</TableHead>
+                <TableHead>
+                  <div className="flex items-center gap-1">
+                    {t("reading.glossary.example")}
+                    {(pendingExampleCount > 0 || isTranslatingAll) && (
+                      <button
+                        type="button"
+                        onClick={handleTranslateAllExamples}
+                        disabled={isTranslatingAll}
+                        className="rounded-md p-1 hover:bg-accent"
+                        aria-label={t("reading.glossary.translateExamples")}
+                        title={t("reading.glossary.translateExamples")}
+                      >
+                        {isTranslatingAll ? (
+                          <LoaderCircle className="h-4 w-4 animate-spin text-primary" />
+                        ) : (
+                          <Languages className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -888,21 +908,6 @@ function Glossary() {
                 <ListPlus className="h-4 w-4" />
                 <span>{t("reading.glossary.addToReviewList")}</span>
               </Button>
-              {(pendingExampleCount > 0 || isTranslatingAll) && (
-                <Button
-                  onClick={handleTranslateAllExamples}
-                  disabled={isTranslatingAll}
-                  variant="secondary"
-                  size="sm"
-                >
-                  {isTranslatingAll ? (
-                    <LoaderCircle className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Languages className="h-4 w-4" />
-                  )}
-                  <span>{t("reading.glossary.translateExamples")}</span>
-                </Button>
-              )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="secondary" size="sm">

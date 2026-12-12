@@ -356,22 +356,6 @@ export default function PhrasesTab() {
               />
             </div>
             <div className="flex items-center gap-1.5 flex-wrap justify-end">
-              {(pendingExampleCount > 0 || isBatchTranslating) && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => translateAll(translatablePhrases)}
-                  disabled={readOnly || isBatchTranslating}
-                  className="h-9"
-                >
-                  {isBatchTranslating ? (
-                    <LoaderCircle className="h-3.5 w-3.5 mr-1 animate-spin" />
-                  ) : (
-                    <Languages className="h-3.5 w-3.5 mr-1" />
-                  )}
-                  {t("reading.glossary.translateExamples")}
-                </Button>
-              )}
               <Button
                 variant={filterRating !== "all" ? "default" : "outline"}
                 size="sm"
@@ -544,7 +528,27 @@ export default function PhrasesTab() {
                   <TableHead className="w-[180px] hidden md:table-cell">
                     {t("vocabulary.chineseDefinition")}
                   </TableHead>
-                  <TableHead>{t("vocabulary.example")}</TableHead>
+                  <TableHead>
+                <div className="flex items-center gap-1">
+                  {t("vocabulary.example")}
+                  {(pendingExampleCount > 0 || isBatchTranslating) && (
+                    <button
+                      type="button"
+                      onClick={() => translateAll(translatablePhrases)}
+                      disabled={readOnly || isBatchTranslating}
+                      className="rounded-md p-1 hover:bg-accent"
+                      aria-label={t("reading.glossary.translateExamples")}
+                      title={t("reading.glossary.translateExamples")}
+                    >
+                      {isBatchTranslating ? (
+                        <LoaderCircle className="h-4 w-4 animate-spin text-primary" />
+                      ) : (
+                        <Languages className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                      )}
+                    </button>
+                  )}
+                </div>
+              </TableHead>
                   <TableHead className="w-[80px]">
                     {t("vocabulary.source")}
                   </TableHead>
