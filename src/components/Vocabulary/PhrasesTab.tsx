@@ -80,6 +80,7 @@ export default function PhrasesTab() {
   const {
     translateOne,
     translateAll,
+    toggleAll,
     translatingWord,
     isBatchTranslating,
     hiddenWords,
@@ -226,6 +227,12 @@ export default function PhrasesTab() {
     return base.filter((w) => w.example);
   }, [words, activeReviewListWordIds]);
   const pendingExampleCount = translatablePhrases.filter((w) => !w.exampleZh).length;
+  // Header icon tint: primary while any translation is visible, muted when
+  // all are hidden (the icon doubles as the show/hide-all toggle once every
+  // example is translated).
+  const anyTranslationVisible = translatablePhrases.some(
+    (w) => w.exampleZh && !hiddenWords.has(w.word),
+  );
 
   // Example cell with an on-demand Chinese translation toggle (same UX as the
   // main-page glossary); translation comes from the persisted `exampleZh`.
@@ -531,19 +538,24 @@ export default function PhrasesTab() {
                   <TableHead>
                 <div className="flex items-center gap-1">
                   {t("vocabulary.example")}
-                  {(pendingExampleCount > 0 || isBatchTranslating) && (
+                  {(translatablePhrases.length > 0 || isBatchTranslating) && (
                     <button
                       type="button"
-                      onClick={() => translateAll(translatablePhrases)}
+                      onClick={() => (pendingExampleCount > 0 ? translateAll(translatablePhrases) : toggleAll(translatablePhrases))}
                       disabled={readOnly || isBatchTranslating}
                       className="rounded-md p-1 hover:bg-accent"
-                      aria-label={t("reading.glossary.translateExamples")}
-                      title={t("reading.glossary.translateExamples")}
+                      aria-label={pendingExampleCount > 0 ? t("reading.glossary.translateExamples") : t("reading.glossary.toggleExampleTranslations")}
+                      title={pendingExampleCount > 0 ? t("reading.glossary.translateExamples") : t("reading.glossary.toggleExampleTranslations")}
                     >
                       {isBatchTranslating ? (
                         <LoaderCircle className="h-4 w-4 animate-spin text-primary" />
                       ) : (
-                        <Languages className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                        <Languages
+                          className={cn(
+                            "h-4 w-4",
+                            anyTranslationVisible ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                          )}
+                        />
                       )}
                     </button>
                   )}

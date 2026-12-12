@@ -137,5 +137,18 @@ export function useVocabularyExampleTranslation() {
     [sentenceAnalysisModel, createModelProvider, t],
   );
 
-  return { translateOne, translateAll, translatingWord, isBatchTranslating, hiddenWords };
+  // Header icon in all-translated mode: toggles every translation's
+  // visibility in the table (hide all when any is visible, show all when
+  // all are hidden). Pure view state — never re-bills an AI call.
+  const toggleAll = useCallback(
+    (entries: ExampleTranslationEntry[]) => {
+      const translated = entries.filter((e) => e.exampleZh);
+      if (translated.length === 0) return;
+      const allHidden = translated.every((e) => hiddenWords.has(e.word));
+      setHiddenWords(allHidden ? new Set<string>() : new Set(translated.map((e) => e.word)));
+    },
+    [hiddenWords],
+  );
+
+  return { translateOne, translateAll, toggleAll, translatingWord, isBatchTranslating, hiddenWords };
 }

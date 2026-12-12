@@ -1684,6 +1684,7 @@
       "listen": "Listen to {{word}}",
       "translateExample": "Translate example to Chinese",
       "translateExamples": "Translate Examples",
+      "toggleExampleTranslations": "Show/hide translations",
       "translateExamplesFailed": "{{count}} example translation(s) failed. Please try again.",
       "exampleZh": "Example (Chinese)",
       "tabWords": "Words",

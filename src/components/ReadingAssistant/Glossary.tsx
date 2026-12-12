@@ -317,11 +317,8 @@ function Glossary() {
     }
   }, [sentenceAnalysisModel, createModelProvider, setGlossaryExampleZh, persistExampleZhToBank, setGenerating, t]);
 
-  // Examples still missing a translation — drives the "Translate Examples" button.
-  const pendingExampleCount = useMemo(
-    () => glossary.filter((entry) => entry.example && !entry.exampleZh).length,
-    [glossary]
-  );
+  // Examples still missing a translation are tracked per-table inside
+  // renderGlossaryTable (the header icon toggles translate/toggle-all modes).
 
   // Shared by the flashcard, the spelling game and the vocabulary quiz —
   // PATCHes {word, correct} so the server advances mastery_level, review/
@@ -721,6 +718,17 @@ function Glossary() {
           </div>
         );
       }
+      // Example column header icon, scoped to THIS table: click translates
+      // pending examples (glossary-wide batch) or — once every example here is
+      // translated — toggles all this table's translations show/hide.
+      const tablePendingCount = entries.filter((e) => e.example && !e.exampleZh).length;
+      const translatedEntries = entries.filter((e) => e.example && e.exampleZh);
+      const anyTranslationVisible = translatedEntries.some((e) => !hiddenExampleWords.has(e.word));
+      const toggleAllExampleTranslations = () => {
+        if (translatedEntries.length === 0) return;
+        const allHidden = translatedEntries.every((e) => hiddenExampleWords.has(e.word));
+        setHiddenExampleWords(allHidden ? new Set<string>() : new Set(translatedEntries.map((e) => e.word)));
+      };
       // Example cell with an on-demand Chinese translation toggle: the Languages
       // icon generates (then shows/hides) the translation below the sentence.
       // The translation itself comes from the persisted `exampleZh` entry field.
@@ -784,19 +792,24 @@ function Glossary() {
                 <TableHead>
                   <div className="flex items-center gap-1">
                     {t("reading.glossary.example")}
-                    {(pendingExampleCount > 0 || isTranslatingAll) && (
+                    {(tablePendingCount > 0 || translatedEntries.length > 0 || isTranslatingAll) && (
                       <button
                         type="button"
-                        onClick={handleTranslateAllExamples}
+                        onClick={() => (tablePendingCount > 0 ? handleTranslateAllExamples() : toggleAllExampleTranslations())}
                         disabled={isTranslatingAll}
                         className="rounded-md p-1 hover:bg-accent"
-                        aria-label={t("reading.glossary.translateExamples")}
-                        title={t("reading.glossary.translateExamples")}
+                        aria-label={tablePendingCount > 0 ? t("reading.glossary.translateExamples") : t("reading.glossary.toggleExampleTranslations")}
+                        title={tablePendingCount > 0 ? t("reading.glossary.translateExamples") : t("reading.glossary.toggleExampleTranslations")}
                       >
                         {isTranslatingAll ? (
                           <LoaderCircle className="h-4 w-4 animate-spin text-primary" />
                         ) : (
-                          <Languages className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                          <Languages
+                            className={cn(
+                              "h-4 w-4",
+                              anyTranslationVisible ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                            )}
+                          />
                         )}
                       </button>
                     )}
