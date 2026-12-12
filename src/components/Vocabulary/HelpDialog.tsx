@@ -134,6 +134,12 @@ export default function HelpDialog({
               {t("vocabulary.help.overview.intro")}
             </p>
             <HelpRow
+              icon={CalendarDays}
+              tone="bg-amber-500/10 text-amber-600 dark:text-amber-400"
+              name={t("vocabulary.help.overview.stats.dailyWord.name")}
+              desc={t("vocabulary.help.overview.stats.dailyWord.desc")}
+            />
+            <HelpRow
               icon={BookMarked}
               tone="bg-indigo-500/10 text-indigo-500"
               name={t("vocabulary.help.overview.stats.total.name")}
@@ -156,12 +162,6 @@ export default function HelpDialog({
               tone="bg-blue-500/10 text-blue-500"
               name={t("vocabulary.help.overview.stats.new.name")}
               desc={t("vocabulary.help.overview.stats.new.desc")}
-            />
-            <HelpRow
-              icon={CalendarDays}
-              tone="bg-amber-500/10 text-amber-600 dark:text-amber-400"
-              name={t("vocabulary.help.overview.stats.dailyWord.name")}
-              desc={t("vocabulary.help.overview.stats.dailyWord.desc")}
             />
             <HelpRow
               icon={Table}
