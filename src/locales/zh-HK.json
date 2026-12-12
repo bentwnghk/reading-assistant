@@ -4690,6 +4690,7 @@
       "new": "建立功課",
       "studentCount": "{{count}} 位學生",
       "completedCount": "已完成：{{count}}/{{total}} 位學生",
+      "completedBadge": "已完成",
       "avgProgress": "平均進度：{{progress}}%",
       "due": "截止：{{date}}",
       "overdue": "已逾期",

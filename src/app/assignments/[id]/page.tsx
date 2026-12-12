@@ -48,6 +48,7 @@ import {
 import {
   isAssignmentActivityDone,
   countRequiredDone,
+  isSubmissionComplete,
 } from "@/constants/assignmentActivities"
 import { exportAssignmentRoster } from "@/utils/assignmentExcel"
 import { AssignmentStats } from "@/components/Assignments/AssignmentStats"
@@ -323,6 +324,9 @@ export default function AssignmentDetailPage({
   }
 
   const overdue = assignment.status === "active" && isOverdue(assignment.dueDate)
+  // Completion rule mirrors the server's SUBMISSION_COMPLETED_SQL: the
+  // auto-submit stamp when required activities exist, else 100% progress.
+  const requiredActivities = assignment.requiredActivities ?? []
 
   // Drill-down dialog payloads — derived from the clicked roster cell's
   // cached scores; per-question data arrives from drillDownDetail (null
@@ -493,7 +497,7 @@ export default function AssignmentDetailPage({
                   {t("assignments.teacherView.completedCount", {
                     count:
                       assignment.completedCount ??
-                      roster.filter((s) => s.progress >= 100).length,
+                      roster.filter((s) => isSubmissionComplete(requiredActivities, s)).length,
                     total: assignment.studentCount ?? roster.length,
                   })}
                 </span>
@@ -586,7 +590,7 @@ export default function AssignmentDetailPage({
                                 {s.studentName?.[0] || s.studentEmail?.[0] || "?"}
                               </AvatarFallback>
                             </Avatar>
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <div className="truncate font-medium">
                                 {s.studentName || t("assignments.teacherView.notStarted")}
                               </div>
@@ -594,17 +598,35 @@ export default function AssignmentDetailPage({
                                 {s.studentEmail}
                               </div>
                             </div>
+                            {isSubmissionComplete(requiredActivities, s) && (
+                              <Badge className="shrink-0 bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-300">
+                                <BadgeCheck className="h-3 w-3 mr-0.5" />
+                                {t("assignments.teacherView.completedBadge")}
+                              </Badge>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1.5">
                             <div className="h-1.5 w-12 rounded-full bg-muted overflow-hidden">
                               <div
-                                className="h-full bg-primary"
+                                className={`h-full ${
+                                  isSubmissionComplete(requiredActivities, s)
+                                    ? "bg-green-500"
+                                    : "bg-primary"
+                                }`}
                                 style={{ width: `${s.progress}%` }}
                               />
                             </div>
-                            <span className="text-xs tabular-nums">{s.progress}%</span>
+                            <span
+                              className={`text-xs tabular-nums ${
+                                isSubmissionComplete(requiredActivities, s)
+                                  ? "font-medium text-green-600 dark:text-green-400"
+                                  : ""
+                              }`}
+                            >
+                              {s.progress}%
+                            </span>
                           </div>
                           {(assignment.requiredActivities?.length ?? 0) > 0 && (
                             <div className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">

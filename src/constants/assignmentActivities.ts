@@ -47,3 +47,17 @@ export function countRequiredDone(
 ): number {
   return required.filter((a) => isAssignmentActivityDone(a, s)).length
 }
+
+/**
+ * Client mirror of the server's SUBMISSION_COMPLETED_SQL rule
+ * (lib/assignments.ts): a submission is complete when every required
+ * activity is done — which the auto-submit stamp (submittedAt) records —
+ * or, for legacy assignments with no required activities, at 100% progress.
+ */
+export function isSubmissionComplete(
+  required: readonly AssignmentActivity[],
+  s: { progress?: number | null; submittedAt?: string | null },
+): boolean {
+  if (required.length > 0) return s.submittedAt != null
+  return (s.progress ?? 0) >= 100
+}
