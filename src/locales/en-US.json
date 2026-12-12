@@ -5007,6 +5007,10 @@
           "name": "Assignment cards",
           "desc": "Each card shows the title, subject, description, status, due date, completed count and progress at a glance."
         },
+        "required": {
+          "name": "Required activities",
+          "desc": "A teacher can tick which activities must be finished — reading test, vocab quiz, spelling, grammar quiz, grammar game (any one grammar game counts). Open an assignment to see your done/to-do checklist; once every required activity is finished, the assignment is submitted automatically."
+        },
         "status": {
           "name": "Status badges",
           "desc": "Active assignments are in progress; archived ones are hidden from students but kept for reference."
@@ -5022,13 +5026,17 @@
       },
       "tracking": {
         "intro": "Track how students are doing at a glance and spot assignments that need follow-up.",
+        "completedCount": {
+          "name": "Completed count",
+          "desc": "The BadgeCheck icon shows how many students have completed the assignment (\"Completed: X/Y students\") on each card and detail page. With required activities, a student counts once every ticked activity is done — the assignment auto-submits at that moment; without them, students count at 100% progress."
+        },
+        "requiredProgress": {
+          "name": "Required activities",
+          "desc": "Assignments with required activities show the ticked list on the detail page header, and each roster row shows \"Required: X/Y done\" under the progress bar, with a green Completed badge on finished students. Students see the same checklist on their view and are submitted automatically once everything is done."
+        },
         "avgProgress": {
           "name": "Average progress",
           "desc": "The TrendingUp icon shows the average completion across all assigned students for each assignment."
-        },
-        "completedCount": {
-          "name": "Completed count",
-          "desc": "The BadgeCheck icon shows how many students have reached 100% progress (\"Completed: X/Y students\") on each assignment card and detail page."
         },
         "overdue": {
           "name": "Overdue alerts",
@@ -5036,7 +5044,7 @@
         },
         "roster": {
           "name": "Per-student breakdown",
-          "desc": "Open an assignment to view test scores, vocabulary, spelling, grammar scores and the last-viewed time for each student."
+          "desc": "Open an assignment to view test scores, vocabulary, spelling, grammar scores and the last-viewed time for each student — completed students carry a green Completed badge next to their name."
         },
         "srs": {
           "title": "Tip:",
@@ -5050,12 +5058,16 @@
           "step1": "Click the \"Create assignment\" button in the top-right corner.",
           "step2": "In the dialog that opens, pick the reading session to assign — search by title or content if you have many.",
           "step3": "Click \"Continue\" to move on.",
-          "step4": "Pick your students (or load a saved roster), then optionally set a title, subject, due date and instructions.",
+          "step4": "Pick your students (or load a saved roster), then optionally set a title, subject, due date, instructions and required activities — tick which activities students must finish.",
           "step5": "Click \"Create assignment (N)\" to confirm — students will see it on their Assignments page immediately."
         },
         "create": {
           "name": "Create assignment",
-          "desc": "Click \"Create assignment\" and follow the two steps: pick a reading session, then select students and optionally set a due date."
+          "desc": "Click \"Create assignment\" and follow the two steps: pick a reading session, then select students and optionally set a due date and required activities."
+        },
+        "requiredActivities": {
+          "name": "Required activities",
+          "desc": "In step 2, tick which of the five activities (reading test, vocab quiz, spelling, grammar quiz, grammar game — any one grammar game counts) students must finish. Leave all unticked and completion stays at 100% progress. The ticked set is fixed once the assignment is created and cannot be edited later."
         },
         "presets": {
           "name": "Class presets",
@@ -5063,7 +5075,7 @@
         },
         "edit": {
           "name": "Edit, archive, delete",
-          "desc": "Use the actions at the bottom of each card to update details, add or remove students, archive when done, or permanently delete an assignment."
+          "desc": "Use the actions at the bottom of each card to update details, add or remove students, archive when done, or permanently delete an assignment. Required activities are fixed at creation and cannot be edited."
         },
         "export": {
           "name": "Export to Excel",

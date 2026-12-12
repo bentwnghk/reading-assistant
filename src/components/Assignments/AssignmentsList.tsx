@@ -628,6 +628,20 @@ export default function AssignmentsList() {
               </div>
 
               <div className="flex gap-3 p-3 rounded-lg bg-muted/50">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
+                  <ClipboardCheck className="h-5 w-5 text-emerald-500" />
+                </div>
+                <div>
+                  <h4 className="font-semibold text-sm">
+                    {t("assignments.help.overview.required.name")}
+                  </h4>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {t("assignments.help.overview.required.desc")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-3 p-3 rounded-lg bg-muted/50">
                 <div className="shrink-0 w-10 h-10 rounded-full bg-indigo-500/10 flex items-center justify-center">
                   <BadgeCheck className="h-5 w-5 text-indigo-500" />
                 </div>
@@ -688,6 +702,22 @@ export default function AssignmentsList() {
                     </h4>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {t("assignments.help.tracking.completedCount.desc")}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {isTeacher && (
+                <div className="flex gap-3 p-3 rounded-lg bg-muted/50">
+                  <div className="shrink-0 w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
+                    <ListChecks className="h-5 w-5 text-emerald-500" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm">
+                      {t("assignments.help.tracking.requiredProgress.name")}
+                    </h4>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {t("assignments.help.tracking.requiredProgress.desc")}
                     </p>
                   </div>
                 </div>
@@ -785,6 +815,20 @@ export default function AssignmentsList() {
                   </h4>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {t("assignments.help.manage.create.desc")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-3 p-3 rounded-lg bg-muted/50">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
+                  <ClipboardCheck className="h-5 w-5 text-emerald-500" />
+                </div>
+                <div>
+                  <h4 className="font-semibold text-sm">
+                    {t("assignments.help.manage.requiredActivities.name")}
+                  </h4>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {t("assignments.help.manage.requiredActivities.desc")}
                   </p>
                 </div>
               </div>
