@@ -4802,6 +4802,11 @@
       "noDueDate": "No due date",
       "progress": "Progress: {{progress}}%",
       "yourScores": "Your scores",
+      "requiredTitle": "Required activities",
+      "requiredSummary": "Required: {{done}}/{{total}} done",
+      "requiredDone": "Done",
+      "requiredTodo": "To do",
+      "requiredAuto": "Submitted automatically when all required activities are done.",
       "start": "Start assignment",
       "continue": "Continue",
       "review": "Review",
@@ -4811,6 +4816,13 @@
       "active": "Active",
       "archived": "Archived"
     },
+    "activities": {
+      "reading-test": "Reading test",
+      "vocab-quiz": "Vocab quiz",
+      "spelling": "Spelling",
+      "grammar-quiz": "Grammar quiz",
+      "grammar-game": "Grammar game (any one)"
+    },
     "create": {
       "actionTitle": "Assign as homework",
       "title": "Create assignment",
@@ -4819,6 +4831,8 @@
       "subjectLabel": "Subject",
       "subjectPlaceholder": "e.g. English, Geography, Science",
       "dueDateLabel": "Due date",
+      "requiredLabel": "Required activities",
+      "requiredHint": "Students must complete the ticked activities. This cannot be changed after the assignment is created. Leave all unticked to count the assignment as done at 100% progress.",
       "descriptionLabel": "Instructions (optional)",
       "descriptionPlaceholder": "Add any instructions for students…",
       "selectStudents": "Select students",

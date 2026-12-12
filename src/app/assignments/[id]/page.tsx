@@ -28,6 +28,7 @@ import {
   GraduationCap,
   Gamepad2,
   School,
+  Circle,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -44,6 +45,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import {
+  isAssignmentActivityDone,
+  countRequiredDone,
+} from "@/constants/assignmentActivities"
 import { exportAssignmentRoster } from "@/utils/assignmentExcel"
 import { AssignmentStats } from "@/components/Assignments/AssignmentStats"
 import {
@@ -493,6 +498,17 @@ export default function AssignmentDetailPage({
                   })}
                 </span>
               )}
+              {(assignment.requiredActivities?.length ?? 0) > 0 && (
+                <span className="inline-flex flex-wrap items-center gap-1">
+                  <BadgeCheck className="h-3.5 w-3.5" />
+                  {t("assignments.studentView.requiredTitle")}:
+                  {assignment.requiredActivities!.map((a) => (
+                    <Badge key={a} variant="outline" className="text-xs">
+                      {t(`assignments.activities.${a}`)}
+                    </Badge>
+                  ))}
+                </span>
+              )}
               <span className="inline-flex items-center gap-1">
                 <TrendingUp className="h-3.5 w-3.5" />
                 {t("assignments.teacherView.avgProgress", {
@@ -590,6 +606,14 @@ export default function AssignmentDetailPage({
                             </div>
                             <span className="text-xs tabular-nums">{s.progress}%</span>
                           </div>
+                          {(assignment.requiredActivities?.length ?? 0) > 0 && (
+                            <div className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                              {t("assignments.studentView.requiredSummary", {
+                                done: countRequiredDone(assignment.requiredActivities!, s),
+                                total: assignment.requiredActivities!.length,
+                              })}
+                            </div>
+                          )}
                         </TableCell>
                         <TableCell className="tabular-nums">
                           <DrillDownScoreCell
@@ -683,6 +707,7 @@ function StudentAssignmentDetail({ assignment }: { assignment: Assignment }) {
   const { t, i18n } = useTranslation()
   const router = useRouter()
   const progress = assignment.avgProgress ?? 0
+  const required = assignment.requiredActivities ?? []
 
   // Track that the student has viewed this assignment (fires once on mount)
   useEffect(() => {
@@ -747,6 +772,44 @@ function StudentAssignmentDetail({ assignment }: { assignment: Assignment }) {
           <p className="text-sm text-muted-foreground whitespace-pre-wrap">
             {assignment.description}
           </p>
+        )}
+        {required.length > 0 && (
+          <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+            <div className="flex items-center justify-between gap-2 text-sm font-medium">
+              <span>{t("assignments.studentView.requiredTitle")}</span>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {t("assignments.studentView.requiredSummary", {
+                  done: countRequiredDone(required, assignment),
+                  total: required.length,
+                })}
+              </span>
+            </div>
+            <ul className="space-y-1">
+              {required.map((activity) => {
+                const done = isAssignmentActivityDone(activity, assignment)
+                return (
+                  <li key={activity} className="flex items-center gap-2 text-sm">
+                    {done ? (
+                      <BadgeCheck className="h-4 w-4 text-green-600 dark:text-green-400" />
+                    ) : (
+                      <Circle className="h-4 w-4 text-muted-foreground" />
+                    )}
+                    <span className={done ? "text-muted-foreground line-through" : ""}>
+                      {t(`assignments.activities.${activity}`)}
+                    </span>
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {done
+                        ? t("assignments.studentView.requiredDone")
+                        : t("assignments.studentView.requiredTodo")}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="text-xs text-muted-foreground">
+              {t("assignments.studentView.requiredAuto")}
+            </p>
+          </div>
         )}
         <div className="space-y-2">
           <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">

@@ -31,6 +31,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  ASSIGNMENT_ACTIVITIES,
+  type AssignmentActivity,
+} from "@/constants/assignmentActivities"
 import {
   Select,
   SelectContent,
@@ -135,6 +140,7 @@ export default function CreateAssignmentDialog({
   const [description, setDescription] = useState("")
   const [subject, setSubject] = useState("")
   const [dueDate, setDueDate] = useState("")
+  const [requiredActivities, setRequiredActivities] = useState<Set<AssignmentActivity>>(new Set())
 
   // Preset (saved roster) state
   const [presets, setPresets] = useState<AssignmentPreset[]>([])
@@ -191,6 +197,7 @@ export default function CreateAssignmentDialog({
       setDescription("")
       setSubject("")
       setDueDate("")
+      setRequiredActivities(new Set())
       setShowSavePreset(false)
       setPresetName("")
       setAppliedPresetId(null)
@@ -317,6 +324,7 @@ export default function CreateAssignmentDialog({
         subject: subject.trim(),
         sourceSessionId: selectedSession.id,
         studentIds: [...selectedIds],
+        requiredActivities: ASSIGNMENT_ACTIVITIES.filter((a) => requiredActivities.has(a)),
         // Only picks that map to a loaded target group are real classes.
         classIds: [...pickedClassIds].filter((id) =>
           groups.some((g) => g.classId === id),
@@ -675,6 +683,36 @@ export default function CreateAssignmentDialog({
                   placeholder={t("assignments.create.descriptionPlaceholder")}
                   rows={2}
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>{t("assignments.create.requiredLabel")}</Label>
+                <p className="text-xs text-muted-foreground">
+                  {t("assignments.create.requiredHint")}
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {ASSIGNMENT_ACTIVITIES.map((activity) => (
+                    <label
+                      key={activity}
+                      htmlFor={`assign-req-${activity}`}
+                      className="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm"
+                    >
+                      <Checkbox
+                        id={`assign-req-${activity}`}
+                        checked={requiredActivities.has(activity)}
+                        onCheckedChange={(checked) =>
+                          setRequiredActivities((prev) => {
+                            const next = new Set(prev)
+                            if (checked === true) next.add(activity)
+                            else next.delete(activity)
+                            return next
+                          })
+                        }
+                      />
+                      {t(`assignments.activities.${activity}`)}
+                    </label>
+                  ))}
+                </div>
               </div>
             </div>
 

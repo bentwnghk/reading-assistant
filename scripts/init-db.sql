@@ -828,6 +828,7 @@ CREATE TABLE assignments (
   due_date                 TIMESTAMP WITH TIME ZONE,
   applied_preset_id        TEXT,
   class_ids                JSONB NOT NULL DEFAULT '[]',
+  required_activities      JSONB NOT NULL DEFAULT '[]',
   status                   TEXT NOT NULL DEFAULT 'active'
                            CHECK (status IN ('active', 'archived')),
   created_at               TIMESTAMP WITH TIME ZONE DEFAULT NOW(),

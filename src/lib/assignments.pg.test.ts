@@ -43,6 +43,8 @@ vi.mock("@/lib/db", () => ({
 import {
   createAssignment,
   getAssignment,
+  getAssignmentsForTeacher,
+  getPendingAssignmentCount,
   syncSubmissionMetrics,
   updateAssignmentRoster,
 } from "@/lib/assignments";
@@ -121,6 +123,7 @@ const SCHEMA = `
     subject TEXT DEFAULT '', source_session_id TEXT, source_session_snapshot JSONB,
     source_doc_title TEXT DEFAULT '', due_date TIMESTAMPTZ, applied_preset_id TEXT,
     class_ids JSONB NOT NULL DEFAULT '[]',
+    required_activities JSONB NOT NULL DEFAULT '[]',
     status TEXT NOT NULL DEFAULT 'active',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
@@ -131,6 +134,17 @@ const SCHEMA = `
     spelling_game_best_score INT, grammar_quiz_score INT, grammar_game_best_score INT,
     grammar_game_accuracy INT, spelling_game_accuracy INT,
     last_viewed_at TIMESTAMPTZ, submitted_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  -- logActivity writes here (fire-and-forget); the auto-submit test asserts on it.
+  CREATE TABLE activity_logs (
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id TEXT NOT NULL,
+    activity_type TEXT NOT NULL,
+    session_id TEXT,
+    score INT,
+    accuracy INT,
+    details JSONB DEFAULT '{}',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
 `;
 
@@ -300,5 +314,243 @@ describe.skipIf(pgliteMissing)("assignment working copies", () => {
     // + collocations = 4/15 = 27%.
     const healed = await getAssignment(assignmentId, TEACHER, "teacher");
     expect(healed?.avgProgress).toBe(27);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Required activities (assignments.required_activities): the auto-submit
+// stamp in syncSubmissionMetrics, the Header pending badge and the roster
+// completed counts. Every test uses its own student ids so count assertions
+// are absolute (no leakage from the working-copy tests above).
+// ---------------------------------------------------------------------------
+
+const REQUIRED_ALL = [
+  "reading-test",
+  "vocab-quiz",
+  "spelling",
+  "grammar-quiz",
+  "grammar-game",
+] as const;
+
+const STUDENT_AUTO = "student-auto";
+const STUDENT_ZERO = "student-zero";
+const STUDENT_GAME = "student-game";
+const STUDENT_PEND = "student-pending";
+const STUDENT_C1 = "student-c1";
+const STUDENT_C2 = "student-c2";
+
+/** Update the student's working session (simulating a save payload), then run
+ *  the post-save metric sync — the same path updateReadingSession uses. */
+async function saveSession(sessionId: string, patch: Record<string, unknown>) {
+  const keys = Object.keys(patch);
+  if (keys.length > 0) {
+    const sets = keys.map((k, i) => `${k} = $${i + 1}`).join(", ");
+    await db.query(
+      `UPDATE reading_sessions SET ${sets} WHERE id = $${keys.length + 1}`,
+      [...Object.values(patch), sessionId],
+    );
+  }
+  await syncSubmissionMetrics(sessionId);
+}
+
+async function submissionFor(assignmentId: string, studentId: string) {
+  const { rows } = await db.query(
+    `SELECT * FROM assignment_submissions
+     WHERE assignment_id = $1 AND student_id = $2`,
+    [assignmentId, studentId],
+  );
+  expect(rows).toHaveLength(1);
+  return rows[0];
+}
+
+async function submitLogCount(studentId: string) {
+  const { rows } = await db.query(
+    `SELECT COUNT(*)::int AS count FROM activity_logs
+     WHERE user_id = $1 AND activity_type = 'assignment_submit'`,
+    [studentId],
+  );
+  return rows[0].count as number;
+}
+
+/** The submit log is written fire-and-forget after the stamp — poll briefly
+ *  until it lands instead of racing it. */
+async function waitForSubmitLog(studentId: string) {
+  for (let i = 0; i < 50; i++) {
+    if ((await submitLogCount(studentId)) > 0) return;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
+/** Seed an assignment + one submission directly. Bypasses createAssignment so
+ *  no fire-and-forget seed syncs run — the cached progress is exactly what the
+ *  test set, which the count-rule tests rely on. */
+async function seedAssignment(opts: {
+  title: string;
+  requiredActivities?: string[];
+  progress: number;
+  submitted?: boolean;
+  studentId: string;
+}): Promise<string> {
+  const { rows } = await db.query(
+    `INSERT INTO assignments (teacher_id, title, source_session_snapshot, required_activities)
+     VALUES ($1, $2, '{}', $3) RETURNING id`,
+    [TEACHER, opts.title, JSON.stringify(opts.requiredActivities ?? [])],
+  );
+  const assignmentId = rows[0].id as string;
+  await seedSubmission(assignmentId, opts.studentId, opts.progress, opts.submitted);
+  return assignmentId;
+}
+
+async function seedSubmission(
+  assignmentId: string,
+  studentId: string,
+  progress: number,
+  submitted = false,
+) {
+  const sessionId = `sess-${assignmentId}-${studentId}`;
+  await db.query(
+    `INSERT INTO reading_sessions (id, user_id, doc_title, source, extracted_text)
+     VALUES ($1, $2, 'd', 'assignment', 'text')`,
+    [sessionId, studentId],
+  );
+  await db.query(
+    `INSERT INTO assignment_submissions
+       (assignment_id, student_id, student_session_id, progress, submitted_at)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [assignmentId, studentId, sessionId, progress, submitted ? new Date() : null],
+  );
+}
+
+describe.skipIf(pgliteMissing)("required activities (auto-submit / pending / completed)", () => {
+  it("auto-submits only once every required activity is done, and logs exactly one event", async () => {
+    const assignment = await createAssignment({
+      teacherId: TEACHER,
+      title: "auto-submit",
+      sourceSessionData: sourceSession(),
+      studentIds: [STUDENT_AUTO],
+      requiredActivities: [...REQUIRED_ALL],
+    });
+    expect(assignment.requiredActivities).toEqual([...REQUIRED_ALL]);
+    const { student_session_id: sessionId } = await submissionFor(assignment.id, STUDENT_AUTO);
+
+    // One required activity done: no stamp, no log.
+    await saveSession(sessionId, { test_completed: true, test_score: 7 });
+    expect((await submissionFor(assignment.id, STUDENT_AUTO)).submitted_at).toBeNull();
+    expect(await submitLogCount(STUDENT_AUTO)).toBe(0);
+
+    // The remaining four: this save completes the last requirement.
+    await saveSession(sessionId, {
+      vocab_quizzes_completed: 1,
+      vocabulary_quiz_score: 8,
+      spelling_games_completed: 1,
+      spelling_game_best_score: 90,
+      spelling_game_accuracy: 80,
+      grammar_quiz_completed: true,
+      grammar_quiz_score: 5,
+      grammar_games_completed: 1,
+      grammar_scramble_high_score: 12,
+    });
+    const row = await submissionFor(assignment.id, STUDENT_AUTO);
+    expect(row.submitted_at).not.toBeNull();
+    await waitForSubmitLog(STUDENT_AUTO);
+
+    // A re-save (e.g. another sync after later edits) must not double-log.
+    await saveSession(sessionId, {});
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await submitLogCount(STUDENT_AUTO)).toBe(1);
+
+    // The student-facing assignment carries the checklist inputs.
+    const studentView = await getAssignment(assignment.id, STUDENT_AUTO, "student");
+    expect(studentView?.submittedAt).not.toBeNull();
+    expect(studentView?.testCompleted).toBe(true);
+    expect(studentView?.requiredActivities).toEqual([...REQUIRED_ALL]);
+  });
+
+  it("counts a finished activity with a zero score, and any one grammar game, as done", async () => {
+    // Vocab quiz finished with a genuine 0 — "finished once" includes 0.
+    // The cached-score NULL/0 discrimination must not treat 0 as unplayed.
+    const zero = await createAssignment({
+      teacherId: TEACHER,
+      title: "zero-score",
+      sourceSessionData: sourceSession(),
+      studentIds: [STUDENT_ZERO],
+      requiredActivities: ["vocab-quiz"],
+    });
+    const zeroSession = (await submissionFor(zero.id, STUDENT_ZERO)).student_session_id;
+    await saveSession(zeroSession, { vocab_quizzes_completed: 1, vocabulary_quiz_score: 0 });
+    const zeroRow = await submissionFor(zero.id, STUDENT_ZERO);
+    expect(zeroRow.vocabulary_quiz_score).toBe(0);
+    expect(zeroRow.submitted_at).not.toBeNull();
+
+    // Grammar game: any one of the five (scramble here) satisfies it.
+    const game = await createAssignment({
+      teacherId: TEACHER,
+      title: "one-game",
+      sourceSessionData: sourceSession(),
+      studentIds: [STUDENT_GAME],
+      requiredActivities: ["grammar-game"],
+    });
+    const gameSession = (await submissionFor(game.id, STUDENT_GAME)).student_session_id;
+    await saveSession(gameSession, { grammar_games_completed: 1, grammar_scramble_high_score: 12 });
+    expect((await submissionFor(game.id, STUDENT_GAME)).submitted_at).not.toBeNull();
+  });
+
+  it("pending badge: required assignments stay pending until submitted, legacy ones until 100%", async () => {
+    expect(await getPendingAssignmentCount(STUDENT_PEND)).toBe(0);
+
+    // Required activities + cached progress 100% but never submitted → pending.
+    const required = await seedAssignment({
+      title: "pend-required",
+      requiredActivities: ["reading-test"],
+      progress: 100,
+      studentId: STUDENT_PEND,
+    });
+    expect(await getPendingAssignmentCount(STUDENT_PEND)).toBe(1);
+
+    // …until submitted (the auto-submit stamp) → not pending.
+    await db.query(
+      `UPDATE assignment_submissions SET submitted_at = NOW() WHERE assignment_id = $1`,
+      [required],
+    );
+    expect(await getPendingAssignmentCount(STUDENT_PEND)).toBe(0);
+
+    // Legacy (no required activities): 100% progress completes it, stamp or not.
+    await seedAssignment({ title: "pend-legacy-100", progress: 100, studentId: STUDENT_PEND });
+    expect(await getPendingAssignmentCount(STUDENT_PEND)).toBe(0);
+
+    // Legacy below 100% → pending; archived ones never count.
+    await seedAssignment({ title: "pend-legacy-40", progress: 40, studentId: STUDENT_PEND });
+    await seedAssignment({ title: "pend-archived", progress: 40, studentId: STUDENT_PEND });
+    await db.query(`UPDATE assignments SET status = 'archived' WHERE title = 'pend-archived'`);
+    expect(await getPendingAssignmentCount(STUDENT_PEND)).toBe(1);
+  });
+
+  it("completed counts: required assignments count submissions, legacy ones count 100%", async () => {
+    // Two students on one required assignment: one submitted (progress 40),
+    // one at 100% progress but never submitted — only the former counts.
+    const required = await seedAssignment({
+      title: "done-required",
+      requiredActivities: ["reading-test"],
+      progress: 40,
+      submitted: true,
+      studentId: STUDENT_C1,
+    });
+    await seedSubmission(required, STUDENT_C2, 100);
+
+    const listed = (await getAssignmentsForTeacher(TEACHER)).find((a) => a.id === required);
+    expect(listed?.completedCount).toBe(1);
+    expect(listed?.requiredActivities).toEqual(["reading-test"]);
+
+    const single = await getAssignment(required, TEACHER, "teacher");
+    expect(single?.completedCount).toBe(1);
+
+    // Legacy rule unchanged: 100% progress counts without a submit stamp.
+    const legacy = await seedAssignment({
+      title: "done-legacy",
+      progress: 100,
+      studentId: STUDENT_C1,
+    });
+    const legacyListed = (await getAssignmentsForTeacher(TEACHER)).find((a) => a.id === legacy);
+    expect(legacyListed?.completedCount).toBe(1);
   });
 });

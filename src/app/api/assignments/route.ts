@@ -13,6 +13,7 @@ import {
 import { getReadingSession } from "@/lib/sessions"
 import { getSchoolForUser } from "@/lib/users"
 import { getPresetById } from "@/lib/assignment-presets"
+import { ASSIGNMENT_ACTIVITIES } from "@/constants/assignmentActivities"
 
 const createSchema = z.object({
   title: z.string().min(1).max(200),
@@ -27,6 +28,8 @@ const createSchema = z.object({
   /** Class ids explicitly picked in the dialog — stored so the roster
    *  label follows the teacher's pick even when classes share students. */
   classIds: z.array(z.string().min(1)).max(50).optional(),
+  /** Activities students must complete. Fixed at creation. */
+  requiredActivities: z.array(z.enum(ASSIGNMENT_ACTIVITIES)).max(ASSIGNMENT_ACTIVITIES.length).optional(),
 })
 
 export async function GET(request: Request) {

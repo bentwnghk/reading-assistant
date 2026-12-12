@@ -4797,6 +4797,11 @@
       "noDueDate": "無截止日期",
       "progress": "進度：{{progress}}%",
       "yourScores": "你的成績",
+      "requiredTitle": "必做活動",
+      "requiredSummary": "必做：已完成 {{done}}/{{total}}",
+      "requiredDone": "已完成",
+      "requiredTodo": "未完成",
+      "requiredAuto": "完成所有必做活動後會自動提交。",
       "start": "開始作答",
       "continue": "繼續作答",
       "review": "檢視作答",
@@ -4806,6 +4811,13 @@
       "active": "進行中",
       "archived": "已封存"
     },
+    "activities": {
+      "reading-test": "閱讀測驗",
+      "vocab-quiz": "詞彙測驗",
+      "spelling": "拼字",
+      "grammar-quiz": "文法測驗",
+      "grammar-game": "文法遊戲（任何一個）"
+    },
     "create": {
       "actionTitle": "指派為功課",
       "title": "建立功課",
@@ -4814,6 +4826,8 @@
       "subjectLabel": "科目",
       "subjectPlaceholder": "例如：英文、地理、科學",
       "dueDateLabel": "截止日期",
+      "requiredLabel": "必做活動",
+      "requiredHint": "學生必須完成已勾選的活動。功課建立後不能更改。若全部不勾選，則以進度達 100% 視為完成。",
       "descriptionLabel": "說明（選填）",
       "descriptionPlaceholder": "輸入給學生的說明⋯",
       "selectStudents": "選擇學生",

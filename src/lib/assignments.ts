@@ -11,6 +11,21 @@ import {
 import type { ReadingStore } from "@/store/reading"
 import { calculateProgress } from "@/utils/progress"
 import { grammarGameBestScore } from "@/utils/sessionMetrics"
+import {
+  normalizeRequiredActivities,
+  isAssignmentActivityDone,
+  type AssignmentActivity,
+} from "@/constants/assignmentActivities"
+
+/**
+ * SQL fragment: a submission counts as "completed". With required
+ * activities, that is the auto-submit stamp (set when every required one is
+ * done); otherwise 100% progress. Aliases: a = assignments, s = submissions.
+ */
+const SUBMISSION_COMPLETED_SQL = `(
+  CASE WHEN jsonb_array_length(a.required_activities) > 0
+       THEN s.submitted_at IS NOT NULL
+       ELSE COALESCE(s.progress, 0) >= 100 END)`
 
 /**
  * Strip a reading session down to its assignable form: keep all AI-generated
@@ -311,6 +326,8 @@ export interface CreateAssignmentInput {
    * client-side; empty/undefined stores [].
    */
   classIds?: string[]
+  /** Activities students must complete; fixed after creation. */
+  requiredActivities?: AssignmentActivity[]
 }
 
 /**
@@ -335,8 +352,8 @@ export async function createAssignment(input: CreateAssignmentInput): Promise<As
       `INSERT INTO assignments (
          teacher_id, title, description, subject,
          source_session_id, source_session_snapshot, source_doc_title, due_date,
-         applied_preset_id, class_ids
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
+         applied_preset_id, class_ids, required_activities
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11::jsonb)
        RETURNING id, created_at, updated_at`,
       [
         input.teacherId,
@@ -349,6 +366,7 @@ export async function createAssignment(input: CreateAssignmentInput): Promise<As
         input.dueDate ? new Date(input.dueDate) : null,
         input.appliedPresetId || null,
         JSON.stringify(normalizeClassIds(input.classIds)),
+        JSON.stringify(normalizeRequiredActivities(input.requiredActivities)),
       ],
     )
     const assignmentId = assignmentResult.rows[0].id
@@ -395,6 +413,7 @@ export async function createAssignment(input: CreateAssignmentInput): Promise<As
       avgProgress: 0,
       completedCount: 0,
       classIds: normalizeClassIds(input.classIds),
+      requiredActivities: normalizeRequiredActivities(input.requiredActivities),
       createdAt,
       updatedAt,
     }
@@ -450,6 +469,7 @@ function mapAssignmentRow(row: Record<string, unknown>): Assignment {
     // Explicit class picks from the create/edit dialogs — the EditDialog
     // re-seeds its picked classes from these.
     classIds: normalizeClassIds(row.class_ids),
+    requiredActivities: normalizeRequiredActivities(row.required_activities),
     createdAt: new Date(row.created_at as string).toISOString(),
     updatedAt: new Date(row.updated_at as string).toISOString(),
   }
@@ -492,7 +512,7 @@ export async function getAssignmentsForTeacher(teacherId: string): Promise<Assig
       `SELECT a.*,
               COALESCE(COUNT(s.id), 0)::int AS student_count,
               COALESCE(AVG(s.progress), 0)::float AS avg_progress,
-              COUNT(s.id) FILTER (WHERE s.progress >= 100)::int AS completed_count,
+              COUNT(s.id) FILTER (WHERE ${SUBMISSION_COMPLETED_SQL})::int AS completed_count,
               ARRAY_REMOVE(ARRAY_AGG(s.student_id), NULL) AS roster_ids
        FROM assignments a
        LEFT JOIN assignment_submissions s ON s.assignment_id = a.id
@@ -529,7 +549,7 @@ export async function getSchoolAssignments(schoolId: string): Promise<Assignment
               u.name AS teacher_name,
               COALESCE(COUNT(s.id), 0)::int AS student_count,
               COALESCE(AVG(s.progress), 0)::float AS avg_progress,
-              COUNT(s.id) FILTER (WHERE s.progress >= 100)::int AS completed_count,
+              COUNT(s.id) FILTER (WHERE ${SUBMISSION_COMPLETED_SQL})::int AS completed_count,
               ARRAY_REMOVE(ARRAY_AGG(s.student_id), NULL) AS roster_ids
        FROM assignments a
        JOIN users u ON u.id = a.teacher_id
@@ -560,7 +580,7 @@ export async function getAllAssignments(): Promise<Assignment[]> {
               sc.name AS school_name,
               COALESCE(COUNT(s.id), 0)::int AS student_count,
               COALESCE(AVG(s.progress), 0)::float AS avg_progress,
-              COUNT(s.id) FILTER (WHERE s.progress >= 100)::int AS completed_count,
+              COUNT(s.id) FILTER (WHERE ${SUBMISSION_COMPLETED_SQL})::int AS completed_count,
               ARRAY_REMOVE(ARRAY_AGG(s.student_id), NULL) AS roster_ids
        FROM assignments a
        JOIN users u ON u.id = a.teacher_id
@@ -753,9 +773,11 @@ export async function getAssignmentsForStudent(studentId: string): Promise<Assig
 }
 
 /**
- * Count of a student's active assignments that are not yet complete
- * (progress < 100), regardless of due date — drives the Header badge that
- * reminds students they have assignments waiting to be worked on.
+ * Count of a student's active assignments that are not yet complete,
+ * regardless of due date — drives the Header badge that reminds students
+ * they have assignments waiting to be worked on. Completion follows
+ * SUBMISSION_COMPLETED_SQL: required-activity assignments stay pending until
+ * the auto-submit stamp, legacy ones until 100% progress.
  */
 export async function getPendingAssignmentCount(studentId: string): Promise<number> {
   const client = await getClient()
@@ -766,7 +788,7 @@ export async function getPendingAssignmentCount(studentId: string): Promise<numb
        JOIN assignments a ON a.id = s.assignment_id
        WHERE s.student_id = $1
          AND a.status = 'active'
-         AND COALESCE(s.progress, 0) < 100`,
+         AND NOT ${SUBMISSION_COMPLETED_SQL}`,
       [studentId],
     )
     return result.rows[0]?.count ?? 0
@@ -790,7 +812,10 @@ export async function getAssignment(
       `SELECT a.*,
               COALESCE(COUNT(s_all.id), 0)::int AS student_count,
               COALESCE(AVG(s_all.progress), 0)::float AS avg_progress,
-              COUNT(s_all.id) FILTER (WHERE s_all.progress >= 100)::int AS completed_count,
+              COUNT(s_all.id) FILTER (WHERE (
+                CASE WHEN jsonb_array_length(a.required_activities) > 0
+                     THEN s_all.submitted_at IS NOT NULL
+                     ELSE COALESCE(s_all.progress, 0) >= 100 END))::int AS completed_count,
               ARRAY_REMOVE((SELECT ARRAY_AGG(s2.student_id) FROM assignment_submissions s2
                             WHERE s2.assignment_id = a.id), NULL) AS roster_ids
        FROM assignments a
@@ -829,7 +854,7 @@ export async function getAssignment(
     // their individual progress (not the cross-student AVG from the main
     // query), and their cached scores for the scores summary card.
     const sub = await client.query(
-      `SELECT student_session_id, progress,
+      `SELECT student_session_id, progress, test_completed, submitted_at,
               test_score, vocabulary_quiz_score, spelling_game_best_score,
               spelling_game_accuracy, grammar_quiz_score, grammar_game_best_score,
               grammar_game_accuracy
@@ -845,6 +870,8 @@ export async function getAssignment(
       ...assignment,
       studentSessionId: r.student_session_id ?? undefined,
       avgProgress: r.progress ?? 0,
+      testCompleted: r.test_completed ?? false,
+      submittedAt: r.submitted_at ? new Date(r.submitted_at).toISOString() : null,
       testScore: r.test_score,
       vocabularyQuizScore: r.vocabulary_quiz_score,
       spellingGameBestScore: r.spelling_game_best_score,
@@ -1428,6 +1455,41 @@ export async function syncSubmissionMetrics(
         studentSessionId,
       ],
     )
+
+    // Auto-submit: once every activity the teacher required is done, stamp
+    // submitted_at (first time only) and log the submission.
+    const reqRes = await client.query(
+      `SELECT a.required_activities, s.assignment_id, s.student_id, a.title
+       FROM assignment_submissions s
+       JOIN assignments a ON a.id = s.assignment_id
+       WHERE s.student_session_id = $1`,
+      [studentSessionId],
+    )
+    const reqRow = reqRes.rows[0]
+    const required = normalizeRequiredActivities(reqRow?.required_activities)
+    if (
+      required.length > 0 &&
+      required.every((activity) =>
+        isAssignmentActivityDone(activity, {
+          testCompleted: session.testCompleted,
+          vocabularyQuizScore: cachedVocabScore,
+          spellingGameBestScore: cachedSpellingScore,
+          grammarQuizScore: cachedGrammarQuizScore,
+          grammarGameBestScore: cachedGrammarGameBest,
+        }),
+      )
+    ) {
+      const stamped = await client.query(
+        `UPDATE assignment_submissions SET submitted_at = NOW()
+         WHERE student_session_id = $1 AND submitted_at IS NULL`,
+        [studentSessionId],
+      )
+      if ((stamped.rowCount ?? 0) > 0) {
+        logActivity(reqRow.student_id as string, "assignment_submit", {
+          details: { assignmentId: reqRow.assignment_id, title: reqRow.title },
+        }).catch(() => {})
+      }
+    }
   } finally {
     client.release()
   }

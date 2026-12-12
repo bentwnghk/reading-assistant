@@ -794,6 +794,15 @@ interface Assignment {
    * table on read).
    */
   classIds?: string[];
+  /**
+   * Activities students must complete (fixed at creation; empty = legacy
+   * behavior where completion is 100% progress). Values from
+   * ASSIGNMENT_ACTIVITIES in constants/assignmentActivities.ts.
+   */
+  requiredActivities?: ('reading-test' | 'vocab-quiz' | 'spelling' | 'grammar-quiz' | 'grammar-game')[];
+  /** Only populated for student-side getAssignment (their own submission). */
+  testCompleted?: boolean;
+  submittedAt?: string | null;
   /** Only populated for cross-school (super-admin) list queries. */
   schoolName?: string;
   /** Only populated for student-side queries (their own working session id). */
