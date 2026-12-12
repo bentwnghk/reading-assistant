@@ -31,6 +31,23 @@ interface RecipientPickerProps {
    * plain-div-in-plain-div works.
    */
   nestedScroll?: boolean
+  /**
+   * Explicitly picked class ids (assignment dialogs). When provided, group
+   * checkboxes render from this set — "the roster is based on this class" —
+   * instead of deriving checked from membership coverage. Two classes can
+   * share the same students (identical or subset membership): derived
+   * checkboxes would render all of them checked from the same student ids,
+   * and the roster label could not tell WHICH class was actually chosen.
+   * The per-group count text still shows real coverage.
+   */
+  pickedGroupKeys?: Set<string>
+  /**
+   * Picked-mode group toggle. The picker updates the selection here (add
+   * the class's members; on un-pick remove only the members no remaining
+   * pick covers, so identical memberships don't wipe each other) and
+   * reports the new pick set.
+   */
+  onPickedGroupKeysChange?: (next: Set<string>) => void
 }
 
 const groupKey = (g: ShareTargetGroup) => g.classId || g.label
@@ -67,6 +84,8 @@ export function RecipientPicker({
   deselectAllLabel,
   listClassName = "max-h-64",
   nestedScroll = false,
+  pickedGroupKeys,
+  onPickedGroupKeysChange,
 }: RecipientPickerProps) {
   const { t } = useTranslation()
   const idPrefix = useId()
@@ -91,6 +110,10 @@ export function RecipientPicker({
   }, [groups, search])
 
   const searching = search.trim().length > 0
+
+  // Picked mode (assignment dialogs): group checkboxes reflect the explicit
+  // class pick instead of derived membership coverage — see pickedGroupKeys.
+  const pickedMode = pickedGroupKeys !== undefined
 
   const groupedBySchool = useMemo(() => {
     if (!hasSchools) {
@@ -124,6 +147,8 @@ export function RecipientPicker({
     const next = new Set(selectedIds)
     if (next.has(userId)) next.delete(userId)
     else next.add(userId)
+    // Picked classes survive per-student fine-tuning: the pick records which
+    // class the roster is based on, individual checkboxes own membership.
     onChange(next)
   }
 
@@ -135,7 +160,38 @@ export function RecipientPicker({
     onChange(next)
   }
 
+  /**
+   * Picked-mode group toggle: the checkbox tracks the explicit class pick,
+   * not derived membership. Checking adds the class's members; un-checking
+   * drops the pick and removes only the members no remaining pick covers —
+   * un-checking one of two identical classes keeps the shared students
+   * selected under the other pick.
+   */
+  const togglePickedGroup = (group: ShareTargetGroup) => {
+    const key = groupKey(group)
+    const nextPicked = new Set(pickedGroupKeys)
+    const nextSelection = new Set(selectedIds)
+    if (nextPicked.has(key)) {
+      nextPicked.delete(key)
+      const covered = new Set(
+        groups
+          .filter((g) => nextPicked.has(groupKey(g)))
+          .flatMap((g) => g.users.map((u) => u.id)),
+      )
+      for (const u of group.users) {
+        if (!covered.has(u.id)) nextSelection.delete(u.id)
+      }
+    } else {
+      nextPicked.add(key)
+      for (const u of group.users) nextSelection.add(u.id)
+    }
+    onChange(nextSelection)
+    onPickedGroupKeysChange?.(nextPicked)
+  }
+
   const toggleAll = () => {
+    // A wholesale replace isn't a class pick — clear the attribution.
+    onPickedGroupKeysChange?.(new Set())
     if (allSelected) onChange(new Set())
     else onChange(allFilteredIds)
   }
@@ -250,13 +306,17 @@ export function RecipientPicker({
                         <Checkbox
                           id={`${idPrefix}-group-${key}`}
                           checked={
-                            groupAllSelected
-                              ? true
-                              : groupSomeSelected
-                                ? "indeterminate"
-                                : false
+                            pickedMode
+                              ? pickedGroupKeys!.has(key)
+                              : groupAllSelected
+                                ? true
+                                : groupSomeSelected
+                                  ? "indeterminate"
+                                  : false
                           }
-                          onCheckedChange={() => toggleGroup(userIds)}
+                          onCheckedChange={() =>
+                            pickedMode ? togglePickedGroup(group) : toggleGroup(userIds)
+                          }
                         />
                       </div>
                       {open && (

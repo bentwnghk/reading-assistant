@@ -8,6 +8,7 @@ import {
   getSchoolAssignments,
   getAllAssignments,
   resolveAssignableStudentIds,
+  resolveAssignableClassIds,
 } from "@/lib/assignments"
 import { getReadingSession } from "@/lib/sessions"
 import { getSchoolForUser } from "@/lib/users"
@@ -23,6 +24,9 @@ const createSchema = z.object({
   /** The saved preset applied in the dialog, if any. Its members become
    *  assignable even when not in the teacher's own classes. */
   presetId: z.string().min(1).optional(),
+  /** Class ids explicitly picked in the dialog — stored so the roster
+   *  label follows the teacher's pick even when classes share students. */
+  classIds: z.array(z.string().min(1)).max(50).optional(),
 })
 
 export async function GET(request: Request) {
@@ -86,7 +90,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const { sourceSessionId, studentIds, dueDate, presetId, ...rest } = parsed.data
+    const { sourceSessionId, studentIds, dueDate, presetId, classIds, ...rest } = parsed.data
 
     // Fetch the source session — must belong to the requesting teacher
     const sourceSession = await getReadingSession(session.user.id, sourceSessionId)
@@ -132,6 +136,12 @@ export async function POST(request: Request) {
       )
     }
 
+    // Explicit class picks: drop ids outside the requester's reach (they
+    // only drive the derived roster label, but must stay in scope).
+    const validClassIds = classIds
+      ? await resolveAssignableClassIds(session.user.id, role, classIds)
+      : undefined
+
     const assignment = await createAssignment({
       teacherId: session.user.id,
       sourceSessionId,
@@ -139,6 +149,7 @@ export async function POST(request: Request) {
       studentIds: filteredStudentIds,
       dueDate: dueDate ?? null,
       appliedPresetId: presetId ?? null,
+      classIds: validClassIds,
       ...rest,
     })
 

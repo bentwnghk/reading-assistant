@@ -7,6 +7,7 @@ import {
   updateAssignmentRoster,
   getAssignmentStudentIds,
   resolveAssignableStudentIds,
+  resolveAssignableClassIds,
   deleteAssignment,
 } from "@/lib/assignments"
 
@@ -22,6 +23,9 @@ const updateSchema = z.object({
    * preset at create time); newly added members must be assignable.
    */
   studentIds: z.array(z.string().min(1)).min(1).optional(),
+  /** Full replacement of the explicitly picked class ids (label source).
+   *  Sent alongside studentIds by the Edit dialog; omitted = unchanged. */
+  classIds: z.array(z.string().min(1)).max(50).optional(),
 })
 
 export async function GET(
@@ -82,7 +86,12 @@ export async function PATCH(
       )
     }
 
-    const { studentIds, ...fieldUpdates } = parsed.data
+    const { studentIds, classIds, ...fieldUpdates } = parsed.data
+
+    // Explicit class picks: drop ids outside this requester's reach.
+    const validClassIds = classIds
+      ? await resolveAssignableClassIds(session.user.id, session.user.role, classIds)
+      : undefined
 
     // Roster replacement: validate the new list against the ids this
     // requester may assign to, unioned with the current roster (so
@@ -100,7 +109,11 @@ export async function PATCH(
       if (filteredStudentIds.length === 0) {
         return NextResponse.json({ error: "No valid students selected" }, { status: 400 })
       }
-      await updateAssignmentRoster(id, filteredStudentIds)
+      await updateAssignmentRoster(id, filteredStudentIds, validClassIds)
+    } else if (validClassIds !== undefined) {
+      // Label-only re-pick: keep the roster, replace the picked classes.
+      const currentIds = await getAssignmentStudentIds(id)
+      await updateAssignmentRoster(id, currentIds, validClassIds)
     }
 
     const success = await updateAssignment(id, existing.teacherId, fieldUpdates)

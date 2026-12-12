@@ -94,6 +94,13 @@ function ReviewListsTab({ onReviewList, userId }: ReviewListsTabProps) {
   const [shareSelectedIds, setShareSelectedIds] = useState<Set<string>>(
     new Set()
   );
+  // Classes explicitly checked (RecipientPicker pickedGroupKeys) — UI state
+  // only: a share is the recipient-id set, but without tracking the pick the
+  // checkbox derives from membership coverage and overlapping classes
+  // (same/subset students) all render checked when one is picked.
+  const [sharePickedClassIds, setSharePickedClassIds] = useState<Set<string>>(
+    new Set()
+  );
   const [shareLoading, setShareLoading] = useState(false);
   const [shareSending, setShareSending] = useState(false);
 
@@ -184,6 +191,7 @@ function ReviewListsTab({ onReviewList, userId }: ReviewListsTabProps) {
       setShareList(list);
       setShareOpen(true);
       setShareSelectedIds(new Set());
+      setSharePickedClassIds(new Set());
       setShareLoading(true);
       fetch("/api/shares/targets")
         .then((r) => (r.ok ? r.json() : []))
@@ -648,6 +656,8 @@ function ReviewListsTab({ onReviewList, userId }: ReviewListsTabProps) {
               groups={shareGroups}
               selectedIds={shareSelectedIds}
               onChange={setShareSelectedIds}
+              pickedGroupKeys={sharePickedClassIds}
+              onPickedGroupKeysChange={setSharePickedClassIds}
               searchPlaceholder={t("vocabulary.share.searchUsers")}
             />
           )}

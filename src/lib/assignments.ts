@@ -303,6 +303,14 @@ export interface CreateAssignmentInput {
    * after creation, even when the roster is later edited.
    */
   appliedPresetId?: string | null
+  /**
+   * Class ids explicitly picked in the create dialog (route-validated via
+   * resolveAssignableClassIds). Stored on assignments.class_ids so the
+   * roster label follows the teacher's pick — set matching is ambiguous
+   * when classes share students. Applying a preset clears the picks
+   * client-side; empty/undefined stores [].
+   */
+  classIds?: string[]
 }
 
 /**
@@ -327,8 +335,8 @@ export async function createAssignment(input: CreateAssignmentInput): Promise<As
       `INSERT INTO assignments (
          teacher_id, title, description, subject,
          source_session_id, source_session_snapshot, source_doc_title, due_date,
-         applied_preset_id
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         applied_preset_id, class_ids
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
        RETURNING id, created_at, updated_at`,
       [
         input.teacherId,
@@ -340,6 +348,7 @@ export async function createAssignment(input: CreateAssignmentInput): Promise<As
         input.sourceSessionData.docTitle || "",
         input.dueDate ? new Date(input.dueDate) : null,
         input.appliedPresetId || null,
+        JSON.stringify(normalizeClassIds(input.classIds)),
       ],
     )
     const assignmentId = assignmentResult.rows[0].id
@@ -385,6 +394,7 @@ export async function createAssignment(input: CreateAssignmentInput): Promise<As
       studentCount: input.studentIds.length,
       avgProgress: 0,
       completedCount: 0,
+      classIds: normalizeClassIds(input.classIds),
       createdAt,
       updatedAt,
     }
@@ -437,19 +447,33 @@ function mapAssignmentRow(row: Record<string, unknown>): Assignment {
     studentCount: (row.student_count as number) ?? 0,
     avgProgress: row.avg_progress != null ? Math.round(Number(row.avg_progress)) : undefined,
     completedCount: (row.completed_count as number) ?? 0,
+    // Explicit class picks from the create/edit dialogs — the EditDialog
+    // re-seeds its picked classes from these.
+    classIds: normalizeClassIds(row.class_ids),
     createdAt: new Date(row.created_at as string).toISOString(),
     updatedAt: new Date(row.updated_at as string).toISOString(),
   }
 }
 
 /**
+ * Dedupe + sort explicit class ids so stored values and change comparisons
+ * are stable regardless of the order the UI toggled them in.
+ */
+function normalizeClassIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return [...new Set(value.filter((v): v is string => typeof v === "string"))].sort()
+}
+
+/**
  * Load the roster-name candidates for one school (saved presets first, then
  * whole classes labeled "Form/Grade · Subject · Class Name") and return a
- * resolver that matches an assignment row's roster_ids against them. Shared
- * by the teacher/student lists and getAssignment so the /assignments cards
- * and the Excel export can show the class next to the subject — the same
- * preset→class matching the school oversight view uses. Returns a no-op
- * resolver when the school is unknown.
+ * resolver that labels an assignment row: explicitly picked class ids
+ * (assignments.class_ids) win — set matching is ambiguous when two classes
+ * share the same students — then the preset→class matching the school
+ * oversight view uses for legacy rows. Shared by the teacher/student lists
+ * and getAssignment so the /assignments cards and the Excel export show the
+ * class next to the subject. Returns a no-op resolver when the school is
+ * unknown.
  */
 async function loadRosterNameResolver(
   client: PoolClient,
@@ -458,10 +482,7 @@ async function loadRosterNameResolver(
   if (!schoolId) return () => undefined
   const presets = await getRosterPresets(client, schoolId)
   const classRefs = await getRosterClasses(client, schoolId)
-  return (row) => {
-    const rosterIds = Array.isArray(row.roster_ids) ? (row.roster_ids as string[]) : []
-    return resolveRosterName(rosterIds, presets) ?? resolveRosterName(rosterIds, classRefs)
-  }
+  return (row) => resolveRosterLabel(row, presets, classRefs)
 }
 
 export async function getAssignmentsForTeacher(teacherId: string): Promise<Assignment[]> {
@@ -522,9 +543,7 @@ export async function getSchoolAssignments(schoolId: string): Promise<Assignment
     const classRefs = await getRosterClasses(client, schoolId)
     return result.rows.map((row) => ({
       ...mapAssignmentRow(row),
-      rosterName:
-        resolveRosterName(row.roster_ids ?? [], presets) ??
-        resolveRosterName(row.roster_ids ?? [], classRefs),
+      rosterName: resolveRosterLabel(row, presets, classRefs),
     }))
   } finally {
     client.release()
@@ -552,13 +571,12 @@ export async function getAllAssignments(): Promise<Assignment[]> {
     )
     // Student ids belong to exactly one school, so cross-school set
     // matching is safe: only the student's own school presets can match.
+    // Class ids are globally unique, so the stored-picks lookup is too.
     const presets = await getRosterPresets(client)
     const classRefs = await getRosterClasses(client)
     return result.rows.map((row) => ({
       ...mapAssignmentRow(row),
-      rosterName:
-        resolveRosterName(row.roster_ids ?? [], presets) ??
-        resolveRosterName(row.roster_ids ?? [], classRefs),
+      rosterName: resolveRosterLabel(row, presets, classRefs),
       schoolName: (row.school_name as string) || undefined,
     }))
   } finally {
@@ -569,6 +587,11 @@ export async function getAllAssignments(): Promise<Assignment[]> {
 interface RosterPresetRef {
   name: string
   studentIds: Set<string>
+}
+
+/** Class roster candidate — carries the class id for stored-pick lookups. */
+interface RosterClassRef extends RosterPresetRef {
+  id: string
 }
 
 function rowToPresetRef(row: Record<string, unknown>): RosterPresetRef {
@@ -599,10 +622,11 @@ async function getRosterPresets(
 async function getRosterClasses(
   client: PoolClient,
   schoolId?: string,
-): Promise<RosterPresetRef[]> {
+): Promise<RosterClassRef[]> {
   const { rows } = await client.query(
     schoolId
-      ? `SELECT concat_ws(' · ', g.name, sub.name, c.name) AS name,
+      ? `SELECT c.id AS id,
+                concat_ws(' · ', g.name, sub.name, c.name) AS name,
                 ARRAY_REMOVE(ARRAY_AGG(cm.student_id), NULL) AS student_ids
          FROM classes c
          JOIN class_members cm ON cm.class_id = c.id
@@ -611,7 +635,8 @@ async function getRosterClasses(
          WHERE c.school_id = $1
          GROUP BY c.id, sub.name, g.name
          ORDER BY name ASC`
-      : `SELECT concat_ws(' · ', g.name, sub.name, c.name) AS name,
+      : `SELECT c.id AS id,
+                concat_ws(' · ', g.name, sub.name, c.name) AS name,
                 ARRAY_REMOVE(ARRAY_AGG(cm.student_id), NULL) AS student_ids
          FROM classes c
          JOIN class_members cm ON cm.class_id = c.id
@@ -621,7 +646,37 @@ async function getRosterClasses(
          ORDER BY name ASC`,
     schoolId ? [schoolId] : [],
   )
-  return rows.map(rowToPresetRef)
+  return rows.map((row: Record<string, unknown>) => ({
+    ...rowToPresetRef(row),
+    id: row.id as string,
+  }))
+}
+
+/**
+ * Label an assignment row from its roster. Explicitly picked class ids
+ * (assignments.class_ids, written by the create/edit dialogs) win and are
+ * resolved live against the classes table so renames propagate — set
+ * matching cannot disambiguate them because two classes may share the same
+ * students. Multiple picks join with ", ". Falls back to the legacy
+ * roster-id set matching (preset first, then class) when no stored pick
+ * resolves (legacy rows, preset rosters, or every picked class deleted).
+ * Candidates must be pre-sorted by name for deterministic exact-match results.
+ */
+function resolveRosterLabel(
+  row: Record<string, unknown>,
+  presets: RosterPresetRef[],
+  classRefs: RosterClassRef[],
+): string | undefined {
+  const pickedIds = normalizeClassIds(row.class_ids)
+  if (pickedIds.length > 0) {
+    const nameById = new Map(classRefs.map((c) => [c.id, c.name]))
+    const names = pickedIds
+      .map((id) => nameById.get(id))
+      .filter((name): name is string => !!name)
+    if (names.length > 0) return names.join(", ")
+  }
+  const rosterIds = Array.isArray(row.roster_ids) ? (row.roster_ids as string[]) : []
+  return resolveRosterName(rosterIds, presets) ?? resolveRosterName(rosterIds, classRefs)
 }
 
 /**
@@ -996,19 +1051,29 @@ export interface UpdateAssignmentRosterResult {
  * session copies are removed — the same semantics as deleting a whole
  * assignment. A removed student's started session copy stays in their
  * history (reading_sessions.assignment_id is a soft link, no FK).
+ *
+ * `classIds` (when provided) replaces assignments.class_ids even when the
+ * roster itself is unchanged — the Edit dialog always sends both, and a
+ * label-only re-pick must stick (the updated_at trigger bumps the row).
  */
 export async function updateAssignmentRoster(
   assignmentId: string,
   newStudentIds: string[],
+  classIds?: string[],
 ): Promise<UpdateAssignmentRosterResult> {
   const client = await getClient()
   try {
     const snapshotRes = await client.query(
-      `SELECT source_session_snapshot FROM assignments WHERE id = $1`,
+      `SELECT source_session_snapshot, class_ids FROM assignments WHERE id = $1`,
       [assignmentId],
     )
     if (snapshotRes.rows.length === 0) return { added: [], removed: [] }
     const snapshot = snapshotRes.rows[0].source_session_snapshot as Record<string, unknown>
+    const nextClassIds = classIds !== undefined ? normalizeClassIds(classIds) : undefined
+    const picksChanged =
+      nextClassIds !== undefined &&
+      JSON.stringify(nextClassIds) !==
+        JSON.stringify(normalizeClassIds(snapshotRes.rows[0].class_ids))
 
     const currentRes = await client.query(
       `SELECT student_id FROM assignment_submissions WHERE assignment_id = $1`,
@@ -1018,7 +1083,8 @@ export async function updateAssignmentRoster(
     const nextIds = new Set(newStudentIds)
     const added = [...nextIds].filter((id) => !currentIds.has(id))
     const removed = [...currentIds].filter((id) => !nextIds.has(id))
-    if (added.length === 0 && removed.length === 0) return { added: [], removed: [] }
+    const rosterChanged = added.length > 0 || removed.length > 0
+    if (!rosterChanged && !picksChanged) return { added: [], removed: [] }
 
     await client.query("BEGIN")
     try {
@@ -1044,9 +1110,16 @@ export async function updateAssignmentRoster(
           await insertStudentAssignmentSession(client, assignmentId, studentId, snapshot),
         )
       }
-      await client.query(`UPDATE assignments SET updated_at = NOW() WHERE id = $1`, [
-        assignmentId,
-      ])
+      if (picksChanged) {
+        await client.query(
+          `UPDATE assignments SET class_ids = $2::jsonb, updated_at = NOW() WHERE id = $1`,
+          [assignmentId, JSON.stringify(nextClassIds)],
+        )
+      } else if (rosterChanged) {
+        await client.query(`UPDATE assignments SET updated_at = NOW() WHERE id = $1`, [
+          assignmentId,
+        ])
+      }
       await client.query("COMMIT")
 
       // Seed initial progress for new student sessions (fire-and-forget,
@@ -1108,6 +1181,49 @@ export async function resolveAssignableStudentIds(
   if (!schoolId) return []
   const users = await getUsersInSchool(schoolId)
   return users.filter((u) => u.role === "student" && !u.banned).map((u) => u.id)
+}
+
+/**
+ * Filter the explicit class ids sent by the create/edit dialogs down to
+ * classes the requester may base an assignment roster on:
+ *   - super-admin: any existing class
+ *   - admin: classes in their school
+ *   - teacher: the classes they own
+ * Out-of-scope/unknown ids are dropped — class_ids only drive the derived
+ * roster label, but they must never name a class outside the requester's
+ * reach.
+ */
+export async function resolveAssignableClassIds(
+  requesterId: string,
+  role: string,
+  classIds: string[],
+): Promise<string[]> {
+  const wanted = normalizeClassIds(classIds)
+  if (wanted.length === 0) return []
+  const client = await getClient()
+  try {
+    if (role === "teacher") {
+      const own = new Set((await getClassesForTeacher(requesterId)).map((c) => c.id))
+      return wanted.filter((id) => own.has(id))
+    }
+    if (role === "admin") {
+      const schoolId = await getSchoolForUser(requesterId)
+      if (!schoolId) return []
+      const { rows } = await client.query(`SELECT id FROM classes WHERE school_id = $1`, [
+        schoolId,
+      ])
+      const inSchool = new Set(rows.map((row) => row.id as string))
+      return wanted.filter((id) => inSchool.has(id))
+    }
+    // super-admin: any existing class
+    const { rows } = await client.query(`SELECT id FROM classes WHERE id = ANY($1::text[])`, [
+      wanted,
+    ])
+    const found = new Set(rows.map((row) => row.id as string))
+    return wanted.filter((id) => found.has(id))
+  } finally {
+    client.release()
+  }
 }
 
 export interface DeleteAssignmentResult {

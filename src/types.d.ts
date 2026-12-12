@@ -786,6 +786,14 @@ interface Assignment {
    * Excel export — on the teacher/student lists and getAssignment.
    */
   rosterName?: string;
+  /**
+   * Class ids explicitly picked in the create/edit dialogs (empty for
+   * legacy rows and preset rosters). Two classes can share the same
+   * students, so the derived rosterName is ambiguous for them — these ids
+   * are the authoritative label source (resolved live against the classes
+   * table on read).
+   */
+  classIds?: string[];
   /** Only populated for cross-school (super-admin) list queries. */
   schoolName?: string;
   /** Only populated for student-side queries (their own working session id). */

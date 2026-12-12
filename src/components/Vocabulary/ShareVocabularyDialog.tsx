@@ -34,6 +34,11 @@ export default function ShareVocabularyDialog({
   const isPhrase = entryType === "phrase";
   const [groups, setGroups] = useState<ShareTargetGroup[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  // Classes explicitly checked (RecipientPicker pickedGroupKeys) — UI state
+  // only: a share is the recipient-id set, but without tracking the pick the
+  // checkbox derives from membership coverage and overlapping classes
+  // (same/subset students) all render checked when one is picked.
+  const [pickedClassIds, setPickedClassIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [sharing, setSharing] = useState(false);
 
@@ -41,6 +46,7 @@ export default function ShareVocabularyDialog({
     if (!open) {
       setGroups([]);
       setSelectedIds(new Set());
+      setPickedClassIds(new Set());
       return;
     }
     setLoading(true);
@@ -122,6 +128,8 @@ export default function ShareVocabularyDialog({
             groups={groups}
             selectedIds={selectedIds}
             onChange={setSelectedIds}
+            pickedGroupKeys={pickedClassIds}
+            onPickedGroupKeysChange={setPickedClassIds}
             searchPlaceholder={t("vocabulary.share.searchUsers")}
           />
         )}

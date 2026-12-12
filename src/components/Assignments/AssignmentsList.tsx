@@ -883,6 +883,11 @@ function EditDialog({
   // Roster editing state
   const [groups, setGroups] = useState<ShareTargetGroup[]>([])
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  // Classes explicitly picked for this roster (RecipientPicker pickedGroupKeys).
+  // Seeded from the stored assignment.classIds so a re-open shows exactly what
+  // was chosen — student-id set matching can't disambiguate classes that
+  // share students.
+  const [pickedClassIds, setPickedClassIds] = useState<Set<string>>(new Set())
   const [rosterInfo, setRosterInfo] = useState<
     Map<string, { name?: string | null; email?: string | null }>
   >(new Map())
@@ -914,6 +919,7 @@ function EditDialog({
     // the roster so the teacher can add/remove students.
     setGroups([])
     setSelectedIds(new Set())
+    setPickedClassIds(new Set())
     setRosterInfo(new Map())
     setRosterLoaded(false)
     let cancelled = false
@@ -927,7 +933,30 @@ function EditDialog({
         ([targetGroups, roster]: [ShareTargetGroup[], AssignmentSubmission[]]) => {
           if (cancelled) return
           setGroups(targetGroups)
-          setSelectedIds(new Set(roster.map((s) => s.studentId)))
+          const rosterIds = new Set(roster.map((s) => s.studentId))
+          setSelectedIds(rosterIds)
+          // Seed the class picks from what was stored at create/last edit,
+          // keeping only ids that still map to a loadable target group
+          // (stale/deleted classes fall out). For legacy rows (created
+          // before picks were recorded) seed an UNAMBIGUOUS exact class
+          // match so the dialog still shows which class the roster is;
+          // overlapping classes (identical/subset membership) match more
+          // than one group and stay unpicked — the teacher chooses.
+          const storedPicks = (assignment.classIds ?? []).filter((id) =>
+            targetGroups.some((g) => g.classId === id),
+          )
+          if (storedPicks.length === 0) {
+            const exactMatches = targetGroups.filter(
+              (g) =>
+                g.classId &&
+                g.users.length === rosterIds.size &&
+                g.users.every((u) => rosterIds.has(u.id)),
+            )
+            if (exactMatches.length === 1) {
+              storedPicks.push(exactMatches[0].classId!)
+            }
+          }
+          setPickedClassIds(new Set(storedPicks))
           setRosterInfo(
             new Map(
               roster.map((s) => [
@@ -977,6 +1006,12 @@ function EditDialog({
       }
       if (rosterLoaded) {
         body.studentIds = [...selectedIds]
+        // Only picks that map to a loaded target group are real classes;
+        // dropped picks (teacher unchecked them) fall back to set matching
+        // server-side.
+        body.classIds = [...pickedClassIds].filter((id) =>
+          groups.some((g) => g.classId === id),
+        )
       }
       const res = await fetch(`/api/assignments/${assignment.id}`, {
         method: "PATCH",
@@ -1144,6 +1179,8 @@ function EditDialog({
                     groups={groups}
                     selectedIds={selectedIds}
                     onChange={setSelectedIds}
+                    pickedGroupKeys={pickedClassIds}
+                    onPickedGroupKeysChange={setPickedClassIds}
                     searchPlaceholder={t("assignments.create.searchStudents")}
                     selectAllLabel={t("assignments.create.selectAll")}
                     deselectAllLabel={t("assignments.create.deselectAll")}

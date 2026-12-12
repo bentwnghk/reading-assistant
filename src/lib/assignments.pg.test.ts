@@ -40,7 +40,12 @@ vi.mock("@/lib/db", () => ({
   }),
 }));
 
-import { createAssignment, getAssignment, syncSubmissionMetrics } from "@/lib/assignments";
+import {
+  createAssignment,
+  getAssignment,
+  syncSubmissionMetrics,
+  updateAssignmentRoster,
+} from "@/lib/assignments";
 import type { ReadingStore } from "@/store/reading";
 
 const TEACHER = "teacher-1";
@@ -115,6 +120,7 @@ const SCHEMA = `
     teacher_id TEXT NOT NULL, title TEXT NOT NULL, description TEXT DEFAULT '',
     subject TEXT DEFAULT '', source_session_id TEXT, source_session_snapshot JSONB,
     source_doc_title TEXT DEFAULT '', due_date TIMESTAMPTZ, applied_preset_id TEXT,
+    class_ids JSONB NOT NULL DEFAULT '[]',
     status TEXT NOT NULL DEFAULT 'active',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
@@ -192,6 +198,43 @@ describe.skipIf(pgliteMissing)("assignment working copies", () => {
 
     const row = await submissionRow(assignment.id);
     expect(row.progress).toBe(40);
+  });
+
+  it("stores the explicitly picked class ids and replaces them on edit", async () => {
+    // Two classes can share the same students, so the label source must be
+    // the teacher's explicit pick (deduped + sorted for stable comparison),
+    // not a student-id set match — which is ambiguous for them.
+    const assignment = await createAssignment({
+      teacherId: TEACHER,
+      title: "T3",
+      sourceSessionData: sourceSession(),
+      studentIds: [STUDENT],
+      classIds: ["class-b", "class-a", "class-a"],
+    });
+    expect(assignment.classIds).toEqual(["class-a", "class-b"]);
+    const { rows } = await db.query(
+      `SELECT class_ids FROM assignments WHERE id = $1`,
+      [assignment.id],
+    );
+    expect(rows[0].class_ids).toEqual(["class-a", "class-b"]);
+
+    // A roster edit replaces the picks even when the roster itself is
+    // unchanged (label-only re-pick must stick).
+    await updateAssignmentRoster(assignment.id, [STUDENT], ["class-c"]);
+    const { rows: replaced } = await db.query(
+      `SELECT class_ids FROM assignments WHERE id = $1`,
+      [assignment.id],
+    );
+    expect(replaced[0].class_ids).toEqual(["class-c"]);
+
+    // Un-picking every class (teacher unchecked them) clears the column so
+    // label resolution falls back to roster-id set matching.
+    await updateAssignmentRoster(assignment.id, [STUDENT], []);
+    const { rows: cleared } = await db.query(
+      `SELECT class_ids FROM assignments WHERE id = $1`,
+      [assignment.id],
+    );
+    expect(cleared[0].class_ids).toEqual([]);
   });
 
   it("backfills content into copies created before the fix (migration)", async () => {

@@ -122,6 +122,11 @@ export default function CreateAssignmentDialog({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  // Classes the teacher explicitly checked (see RecipientPicker
+  // pickedGroupKeys). Two classes can share the same students, so the
+  // student-id set alone can't say which class this assignment is "for" —
+  // these ids are sent along and stored as the authoritative roster label.
+  const [pickedClassIds, setPickedClassIds] = useState<Set<string>>(new Set())
 
   const [title, setTitle] = useState("")
   // Whether the user typed their own assignment title. While untouched,
@@ -180,6 +185,7 @@ export default function CreateAssignmentDialog({
       setSelectedSession(null)
       setGroups([])
       setSelectedIds(new Set())
+      setPickedClassIds(new Set())
       setTitle("")
       setTitleTouched(false)
       setDescription("")
@@ -249,6 +255,9 @@ export default function CreateAssignmentDialog({
       const preset = presets.find((p) => p.id === presetId)
       if (!preset) return
       setSelectedIds(new Set(preset.studentIds))
+      // The roster is now the preset's — drop any class pick so the stored
+      // preset (matched server-side) remains the label source.
+      setPickedClassIds(new Set())
       setAppliedPresetId(presetId)
       toast.success(t("assignments.presets.loaded"))
     },
@@ -308,6 +317,10 @@ export default function CreateAssignmentDialog({
         subject: subject.trim(),
         sourceSessionId: selectedSession.id,
         studentIds: [...selectedIds],
+        // Only picks that map to a loaded target group are real classes.
+        classIds: [...pickedClassIds].filter((id) =>
+          groups.some((g) => g.classId === id),
+        ),
       }
       if (appliedPresetId) {
         body.presetId = appliedPresetId
@@ -758,6 +771,8 @@ export default function CreateAssignmentDialog({
                       groups={groups}
                       selectedIds={selectedIds}
                       onChange={setSelectedIds}
+                      pickedGroupKeys={pickedClassIds}
+                      onPickedGroupKeysChange={setPickedClassIds}
                       searchPlaceholder={t("assignments.create.searchStudents")}
                       selectAllLabel={t("assignments.create.selectAll")}
                       deselectAllLabel={t("assignments.create.deselectAll")}
