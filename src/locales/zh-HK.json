@@ -1683,6 +1683,7 @@
       "translateExample": "翻譯例句為中文",
       "translateExamples": "翻譯所有例句",
       "toggleExampleTranslations": "顯示／隱藏所有翻譯",
+      "toggleExampleTranslation": "顯示／隱藏翻譯",
       "translateExamplesFailed": "{{count}} 個例句翻譯失敗，請重試。",
       "exampleZh": "例句（中文）",
       "tabWords": "單詞",

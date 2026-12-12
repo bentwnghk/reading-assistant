@@ -229,6 +229,11 @@ function VocabularyTable() {
     const example = w.example;
     const isTranslating = translatingWord === w.word;
     const isHidden = hiddenWords.has(w.word);
+    // Tooltip follows the row's own action — generate vs show/hide (state
+    // already in scope, so this costs nothing).
+    const rowActionLabel = w.exampleZh
+      ? t("reading.glossary.toggleExampleTranslation")
+      : t("reading.glossary.translateExample");
     return (
       <div className="space-y-1">
         <div className="flex items-start gap-1">
@@ -238,9 +243,9 @@ function VocabularyTable() {
             onClick={() => translateOne(w.word, example)}
             disabled={readOnly || isBatchTranslating || (!!translatingWord && !isTranslating)}
             className="shrink-0 rounded-md p-1 hover:bg-accent"
-            aria-label={t("reading.glossary.translateExample")}
+            aria-label={rowActionLabel}
             aria-pressed={!!w.exampleZh && !isHidden}
-            title={t("reading.glossary.translateExample")}
+            title={rowActionLabel}
           >
             {isTranslating ? (
               <LoaderCircle className="h-4 w-4 animate-spin text-muted-foreground" />

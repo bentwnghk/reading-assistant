@@ -749,6 +749,12 @@ function Glossary() {
         const translation = entry.exampleZh;
         const isHidden = hiddenExampleWords.has(entry.word);
         const isTranslating = translatingExampleWord === entry.word;
+        // Tooltip follows the row's own action — generate vs show/hide —
+        // mirroring the header icon's state-dependent label (a plain
+        // conditional on state already in scope: no extra computation).
+        const rowActionLabel = translation
+          ? t("reading.glossary.toggleExampleTranslation")
+          : t("reading.glossary.translateExample");
         return (
           <div className="space-y-1">
             <div className="flex items-start gap-1">
@@ -758,9 +764,9 @@ function Glossary() {
                 onClick={() => handleTranslateExample(entry.word, example)}
                 disabled={isTranslatingAll || (!!translatingExampleWord && !isTranslating)}
                 className="shrink-0 rounded-md p-1 hover:bg-accent"
-                aria-label={t("reading.glossary.translateExample")}
+                aria-label={rowActionLabel}
                 aria-pressed={!!translation && !isHidden}
-                title={t("reading.glossary.translateExample")}
+                title={rowActionLabel}
               >
                 {isTranslating ? (
                   <LoaderCircle className="h-4 w-4 animate-spin text-muted-foreground" />
