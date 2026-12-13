@@ -4847,7 +4847,7 @@
         "missingGamesLabel": "Games still missing content:",
         "whatHappensTitle": "What happens if you assign it now",
         "whatHappens": "Students receive a copy of the session exactly as it is now, so they cannot complete this required activity — the assignment can never be marked as done or submitted automatically. Students could generate the content themselves while doing the homework, but that costs them extra AI time and may fail.",
-        "recommend": "Recommended: open this session in the reading assistant, generate the activity there, then come back and create the assignment.",
+        "recommend": "Recommended: open this session, generate the activity there, then come back and create the assignment.",
         "continueAnyway": "Assign anyway",
         "goBack": "I’ll generate it first"
       },
