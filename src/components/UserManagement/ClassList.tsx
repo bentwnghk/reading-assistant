@@ -607,7 +607,7 @@ export default function ClassList({ isSuperAdmin, isAdmin, currentUserId: _curre
       </Dialog>
 
       <Dialog open={membersDialogOpen} onOpenChange={setMembersDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {t("userManagement.classes.membersTitle", { name: selectedClass ? formatClassLabel(selectedClass) : "" })}
