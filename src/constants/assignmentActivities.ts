@@ -96,7 +96,8 @@ export function isSubmissionComplete(
  * snapshot — i.e. the teacher generated it there before assigning:
  *
  * - reading-test → comprehension questions generated
- * - vocab-quiz   → glossary generated (quiz questions are built from it)
+ * - vocab-quiz   → glossary generated with at least MIN_GAME_WORDS words
+ *                  (the solo quiz refuses to start below that)
  * - spelling     → glossary generated with at least MIN_GAME_WORDS words
  *                  (the solo game refuses to start below that)
  * - grammar-quiz → quiz questions generated (implies topics were analysed)
@@ -116,8 +117,9 @@ export function isAssignmentActivityGenerated(
     case "reading-test":
       return s.readingTest.length > 0
     case "vocab-quiz":
-      return s.glossary.length > 0
     case "spelling":
+      // Both solo games gate on MIN_GAME_WORDS (VocabularyQuiz.tsx /
+      // VocabularySpelling.tsx refuse to start below it).
       return s.glossary.length >= MIN_GAME_WORDS
     case "grammar-quiz":
       return s.grammarQuiz.length > 0

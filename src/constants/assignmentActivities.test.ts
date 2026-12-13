@@ -51,11 +51,25 @@ describe("isAssignmentActivityGenerated", () => {
     ).toBe(true);
   });
 
-  it("vocab-quiz needs a generated glossary", () => {
+  it("vocab-quiz needs MIN_GAME_WORDS glossary words (the solo quiz refuses fewer)", () => {
+    const few = Array.from(
+      { length: MIN_GAME_WORDS - 1 },
+      (_, i) => ({ word: `w${i}` }),
+    );
+    const enough = Array.from(
+      { length: MIN_GAME_WORDS },
+      (_, i) => ({ word: `w${i}` }),
+    );
     expect(
       isAssignmentActivityGenerated(
         "vocab-quiz",
-        withOverrides({ glossary: [{ word: "cat" }] }),
+        withOverrides({ glossary: few }),
+      ),
+    ).toBe(false);
+    expect(
+      isAssignmentActivityGenerated(
+        "vocab-quiz",
+        withOverrides({ glossary: enough }),
       ),
     ).toBe(true);
   });

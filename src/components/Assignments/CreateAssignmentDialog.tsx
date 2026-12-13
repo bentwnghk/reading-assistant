@@ -1003,7 +1003,8 @@ export default function CreateAssignmentDialog({
               {contentCheckActivity
                 ? t(
                     `assignments.create.activityCheck.missing.${contentCheckActivity}`,
-                    contentCheckActivity === "spelling"
+                    contentCheckActivity === "spelling" ||
+                      contentCheckActivity === "vocab-quiz"
                       ? { count: MIN_GAME_WORDS }
                       : {},
                   )

@@ -4839,7 +4839,7 @@
         "intro": "“{{activity}}” hasn’t been generated in the selected source session yet.",
         "missing": {
           "reading-test": "The reading comprehension questions for this text haven’t been generated yet.",
-          "vocab-quiz": "No glossary has been generated for this text yet — the vocab quiz builds its questions from glossary words.",
+          "vocab-quiz": "This session doesn’t have enough glossary words for the vocab quiz (it needs at least {{count}}). Generate the glossary first, or pick a session with more words.",
           "spelling": "This session doesn’t have enough glossary words for the spelling game (it needs at least {{count}}). Generate the glossary first, or pick a session with more words.",
           "grammar-quiz": "The grammar quiz questions haven’t been generated for this text yet.",
           "grammar-game": "Not all five grammar games have their questions generated yet."
