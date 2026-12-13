@@ -4834,6 +4834,23 @@
       "dueDateLabel": "Due date",
       "requiredLabel": "Required activities",
       "requiredHint": "Students must complete the ticked activities. This cannot be changed after the assignment is created. Leave all unticked to count the assignment as done at 100% progress.",
+      "activityCheck": {
+        "title": "Activity not generated yet",
+        "intro": "“{{activity}}” hasn’t been generated in the selected source session yet.",
+        "missing": {
+          "reading-test": "The reading comprehension questions for this text haven’t been generated yet.",
+          "vocab-quiz": "No glossary has been generated for this text yet — the vocab quiz builds its questions from glossary words.",
+          "spelling": "This session doesn’t have enough glossary words for the spelling game (it needs at least {{count}}). Generate the glossary first, or pick a session with more words.",
+          "grammar-quiz": "The grammar quiz questions haven’t been generated for this text yet.",
+          "grammar-game": "Not all five grammar games have their questions generated yet."
+        },
+        "missingGamesLabel": "Games still missing content:",
+        "whatHappensTitle": "What happens if you assign it now",
+        "whatHappens": "Students receive a copy of the session exactly as it is now, so they cannot complete this required activity — the assignment can never be marked as done or submitted automatically. Students could generate the content themselves while doing the homework, but that costs them extra AI time and may fail.",
+        "recommend": "Recommended: open this session in the reading assistant, generate the activity there, then come back and create the assignment.",
+        "continueAnyway": "Assign anyway",
+        "goBack": "I’ll generate it first"
+      },
       "descriptionLabel": "Instructions (optional)",
       "descriptionPlaceholder": "Add any instructions for students…",
       "selectStudents": "Select students",

@@ -4829,6 +4829,23 @@
       "dueDateLabel": "截止日期",
       "requiredLabel": "必做活動",
       "requiredHint": "學生必須完成已勾選的活動。功課建立後不能更改。若全部不勾選，則以進度達 100% 視為完成。",
+      "activityCheck": {
+        "title": "活動內容尚未生成",
+        "intro": "所選的來源閱讀紀錄尚未生成「{{activity}}」的內容。",
+        "missing": {
+          "reading-test": "此文章的閱讀理解題目尚未生成。",
+          "vocab-quiz": "此文章尚未生成詞彙表——詞彙測驗需要根據詞彙表產生題目。",
+          "spelling": "此閱讀紀錄的詞彙表字數不足，拼字遊戲需要至少 {{count}} 個詞彙表單字。請先生成詞彙表，或挑選詞彙較多的閱讀紀錄。",
+          "grammar-quiz": "此文章的文法測驗題目尚未生成。",
+          "grammar-game": "5 個文法遊戲尚未全部生成題目。"
+        },
+        "missingGamesLabel": "以下遊戲尚未生成內容：",
+        "whatHappensTitle": "如果現在指派會怎樣？",
+        "whatHappens": "學生收到的副本會和目前的來源閱讀紀錄完全一樣，因此無法完成這項必做活動——功課將無法被標記為完成，也不會自動提交。學生可以在做功課時自行生成內容，但會花費更多 AI 時間，也可能失敗。",
+        "recommend": "建議：先在閱讀助手開啟此閱讀紀錄並生成該活動，然後回來建立功課。",
+        "continueAnyway": "仍然指派",
+        "goBack": "我先去生成"
+      },
       "descriptionLabel": "說明（選填）",
       "descriptionPlaceholder": "輸入給學生的說明⋯",
       "selectStudents": "選擇學生",

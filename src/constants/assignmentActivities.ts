@@ -1,3 +1,5 @@
+import { MIN_GAME_WORDS } from "@/utils/vocabulary"
+
 export const ASSIGNMENT_ACTIVITIES = [
   "reading-test",
   "vocab-quiz",
@@ -7,6 +9,33 @@ export const ASSIGNMENT_ACTIVITIES = [
 ] as const
 
 export type AssignmentActivity = (typeof ASSIGNMENT_ACTIVITIES)[number]
+
+/** The five grammar games, in hub order (mirrors GrammarGames.tsx GAMES). */
+export const GRAMMAR_GAME_IDS = [
+  "roulette",
+  "surgery",
+  "workshop",
+  "duel",
+  "scramble",
+] as const
+
+export type GrammarGameId = (typeof GRAMMAR_GAME_IDS)[number]
+
+/**
+ * The session fields each activity's content lives in. All of them are
+ * restore-only JSONB arrays that the sessions LIST endpoint strips to `[]`,
+ * so callers must resolve the FULL session (history store `loadFull`)
+ * before trusting a negative answer.
+ */
+export interface ActivityContentSnapshot {
+  readingTest: unknown[]
+  glossary: unknown[]
+  grammarQuiz: unknown[]
+  grammarGameQuestions: unknown[]
+  grammarErrorChallenges: unknown[]
+  grammarWorkshopChallenges: unknown[]
+  grammarScrambleChallenges: unknown[]
+}
 
 /** Submission-shaped input: cached scores are NULL until the activity is completed. */
 export interface AssignmentActivityState {
@@ -60,4 +89,62 @@ export function isSubmissionComplete(
 ): boolean {
   if (required.length > 0) return s.submittedAt != null
   return (s.progress ?? 0) >= 100
+}
+
+/**
+ * Whether an activity's content already exists in the given session
+ * snapshot — i.e. the teacher generated it there before assigning:
+ *
+ * - reading-test → comprehension questions generated
+ * - vocab-quiz   → glossary generated (quiz questions are built from it)
+ * - spelling     → glossary generated with at least MIN_GAME_WORDS words
+ *                  (the solo game refuses to start below that)
+ * - grammar-quiz → quiz questions generated (implies topics were analysed)
+ * - grammar-game → ALL five games have their AI content cached. Roulette and
+ *                  Duel share the MCQ pool (`grammarGameQuestions`), so four
+ *                  caches cover five games.
+ *
+ * Pass a FULL session (history store `loadFull`): the lightweight list entry
+ * carries empty arrays for every checked field, which would read as
+ * "not generated" for every activity.
+ */
+export function isAssignmentActivityGenerated(
+  activity: AssignmentActivity,
+  s: ActivityContentSnapshot,
+): boolean {
+  switch (activity) {
+    case "reading-test":
+      return s.readingTest.length > 0
+    case "vocab-quiz":
+      return s.glossary.length > 0
+    case "spelling":
+      return s.glossary.length >= MIN_GAME_WORDS
+    case "grammar-quiz":
+      return s.grammarQuiz.length > 0
+    case "grammar-game":
+      return (
+        s.grammarGameQuestions.length > 0 &&
+        s.grammarErrorChallenges.length > 0 &&
+        s.grammarWorkshopChallenges.length > 0 &&
+        s.grammarScrambleChallenges.length > 0
+      )
+  }
+}
+
+/**
+ * Which of the five grammar games are still missing their AI content in the
+ * session snapshot (grammar-game only — the reminder dialog lists them).
+ */
+export function getMissingGrammarGames(
+  s: ActivityContentSnapshot,
+): GrammarGameId[] {
+  const missing: GrammarGameId[] = []
+  // One MCQ pool feeds both Roulette and Duel.
+  if (s.grammarGameQuestions.length === 0) {
+    missing.push("roulette", "duel")
+  }
+  if (s.grammarErrorChallenges.length === 0) missing.push("surgery")
+  if (s.grammarWorkshopChallenges.length === 0) missing.push("workshop")
+  if (s.grammarScrambleChallenges.length === 0) missing.push("scramble")
+  return missing
 }

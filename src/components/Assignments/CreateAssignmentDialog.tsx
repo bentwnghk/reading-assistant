@@ -18,6 +18,7 @@ import {
   ClipboardList,
   Users,
   BarChart3,
+  TriangleAlert,
 } from "lucide-react"
 import Fuse from "fuse.js"
 import {
@@ -35,8 +36,12 @@ import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   ASSIGNMENT_ACTIVITIES,
+  isAssignmentActivityGenerated,
+  getMissingGrammarGames,
   type AssignmentActivity,
+  type GrammarGameId,
 } from "@/constants/assignmentActivities"
+import { MIN_GAME_WORDS } from "@/utils/vocabulary"
 import {
   Select,
   SelectContent,
@@ -108,7 +113,7 @@ export default function CreateAssignmentDialog({
     authSession?.user?.role === "admin" ||
     authSession?.user?.role === "super-admin"
 
-  const { history, loadFromAPI } = useHistoryStore()
+  const { history, loadFromAPI, loadFull } = useHistoryStore()
 
   // Wizard state
   const [step, setStep] = useState<WizardStep>("pick")
@@ -155,6 +160,27 @@ export default function CreateAssignmentDialog({
   const [appliedPresetId, setAppliedPresetId] = useState<string | null>(null)
   // Guide dialog stacked on top of this one (see onInteractOutside guard).
   const [helpOpen, setHelpOpen] = useState(false)
+  // ── Required-activity content check ──────────────────────────────────────
+  // Full copy of the selected source session. History entries from the list
+  // endpoint are lightweight — readingTest / grammarQuiz / vocabularyQuiz and
+  // the four grammar-game caches are stripped to [] — so the generated-content
+  // check must run against the full session (loadFull dedupes fetches).
+  const [fullSession, setFullSession] = useState<ReadingHistory | null>(null)
+  // Required activity whose "not generated yet" reminder dialog is open. The
+  // checkbox stays unticked until the teacher explicitly continues.
+  const [contentCheckActivity, setContentCheckActivity] =
+    useState<AssignmentActivity | null>(null)
+  // Grammar games still missing AI content in the snapshot that was checked —
+  // captured when the dialog opens so the list can't race the prefetch.
+  const [contentCheckMissingGames, setContentCheckMissingGames] = useState<
+    GrammarGameId[]
+  >([])
+  // Activities the teacher chose to keep despite the reminder — re-ticking
+  // them in this dialog session must not nag again. Reset when the dialog
+  // closes or the source session changes (different session content).
+  const [acknowledgedActivities, setAcknowledgedActivities] = useState<
+    Set<AssignmentActivity>
+  >(new Set())
 
   useEffect(() => {
     if (open) {
@@ -203,12 +229,33 @@ export default function CreateAssignmentDialog({
       setPresetName("")
       setAppliedPresetId(null)
       setHelpOpen(false)
+      setContentCheckActivity(null)
+      setContentCheckMissingGames([])
+      setAcknowledgedActivities(new Set())
+      setFullSession(null)
       setSearchValue("")
       setSessionList([])
       setCurrentPage(1)
       setSessionsLoading(false)
     }
   }, [open, session, loadFromAPI])
+
+  // Resolve the full source session whenever the setup step is (or becomes)
+  // active — including the pre-selected-session shortcut that lands here
+  // directly — so the required-activity check below has real content arrays.
+  useEffect(() => {
+    if (!open || step !== "setup" || !selectedSession) {
+      setFullSession(null)
+      return
+    }
+    let cancelled = false
+    loadFull(selectedSession.id).then((full) => {
+      if (!cancelled) setFullSession(full ?? null)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, step, selectedSession, loadFull])
 
   // Keep the picker list in sync with the history store (e.g. when the
   // open-time refetch lands). Same arrangement as SessionsTab.
@@ -249,8 +296,48 @@ export default function CreateAssignmentDialog({
       return
     }
     setSelectedSession(item)
+    // A different session has different generated content — any earlier
+    // "continue anyway" acknowledgments no longer apply.
+    setAcknowledgedActivities(new Set())
     // Re-prefill the title unless the user wrote their own.
     if (!titleTouched) setTitle(deriveTitle(item))
+  }
+
+  // ── Required-activity content check ───────────────────────────────────────
+  // Ticking a required activity first verifies the selected source session
+  // actually contains that activity's generated content (for grammar-game:
+  // all five games). If it doesn't, the reminder dialog opens and the box
+  // stays unticked until the teacher chooses to continue anyway.
+  async function handleRequiredActivityCheck(activity: AssignmentActivity) {
+    const session = selectedSession
+    if (!session) return
+    if (acknowledgedActivities.has(activity)) {
+      setRequiredActivities((prev) => new Set(prev).add(activity))
+      return
+    }
+    // Prefer the prefetched full session; fall back to the (deduped) loadFull
+    // promise, then to the lightweight entry so the check still runs if the
+    // fetch failed (the teacher can always continue anyway from the dialog).
+    const snapshot =
+      fullSession ??
+      ((await loadFull(session.id)) as ReadingHistory | undefined) ??
+      session
+    if (!isAssignmentActivityGenerated(activity, snapshot)) {
+      setContentCheckMissingGames(getMissingGrammarGames(snapshot))
+      setContentCheckActivity(activity)
+      return
+    }
+    setRequiredActivities((prev) => new Set(prev).add(activity))
+  }
+
+  // "Assign anyway" from the reminder dialog: keep the selection, remember
+  // the acknowledgment so re-ticking doesn't reopen the dialog, and close.
+  function handleContentCheckContinue() {
+    const activity = contentCheckActivity
+    if (!activity) return
+    setAcknowledgedActivities((prev) => new Set(prev).add(activity))
+    setRequiredActivities((prev) => new Set(prev).add(activity))
+    setContentCheckActivity(null)
   }
 
   // Presets are admin-curated rosters: their members are assignable even
@@ -382,14 +469,15 @@ export default function CreateAssignmentDialog({
   const showLoadMore = !searchValue && history.length > currentPage * PAGE_SIZE
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="flex max-h-[85vh] max-w-2xl flex-col overflow-hidden"
         onInteractOutside={(e) => {
-          // The guide dialog is stacked on top: outside interactions belong
-          // to it — and the tap that closed it can arrive here after its
-          // layer unmounted mid-event (touch close race, Rules §O).
-          if (helpOpen) {
+          // A dialog stacked on top (guide, activity reminder): outside
+          // interactions belong to it — and the tap that closed it can arrive
+          // here after its layer unmounted mid-event (touch close race, §O).
+          if (helpOpen || contentCheckActivity) {
             e.preventDefault()
             return
           }
@@ -702,14 +790,19 @@ export default function CreateAssignmentDialog({
                       <Checkbox
                         id={`assign-req-${activity}`}
                         checked={requiredActivities.has(activity)}
-                        onCheckedChange={(checked) =>
-                          setRequiredActivities((prev) => {
-                            const next = new Set(prev)
-                            if (checked === true) next.add(activity)
-                            else next.delete(activity)
-                            return next
-                          })
-                        }
+                        onCheckedChange={(checked) => {
+                          if (checked !== true) {
+                            setRequiredActivities((prev) => {
+                              const next = new Set(prev)
+                              next.delete(activity)
+                              return next
+                            })
+                            return
+                          }
+                          // Checking runs the generated-content check first;
+                          // it may open the reminder dialog instead of ticking.
+                          void handleRequiredActivityCheck(activity)
+                        }}
                       />
                       {t(`assignments.activities.${activity}`)}
                     </label>
@@ -875,6 +968,83 @@ export default function CreateAssignmentDialog({
           )}
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+      </Dialog>
+
+      {/* "Not generated yet" reminder — stacked on top of the wizard (the
+          parent's onInteractOutside guard above covers the touch close
+          race, Rules §O). The ticked activity is NOT added until the teacher
+          presses "Assign anyway"; the primary button closes the dialog so
+          they can generate the content first. */}
+      <Dialog
+        open={contentCheckActivity !== null}
+        onOpenChange={(o) => {
+          if (!o) setContentCheckActivity(null)
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <TriangleAlert className="h-5 w-5 shrink-0 text-amber-500" />
+              {t("assignments.create.activityCheck.title")}
+            </DialogTitle>
+            <DialogDescription>
+              {t("assignments.create.activityCheck.intro", {
+                activity: contentCheckActivity
+                  ? t(`assignments.activities.${contentCheckActivity}`)
+                  : "",
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              {contentCheckActivity
+                ? t(
+                    `assignments.create.activityCheck.missing.${contentCheckActivity}`,
+                    contentCheckActivity === "spelling"
+                      ? { count: MIN_GAME_WORDS }
+                      : {},
+                  )
+                : null}
+            </p>
+            {contentCheckActivity === "grammar-game" &&
+              contentCheckMissingGames.length > 0 && (
+                <div className="rounded-md border bg-muted/40 px-3 py-2">
+                  <p className="mb-1.5 text-xs font-medium text-muted-foreground">
+                    {t("assignments.create.activityCheck.missingGamesLabel")}
+                  </p>
+                  <ul className="space-y-1">
+                    {contentCheckMissingGames.map((gameId) => (
+                      <li key={gameId} className="flex items-center gap-2">
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"
+                          aria-hidden
+                        />
+                        {t(`reading.grammar.games.${gameId}.name`)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2">
+              <p className="font-medium">
+                {t("assignments.create.activityCheck.whatHappensTitle")}
+              </p>
+              <p className="mt-1 text-muted-foreground">
+                {t("assignments.create.activityCheck.whatHappens")}
+              </p>
+            </div>
+            <p>{t("assignments.create.activityCheck.recommend")}</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={handleContentCheckContinue}>
+              {t("assignments.create.activityCheck.continueAnyway")}
+            </Button>
+            <Button onClick={() => setContentCheckActivity(null)}>
+              {t("assignments.create.activityCheck.goBack")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
