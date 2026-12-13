@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react"
 import { useSession } from "next-auth/react"
 import { useTranslation } from "react-i18next"
-import { Loader2, Plus, Pencil, Trash2, Users, ArrowUpDown, School, ChevronLeft, ChevronRight } from "lucide-react"
+import { Loader2, Plus, ArrowUpDown, School, ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -412,32 +412,34 @@ export default function ClassList({ isSuperAdmin, isAdmin, currentUserId: _curre
                   {canManageMembers(classInfo) && (
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
                       onClick={() => openMembersDialog(classInfo)}
                       title={t("userManagement.classes.manageMembers")}
                     >
-                      <Users className="h-4 w-4" />
+                      {t("userManagement.classes.members")}
                     </Button>
                   )}
                   {canEditClass(classInfo) && (
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
                       onClick={() => openEditDialog(classInfo)}
                       title={t("userManagement.classes.edit")}
                     >
-                      <Pencil className="h-4 w-4" />
+                      {t("userManagement.classes.editAction")}
                     </Button>
                   )}
                   {canDeleteClass() && (
                     <Button
                       variant="ghost"
-                      size="icon"
-                      className="text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300"
+                      size="sm"
+                      className="h-7 px-2 text-xs text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300"
                       onClick={() => handleDelete(classInfo.id)}
                       title={t("userManagement.classes.delete")}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      {t("userManagement.classes.deleteAction")}
                     </Button>
                   )}
                 </div>

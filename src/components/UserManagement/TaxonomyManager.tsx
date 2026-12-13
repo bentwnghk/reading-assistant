@@ -362,7 +362,7 @@ export default function TaxonomyManager({ isSuperAdmin }: TaxonomyManagerProps) 
                               setEditingSubjectName(subject.name)
                               setEditingSubjectOrder(String(subject.sortOrder))
                             }}
-                            title={t("userManagement.classes.edit")}
+                            title={t("userManagement.classes.editAction")}
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
@@ -479,7 +479,7 @@ export default function TaxonomyManager({ isSuperAdmin }: TaxonomyManagerProps) 
                               setEditingGradeName(grade.name)
                               setEditingGradeOrder(String(grade.sortOrder))
                             }}
-                            title={t("userManagement.classes.edit")}
+                            title={t("userManagement.classes.editAction")}
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
