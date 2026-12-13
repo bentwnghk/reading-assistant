@@ -161,10 +161,12 @@ export default function ClassMembers({ classId, isAdmin: _isAdmin, onMembersChan
         <p className="text-sm text-muted-foreground">
           {t("userManagement.members.description")}
         </p>
-        <Button onClick={() => setShowAddDialog(true)} size="sm">
-          <Plus className="h-4 w-4 mr-1" />
-          {t("userManagement.members.addStudent")}
-        </Button>
+        {!showAddDialog && (
+          <Button onClick={() => setShowAddDialog(true)} size="sm">
+            <Plus className="h-4 w-4 mr-1" />
+            {t("userManagement.members.addStudent")}
+          </Button>
+        )}
       </div>
 
       {showAddDialog && (
