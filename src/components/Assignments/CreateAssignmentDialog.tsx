@@ -296,8 +296,11 @@ export default function CreateAssignmentDialog({
       return
     }
     setSelectedSession(item)
-    // A different session has different generated content — any earlier
-    // "continue anyway" acknowledgments no longer apply.
+    // A different session has different generated content: drop the ticks
+    // AND any "continue anyway" acknowledgments. Ticks were validated against
+    // the previous session, so keeping them would skip the generated-content
+    // check — re-ticking runs it against the new session.
+    setRequiredActivities(new Set())
     setAcknowledgedActivities(new Set())
     // Re-prefill the title unless the user wrote their own.
     if (!titleTouched) setTitle(deriveTitle(item))
