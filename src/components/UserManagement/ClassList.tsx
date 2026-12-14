@@ -399,7 +399,7 @@ export default function ClassList({ isSuperAdmin, isAdmin, currentUserId: _curre
                     type="button"
                     className="inline-flex cursor-pointer rounded-full transition hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     onClick={() => onViewStudents(classInfo.id, classInfo.schoolId ?? undefined)}
-                    title={t("userManagement.classes.viewStudents", { name: classInfo.name })}
+                    title={t("userManagement.classes.viewStudents", { name: formatClassLabel(classInfo) })}
                   >
                     <Badge variant="secondary" className="cursor-pointer">{classInfo.studentCount || 0}</Badge>
                   </button>
