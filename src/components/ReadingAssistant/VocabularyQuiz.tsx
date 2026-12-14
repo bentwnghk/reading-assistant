@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Play, CheckCircle, XCircle, RotateCcw, Eye, ArrowLeft, ChevronRight, Trophy, Target, FileDown, ChevronDown, Timer, Crown, Star, Zap, Heart, Flame, Languages } from "lucide-react";
+import { Loader2, Play, CheckCircle, XCircle, RotateCcw, Eye, ArrowLeft, ChevronRight, Trophy, Target, FileDown, ChevronDown, Timer, Crown, Star, Zap, Heart, Flame, Languages } from "lucide-react";
 import {
   Document,
   Packer,
@@ -13,6 +13,13 @@ import {
   PageOrientation,
 } from "docx";
 import { saveAs } from "file-saver";
+import { toast } from "sonner";
+import { generateText } from "ai";
+import useModelProvider from "@/hooks/useAiProvider";
+import { useSettingStore } from "@/store/setting";
+import { translateGlossaryExamplePrompt } from "@/constants/readingPrompts";
+import { sanitizeExampleTranslation } from "@/utils/text";
+import { parseError } from "@/utils/error";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/utils/formatDate";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -29,9 +36,20 @@ import { useSession } from "next-auth/react";
 import { cn } from "@/utils/style";
 import { logActivity } from "@/utils/activityLogger";
 import { nanoid } from "nanoid";
-import { sortGlossaryByPriority, getWordStats, generateWordCountOptions, MIN_GAME_WORDS } from "@/utils/vocabulary";
+import {
+  sortGlossaryByPriority,
+  getWordStats,
+  generateWordCountOptions,
+  MIN_GAME_WORDS,
+  TYPED_TIME_MULTIPLIER,
+  blankOutWord,
+  typedQuestionCount,
+  typedAnswerHint,
+  isTypedQuizQuestion,
+  isQuizAnswerCorrect,
+} from "@/utils/vocabulary";
 import GuideDialog from "@/components/Internal/GuideDialog";
-import { HelpCircle, PenLine } from "lucide-react";
+import { HelpCircle, PenLine, Keyboard } from "lucide-react";
 import { SrsUpdateCard } from "./GameFx";
 
 interface VocabularyQuizProps {
@@ -80,7 +98,27 @@ function formatDefinition(entry: GlossaryEntry, includeChinese: boolean): string
 function generateQuizQuestions(sortedGlossary: GlossaryEntry[], showChinese: boolean): VocabularyQuizQuestion[] {
   const questions: VocabularyQuizQuestion[] = [];
 
+  // One third of the questions are typed. Only entries whose example sentence
+  // contains the word can become a typed blank, so the count is capped by those.
+  const typedBlanks = new Map<string, string>();
+  const eligible = sortedGlossary.filter((e) => blankOutWord(e.example, e.word) !== null);
+  for (const entry of shuffleArray(eligible).slice(0, typedQuestionCount(sortedGlossary.length))) {
+    typedBlanks.set(entry.word, blankOutWord(entry.example, entry.word) as string);
+  }
+
   for (const entry of sortedGlossary) {
+    const typedBlank = typedBlanks.get(entry.word);
+    if (typedBlank !== undefined) {
+      questions.push({
+        id: nanoid(),
+        type: "type-blank",
+        question: typedBlank,
+        options: [],
+        correctAnswer: entry.word,
+        wordRef: entry.word,
+      });
+      continue;
+    }
     const otherEntries = sortedGlossary.filter((e) => e.word !== entry.word);
     const type = ["word-to-definition", "definition-to-word", "fill-blank"][
       Math.floor(Math.random() * 3)
@@ -296,6 +334,19 @@ function VocabQuizResultScreen({
   );
 }
 
+function quizTypeLabelKey(type: VocabularyQuizQuestion["type"]): string {
+  switch (type) {
+    case "word-to-definition":
+      return "reading.glossary.quiz.chooseDefinition";
+    case "definition-to-word":
+      return "reading.glossary.quiz.chooseWord";
+    case "type-blank":
+      return "reading.glossary.quiz.typeBlank";
+    default:
+      return "reading.glossary.quiz.fillBlank";
+  }
+}
+
 function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, disableSessionGlossary }: VocabularyQuizProps) {
   const { t } = useTranslation();
   const { id, docTitle, extractedText, vocabularyQuizScore, setVocabularyQuizScore, setVocabularyQuiz, glossaryRatings, backup } = useReadingStore();
@@ -322,6 +373,14 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
   // SRS outcomes collected from the parent's onWordResult promises — powers
   // the result screen's "spaced repetition updated" card.
   const [srsOutcomes, setSrsOutcomes] = useState<VocabularySrsOutcome[]>([]);
+  // Typed-question Chinese hint: translations fetched during this quiz (by word,
+  // in memory only), which questions currently show one, and the in-flight word.
+  const { createModelProvider } = useModelProvider();
+  const sentenceAnalysisModel = useSettingStore((s) => s.sentenceAnalysisModel);
+  const [fetchedExampleZh, setFetchedExampleZh] = useState<Record<string, string>>({});
+  const [shownZhIds, setShownZhIds] = useState<Set<string>>(new Set());
+  const [translatingWord, setTranslatingWord] = useState<string | null>(null);
+  const [isPreparingExport, setIsPreparingExport] = useState(false);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   // Per-run retry type: true when the current run was started by retryMissed.
@@ -330,6 +389,11 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
   const isMissedRetryRef = useRef(false);
 
   const config = DIFFICULTY_CONFIG[difficulty];
+  const timeLimitFor = useCallback(
+    (q: VocabularyQuizQuestion | undefined) =>
+      q && isTypedQuizQuestion(q) ? config.timeLimit * TYPED_TIME_MULTIPLIER : config.timeLimit,
+    [config.timeLimit],
+  );
 
   const wordStats = useMemo(() => {
     return getWordStats(glossary, effectiveRatings);
@@ -350,9 +414,55 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
     setCurrentQuestionIndex(0);
     setQuizState("in-progress");
     setShowReview(false);
-    setTimeRemaining(config.timeLimit);
+    setShownZhIds(new Set());
+    setTimeRemaining(timeLimitFor(generatedQuestions[0]));
     setSrsOutcomes([]);
-  }, [glossary, effectiveRatings, prioritizeHardWords, config.timeLimit, questionCountLimit, showChinese]);
+  }, [glossary, effectiveRatings, prioritizeHardWords, timeLimitFor, questionCountLimit, showChinese]);
+
+  const exampleZhFor = (word: string): string | undefined =>
+    glossary.find((e) => e.word === word)?.exampleZh || fetchedExampleZh[word];
+
+  const translateExample = useCallback(
+    async (word: string, example: string): Promise<string> => {
+      const provider = await createModelProvider(sentenceAnalysisModel);
+      const result = await generateText({
+        model: provider,
+        prompt: translateGlossaryExamplePrompt(word, example),
+      });
+      const translation = sanitizeExampleTranslation(result.text);
+      if (!translation) throw new Error(t("reading.glossary.quiz.translateFailed"));
+      return translation;
+    },
+    [createModelProvider, sentenceAnalysisModel, t],
+  );
+
+  const toggleExampleZh = async (q: VocabularyQuizQuestion) => {
+    if (shownZhIds.has(q.id)) {
+      setShownZhIds((prev) => {
+        const next = new Set(prev);
+        next.delete(q.id);
+        return next;
+      });
+      return;
+    }
+    const showNow = () => setShownZhIds((prev) => new Set(prev).add(q.id));
+    if (exampleZhFor(q.wordRef)) {
+      showNow();
+      return;
+    }
+    const example = glossary.find((e) => e.word === q.wordRef)?.example;
+    if (!example || translatingWord) return;
+    setTranslatingWord(q.wordRef);
+    try {
+      const translation = await translateExample(q.wordRef, example);
+      setFetchedExampleZh((prev) => ({ ...prev, [q.wordRef]: translation }));
+      showNow();
+    } catch (error) {
+      toast.error(parseError(error));
+    } finally {
+      setTranslatingWord(null);
+    }
+  };
 
   const handleAnswer = (answer: string) => {
     const currentQuestion = questions[currentQuestionIndex];
@@ -373,7 +483,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
       const outcomes: VocabularySrsOutcome[] = [];
       const settled: Promise<void>[] = [];
       for (const q of qs) {
-        const maybe = onWordResult(q.wordRef, ans[q.id] === q.correctAnswer);
+        const maybe = onWordResult(q.wordRef, isQuizAnswerCorrect(q, ans[q.id]));
         if (maybe && typeof maybe.then === "function") {
           settled.push(
             maybe
@@ -395,9 +505,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
   // timer-expiry effect below, never a state updater (React may double-invoke
   // updaters in StrictMode, which would double-fire the PATCH/POST calls).
   const completeQuiz = useCallback(() => {
-    const correct = questions.filter(
-      (q) => answers[q.id] === q.correctAnswer
-    ).length;
+    const correct = questions.filter((q) => isQuizAnswerCorrect(q, answers[q.id])).length;
     const percentage = Math.round((correct / questions.length) * 100);
     // Missed-words retries are practice-only — their score is shown on the
     // results screen but never recorded: the session-level score, drill-down
@@ -421,7 +529,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
       if (onComplete) {
         const results = questions.map((q) => ({
           word: q.wordRef,
-          correct: answers[q.id] === q.correctAnswer,
+          correct: isQuizAnswerCorrect(q, answers[q.id]),
         }));
         onComplete(results);
       }
@@ -439,7 +547,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
   const goToNext = () => {
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex((prev) => prev + 1);
-      setTimeRemaining(config.timeLimit);
+      setTimeRemaining(timeLimitFor(questions[currentQuestionIndex + 1]));
     } else {
       completeQuiz();
     }
@@ -454,7 +562,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
   const getScore = useMemo(() => {
     let correct = 0;
     for (const question of questions) {
-      if (answers[question.id] === question.correctAnswer) {
+      if (isQuizAnswerCorrect(question, answers[question.id])) {
         correct++;
       }
     }
@@ -486,14 +594,14 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
     if (timeRemaining > 0 || quizState !== "in-progress" || !isTimed) return;
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex((idx) => idx + 1);
-      setTimeRemaining(config.timeLimit);
+      setTimeRemaining(timeLimitFor(questions[currentQuestionIndex + 1]));
     } else {
       completeQuiz();
     }
-  }, [timeRemaining, quizState, isTimed, currentQuestionIndex, questions.length, config.timeLimit, completeQuiz]);
+  }, [timeRemaining, quizState, isTimed, currentQuestionIndex, questions, timeLimitFor, completeQuiz]);
 
   const missedQuestions = useMemo(() => {
-    return questions.filter((q) => answers[q.id] !== q.correctAnswer);
+    return questions.filter((q) => !isQuizAnswerCorrect(q, answers[q.id]));
   }, [questions, answers]);
 
   const retryMissed = () => {
@@ -510,6 +618,8 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
     setCurrentQuestionIndex(0);
     setQuizState("in-progress");
     setShowReview(false);
+    setShownZhIds(new Set());
+    setTimeRemaining(timeLimitFor(newQuestions[0]));
     setSrsOutcomes([]);
   };
 
@@ -521,6 +631,43 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
     const questionsToExport = questions.length > 0 ? questions : generateQuizQuestions(sortedGlossary, showChinese);
     
     if (!questionsToExport.length) return;
+
+    // "Show Chinese Definitions" also adds the Chinese translation of the
+    // sentence on typed questions. Missing translations are fetched now
+    // (small pool); a failure only omits that line, never blocks the download.
+    const exportZh: Record<string, string> = {};
+    if (showChinese) {
+      const missing: { word: string; example: string }[] = [];
+      for (const q of questionsToExport) {
+        if (!isTypedQuizQuestion(q)) continue;
+        const entry = glossary.find((e) => e.word === q.wordRef);
+        const known = entry?.exampleZh || fetchedExampleZh[q.wordRef];
+        if (known) exportZh[q.wordRef] = known;
+        else if (entry?.example) missing.push({ word: q.wordRef, example: entry.example });
+      }
+      if (missing.length > 0) {
+        setIsPreparingExport(true);
+        let cursor = 0;
+        let failed = 0;
+        const worker = async () => {
+          while (cursor < missing.length) {
+            const { word, example } = missing[cursor++];
+            try {
+              exportZh[word] = await translateExample(word, example);
+            } catch {
+              failed += 1;
+            }
+          }
+        };
+        try {
+          await Promise.all(Array.from({ length: Math.min(4, missing.length) }, () => worker()));
+        } finally {
+          setIsPreparingExport(false);
+        }
+        setFetchedExampleZh((prev) => ({ ...prev, ...exportZh }));
+        if (failed > 0) toast.warning(t("reading.glossary.quiz.exportTranslateFailed", { count: failed }));
+      }
+    }
 
     const title = docTitle || extractedText.split(/\n/).find((l) => l.trim()) || "Vocabulary Quiz";
     const generatedAt = formatDateTime(new Date());
@@ -552,11 +699,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
     );
 
     questionsToExport.forEach((question, index) => {
-      const typeLabel = question.type === "word-to-definition"
-        ? t("reading.glossary.quiz.chooseDefinition")
-        : question.type === "definition-to-word"
-        ? t("reading.glossary.quiz.chooseWord")
-        : t("reading.glossary.quiz.fillBlank");
+      const typeLabel = t(quizTypeLabelKey(question.type));
 
       children.push(
         new Paragraph({
@@ -574,6 +717,26 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
           spacing: { after: 100 },
         })
       );
+
+      if (isTypedQuizQuestion(question) && exportZh[question.wordRef]) {
+        children.push(
+          new Paragraph({
+            children: [
+              new TextRun({ text: exportZh[question.wordRef], color: "444444", italics: true }),
+            ],
+            spacing: { after: 100 },
+          })
+        );
+      }
+
+      if (isTypedQuizQuestion(question)) {
+        children.push(
+          new Paragraph({
+            children: [new TextRun({ text: "   ______________________________" })],
+            spacing: { after: 50 },
+          })
+        );
+      }
 
       question.options.forEach((option) => {
         const isCorrect = option === question.correctAnswer;
@@ -637,7 +800,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
     } catch (error) {
       console.error("Failed to generate Word document:", error);
     }
-  }, [questions, extractedText, docTitle, glossary, effectiveRatings, prioritizeHardWords, showChinese, t]);
+  }, [questions, extractedText, docTitle, glossary, effectiveRatings, prioritizeHardWords, showChinese, fetchedExampleZh, translateExample, t]);
 
   if (glossary.length < MIN_GAME_WORDS) {
     return (
@@ -664,6 +827,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
                   { key: "chooseDefinition", icon: HelpCircle, bgClass: "bg-primary/10", iconClass: "text-primary" },
                   { key: "chooseWord", icon: Target, bgClass: "bg-primary/10", iconClass: "text-primary" },
                   { key: "fillBlank", icon: PenLine, bgClass: "bg-primary/10", iconClass: "text-primary" },
+                  { key: "typeBlank", icon: Keyboard, bgClass: "bg-primary/10", iconClass: "text-primary" },
                   { key: "showChinese", icon: Languages, bgClass: "bg-primary/10", iconClass: "text-primary" },
                 ]}
                 tipContentKey="reading.glossary.quiz.help.tip"
@@ -676,8 +840,8 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="absolute right-0 top-0">
-                <FileDown className="h-4 w-4" />
+              <Button variant="outline" size="sm" className="absolute right-0 top-0" disabled={isPreparingExport}>
+                {isPreparingExport ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
                 <span className="hidden sm:inline ml-1">{t("reading.glossary.quiz.downloadWord")}</span>
                 <ChevronDown className="h-3 w-3 ml-1" />
               </Button>
@@ -874,8 +1038,8 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
           downloadContent={
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <FileDown className="h-4 w-4" />
+                <Button variant="outline" size="sm" disabled={isPreparingExport}>
+                  {isPreparingExport ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
                   <span className="hidden sm:inline">{t("reading.glossary.quiz.downloadWord")}</span>
                   <ChevronDown className="h-3 w-3 ml-1" />
                 </Button>
@@ -896,7 +1060,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
           <div className="space-y-4 mt-6">
             {questions.map((question, index) => {
               const userAnswer = answers[question.id];
-              const isCorrect = userAnswer === question.correctAnswer;
+              const isCorrect = isQuizAnswerCorrect(question, userAnswer);
 
               return (
                 <div
@@ -912,14 +1076,10 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
                     <span className="font-bold text-primary">{index + 1}.</span>
                     <div className="flex-1">
                       <p className="text-xs text-muted-foreground mb-1">
-                        {question.type === "word-to-definition" &&
-                          t("reading.glossary.quiz.chooseDefinition")}
-                        {question.type === "definition-to-word" &&
-                          t("reading.glossary.quiz.chooseWord")}
-                        {question.type === "fill-blank" && t("reading.glossary.quiz.fillBlank")}
+                        {t(quizTypeLabelKey(question.type))}
                       </p>
                       <p className="font-medium">
-                        {question.type === "fill-blank" ? (
+                        {question.type === "fill-blank" || question.type === "type-blank" ? (
                           <span className="italic">&ldquo;{question.question}&rdquo;</span>
                         ) : (
                           question.question
@@ -934,6 +1094,17 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
                   </div>
 
                   <div className="ml-6 space-y-1 text-sm">
+                    {isTypedQuizQuestion(question) && (
+                      <div className={cn(isCorrect ? "text-green-600 font-medium" : "text-red-600")}>
+                        {t("reading.glossary.quiz.yourScore")}: {userAnswer?.trim() || "—"}
+                        {isCorrect ? " ✓" : " ✘"}
+                      </div>
+                    )}
+                    {isTypedQuizQuestion(question) && !isCorrect && (
+                      <div className="text-green-600 font-medium">
+                        {t("reading.glossary.quiz.correctAnswer")}: {question.correctAnswer} ✓
+                      </div>
+                    )}
                     {question.options.map((option) => (
                       <div
                         key={option}
@@ -996,14 +1167,10 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
       <div className="p-6 border rounded-lg bg-card">
         <div className="mb-4">
           <p className="text-xs text-muted-foreground mb-2">
-            {currentQuestion.type === "word-to-definition" &&
-              t("reading.glossary.quiz.chooseDefinition")}
-            {currentQuestion.type === "definition-to-word" &&
-              t("reading.glossary.quiz.chooseWord")}
-            {currentQuestion.type === "fill-blank" && t("reading.glossary.quiz.fillBlank")}
+            {t(quizTypeLabelKey(currentQuestion.type))}
           </p>
           <p className="text-xl font-medium">
-            {currentQuestion.type === "fill-blank" ? (
+            {currentQuestion.type === "fill-blank" || currentQuestion.type === "type-blank" ? (
               <span className="italic">&ldquo;{currentQuestion.question}&rdquo;</span>
             ) : (
               currentQuestion.question
@@ -1011,6 +1178,57 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
           </p>
         </div>
 
+        {isTypedQuizQuestion(currentQuestion) ? (
+          <div className="space-y-3">
+            <div className="flex flex-col items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => void toggleExampleZh(currentQuestion)}
+                disabled={translatingWord !== null}
+                aria-pressed={shownZhIds.has(currentQuestion.id)}
+              >
+                {translatingWord === currentQuestion.wordRef ? (
+                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <Languages className="h-4 w-4 mr-1" />
+                )}
+                {shownZhIds.has(currentQuestion.id)
+                  ? t("reading.glossary.quiz.hideExampleZh")
+                  : t("reading.glossary.quiz.showExampleZh")}
+              </Button>
+              {shownZhIds.has(currentQuestion.id) && (
+                <p className="text-sm text-muted-foreground text-center font-noto-sans-tc">
+                  {exampleZhFor(currentQuestion.wordRef)}
+                </p>
+              )}
+            </div>
+            <p className="text-center font-mono text-lg tracking-widest text-muted-foreground">
+              {typedAnswerHint(currentQuestion.correctAnswer)}
+            </p>
+            <input
+              key={currentQuestion.id}
+              type="text"
+              value={currentAnswer || ""}
+              onChange={(e) => handleAnswer(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && currentAnswer?.trim()) {
+                  e.preventDefault();
+                  goToNext();
+                }
+              }}
+              placeholder={t("reading.glossary.quiz.typeAnswer")}
+              className="w-full px-4 py-3 text-center text-lg border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              {...({ writingsuggestions: "false" } as React.InputHTMLAttributes<HTMLInputElement>)}
+              autoFocus
+            />
+          </div>
+        ) : (
         <RadioGroup
           value={currentAnswer || ""}
           onValueChange={handleAnswer}
@@ -1032,6 +1250,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
             </div>
           ))}
         </RadioGroup>
+        )}
       </div>
 
       <div className="flex items-center justify-between">
@@ -1044,7 +1263,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
           {t("reading.glossary.quiz.previous")}
         </Button>
 
-        <Button onClick={goToNext} disabled={!currentAnswer}>
+        <Button onClick={goToNext} disabled={!currentAnswer?.trim()}>
           {currentQuestionIndex === questions.length - 1
             ? t("reading.glossary.quiz.submitQuiz")
             : t("reading.glossary.quiz.next")}

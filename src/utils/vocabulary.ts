@@ -133,3 +133,64 @@ export function mergeSplitGlossaryEntries(
   }
   return result;
 }
+
+/** Share of vocabulary-quiz questions answered by typing instead of choosing. */
+const TYPED_QUESTION_SHARE = 1 / 3;
+
+/** Typed questions get this many times the multiple-choice time in Time Challenge. */
+export const TYPED_TIME_MULTIPLIER = 2;
+
+export function typedQuestionCount(total: number): number {
+  if (total < 2) return 0;
+  return Math.max(1, Math.round(total * TYPED_QUESTION_SHARE));
+}
+
+export function isTypedQuizQuestion(q: Pick<VocabularyQuizQuestion, "type">): boolean {
+  return q.type === "type-blank";
+}
+
+/** Case-, spacing- and edge-punctuation-insensitive form used to grade typed answers. */
+export function normalizeTypedAnswer(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function isQuizAnswerCorrect(
+  q: Pick<VocabularyQuizQuestion, "type" | "correctAnswer">,
+  answer: string | undefined,
+): boolean {
+  if (answer === undefined) return false;
+  if (isTypedQuizQuestion(q)) {
+    return normalizeTypedAnswer(answer) === normalizeTypedAnswer(q.correctAnswer);
+  }
+  return answer === q.correctAnswer;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Replaces the word in its example sentence with a blank. Returns null when
+ * the example is missing or does not contain the word, so no blank question
+ * can be built from it.
+ */
+export function blankOutWord(example: string | undefined, word: string): string | null {
+  if (!example || !word.trim()) return null;
+  const blanked = example.replace(new RegExp(`\\b${escapeRegExp(word)}\\b`, "gi"), "______");
+  return blanked !== example ? blanked : null;
+}
+
+/** "t _ _ _ _  _ _" style hint: first letter of each word, then one blank per remaining letter. */
+export function typedAnswerHint(word: string): string {
+  return word
+    .trim()
+    .split(/\s+/)
+    .map((part) => {
+      const chars = Array.from(part);
+      return [chars[0], ...chars.slice(1).map(() => "_")].join(" ");
+    })
+    .join("   ");
+}

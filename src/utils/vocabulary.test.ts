@@ -106,3 +106,44 @@ describe("mergeSplitGlossaryEntries", () => {
     expect(mergeSplitGlossaryEntries([entry("agriculture")], ["sustainability"])).toHaveLength(1);
   });
 });
+
+import {
+  blankOutWord,
+  isQuizAnswerCorrect,
+  typedAnswerHint,
+  typedQuestionCount,
+} from "@/utils/vocabulary";
+
+describe("typed vocabulary quiz helpers", () => {
+  it("types exactly one third, rounded, and none for a single question", () => {
+    expect(typedQuestionCount(1)).toBe(0);
+    expect(typedQuestionCount(2)).toBe(1);
+    expect(typedQuestionCount(10)).toBe(3);
+    expect(typedQuestionCount(12)).toBe(4);
+  });
+
+  it("grades typed answers ignoring case and spacing but not spelling", () => {
+    const q = { type: "type-blank" as const, correctAnswer: "ice cream" };
+    expect(isQuizAnswerCorrect(q, "  Ice   Cream ")).toBe(true);
+    expect(isQuizAnswerCorrect(q, "ice creem")).toBe(false);
+    expect(isQuizAnswerCorrect(q, undefined)).toBe(false);
+  });
+
+  it("keeps multiple-choice grading exact", () => {
+    const q = { type: "fill-blank" as const, correctAnswer: "Apple" };
+    expect(isQuizAnswerCorrect(q, "Apple")).toBe(true);
+    expect(isQuizAnswerCorrect(q, "apple")).toBe(false);
+  });
+
+  it("blanks the word and rejects examples without it", () => {
+    expect(blankOutWord("The cat sat.", "cat")).toBe("The ______ sat.");
+    expect(blankOutWord("The dog sat.", "cat")).toBeNull();
+    expect(blankOutWord(undefined, "cat")).toBeNull();
+    expect(blankOutWord("A (very) odd day", "(very)")).toBeNull();
+  });
+
+  it("builds a first-letter hint with word lengths", () => {
+    expect(typedAnswerHint("cat")).toBe("c _ _");
+    expect(typedAnswerHint("ice cream")).toBe("i _ _   c _ _ _ _");
+  });
+});

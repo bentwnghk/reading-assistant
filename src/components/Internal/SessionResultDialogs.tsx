@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { isQuizAnswerCorrect, isTypedQuizQuestion } from "@/utils/vocabulary"
 import { scoreQuestion, isMultiPartType, parseAnswerMap, toRoman, isQuestionPartCorrect, decodeMark, markKey, PROOFREADING_TICK } from "@/utils/readingTestGrading"
 import {
   Dialog,
@@ -150,7 +151,7 @@ export function VocabQuizDrillDownDialog({
             </div>
           ) : data.questions.length > 0 ? (
             data.questions.map((q, idx) => {
-              const isCorrect = q.userAnswer === q.correctAnswer
+              const isCorrect = isQuizAnswerCorrect(q, q.userAnswer)
               return (
                 <div key={q.id} className="border rounded-lg p-3 space-y-2">
                   <div className="flex items-start gap-2">
@@ -158,6 +159,24 @@ export function VocabQuizDrillDownDialog({
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium">{q.question}</p>
                       <div className="mt-2 space-y-1">
+                        {isTypedQuizQuestion(q) && q.userAnswer !== undefined && (
+                          <div
+                            className={`text-xs px-2 py-1 rounded flex items-center gap-1.5 ${
+                              isCorrect
+                                ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-medium"
+                                : "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"
+                            }`}
+                          >
+                            {isCorrect ? <Check className="h-3 w-3 shrink-0" /> : <X className="h-3 w-3 shrink-0" />}
+                            <span>{q.userAnswer || "—"}</span>
+                          </div>
+                        )}
+                        {isTypedQuizQuestion(q) && !isCorrect && (
+                          <div className="text-xs px-2 py-1 rounded flex items-center gap-1.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-medium">
+                            <Check className="h-3 w-3 shrink-0" />
+                            <span>{q.correctAnswer}</span>
+                          </div>
+                        )}
                         {q.options.map((opt) => {
                           const isUserAnswer = opt === q.userAnswer
                           const isCorrectAnswer = opt === q.correctAnswer

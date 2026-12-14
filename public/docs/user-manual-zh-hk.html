@@ -1935,7 +1935,21 @@ body.toc-noscroll{overflow:hidden}
       <div class="mock-cap">拼字對戰競技場 — 即時對戰畫面（聽音拼字模式）。左側面板顯示當前單詞挑戰（喇叭、提示、輸入及回饋）；右側面板在每題結束後即時更新排名。</div>
 
       <h3>5.6 詞彙測驗</h3>
-      <p>選擇題測驗（需 ≥10 生字）。題型隨機為三之一：<b>生字→定義</b>、<b>定義→生字</b>或<b>填空</b>（取自例句）。可選<b>計時挑戰</b>（易 20 秒／中 15 秒／難 10 秒）。釋義選項與題目預設為雙語（英文＋中文）——在測驗設定中關閉<b>顯示中文釋義</b>即可進行全英文練習。</p>
+      <p>混合題型測驗（需 ≥10 生字）。大部分題目為選擇題，隨機為三之一：<b>生字→定義</b>、<b>定義→生字</b>或<b>填空</b>（取自例句）。約<b>三分之一為輸入題</b>——<b>輸入生字</b> 顯示留有空格的例句，你需要輸入缺少的生字：提示顯示首字母及字長（<span class="small" style="font-family:monospace;letter-spacing:2px">i _ _   c _ _ _ _</span>），大小寫與多餘空格不計，但拼寫必須正確，按 <b>Enter</b> 前進。只有例句包含該生字的詞彙才能成為輸入題，實際比例可能較低。可選<b>計時挑戰</b>（易 20 秒／中 15 秒／難 10 秒——輸入題時間<b>加倍</b>）。釋義選項與題目預設為雙語（英文＋中文）——在測驗設定中關閉<b>顯示中文釋義</b>即可進行全英文練習；下載的 Word 測驗亦不會包含句子的中文翻譯。</p>
+      <p>在輸入題上，<b>顯示中文翻譯</b> 可顯示句子的中文版本——再點一次即可隱藏。若該句尚未有已儲存的翻譯，會即時生成（請稍候）；測驗期間取得的翻譯會保留至開始（或重新開始）測驗為止，不會儲存到詞彙表。使用提示不會影響分數。</p>
+      <div class="mock">
+        <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-clipboard-list"/></svg> 詞彙測驗</div><span class="small"><svg class="ic sm"><use href="#i-timer"/></svg> 30s</span></div>
+        <div class="mock-body">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px"><span>第 4 題，共 10 題</span><span>按 →／←</span></div>
+          <div class="progress" style="margin-bottom:12px"><i style="width:40%"></i></div>
+          <p class="small" style="margin:0 0 2px;color:var(--muted)">輸入缺少的生字：</p>
+          <p style="margin:0 0 10px;font-size:1.05rem;font-style:italic">&ldquo;Coral reefs provide a habitat for thousands of ______ species.&rdquo;</p>
+          <div style="text-align:center;margin-bottom:8px"><span class="btn sm outline"><svg class="ic sm"><use href="#i-languages"/></svg> 顯示中文翻譯</span></div>
+          <p class="small" style="text-align:center;color:var(--muted);font-family:monospace;letter-spacing:3px;margin:0 0 8px">s _ _ _ _ _ _   s _ _ _ _ _ _ _</p>
+          <span class="input-fake" style="display:block;text-align:center">輸入缺少的生字⋯</span>
+          <div style="display:flex;justify-content:space-between;margin-top:10px"><span class="btn sm outline"><svg class="ic sm"><use href="#i-arrow-left"/></svg> 上一題</span><span class="btn primary sm">下一題 <svg class="ic sm"><use href="#i-chevron-right"/></svg></span></div>
+        </div>
+      </div>
       <div class="mock">
         <div class="mock-bar"><div class="sec-h"><svg class="ic"><use href="#i-clipboard-list"/></svg> 詞彙測驗</div><span class="small"><svg class="ic sm"><use href="#i-timer"/></svg> 9s</span></div>
         <div class="mock-body">
@@ -2342,7 +2356,7 @@ body.toc-noscroll{overflow:hidden}
               <div style="display:flex;flex-direction:column;gap:8px">
                 <div style="display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid rgba(16,185,129,.4);border-radius:12px;background:rgba(255,255,255,.6);text-align:left"><div style="width:32px;height:32px;border-radius:8px;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg class="ic sm"><use href="#i-layers"/></svg></div><div style="flex:1"><b style="font-size:13px">生字卡</b><div class="small" style="color:var(--muted);margin-top:2px">翻轉卡片並以 SRS 評分你的記憶。</div></div><svg class="ic sm" style="color:#10b981;margin-top:6px"><use href="#i-arrow-right"/></svg></div>
                 <div style="display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid rgba(245,158,11,.4);border-radius:12px;background:rgba(255,255,255,.6);text-align:left"><div style="width:32px;height:32px;border-radius:8px;background:#f59e0b;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg class="ic sm"><use href="#i-spell-check"/></svg></div><div style="flex:1"><b style="font-size:13px">拼寫</b><div class="small" style="color:var(--muted);margin-top:2px">聽打、重組字母及填補缺失字母。</div></div><svg class="ic sm" style="color:#f59e0b;margin-top:6px"><use href="#i-arrow-right"/></svg></div>
-                <div style="display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid rgba(14,165,233,.4);border-radius:12px;background:rgba(255,255,255,.6);text-align:left"><div style="width:32px;height:32px;border-radius:8px;background:#0ea5e9;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg class="ic sm"><use href="#i-clipboard-list"/></svg></div><div style="flex:1"><b style="font-size:13px">測驗</b><div class="small" style="color:var(--muted);margin-top:2px">將詞彙配對至釋義並填空。</div></div><svg class="ic sm" style="color:#0ea5e9;margin-top:6px"><use href="#i-arrow-right"/></svg></div>
+                <div style="display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid rgba(14,165,233,.4);border-radius:12px;background:rgba(255,255,255,.6);text-align:left"><div style="width:32px;height:32px;border-radius:8px;background:#0ea5e9;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg class="ic sm"><use href="#i-clipboard-list"/></svg></div><div style="flex:1"><b style="font-size:13px">測驗</b><div class="small" style="color:var(--muted);margin-top:2px">將詞彙配對至釋義、填空並輸入生字。</div></div><svg class="ic sm" style="color:#0ea5e9;margin-top:6px"><use href="#i-arrow-right"/></svg></div>
               </div>
               <div style="margin-top:10px;display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)"><svg class="ic sm"><use href="#i-arrow-left"/></svg> 返回</div>
             </div>
@@ -3513,7 +3527,7 @@ body.toc-noscroll{overflow:hidden}
         <tr><th>欄位</th><th>點擊後顯示</th></tr>
         <tr><td><b>閱讀文本</b></td><td>完整的原文，設有<b>最多六個分頁</b>：<em>原文</em>（詞彙以黃色高亮，AI 分析句子以藍色底線標示）、<em>改寫版本</em>、<em>簡化版本</em>、<em>摘要</em>、<em>思維導圖</em>（圖表呈現）及<em>視覺化</em>（AI 生成的插圖）——後五者僅在已生成時顯示。附有圖例說明顏色含義。</td></tr>
         <tr><td><b>詞彙量</b></td><td>完整的詞彙表——每個單詞的音節、詞性、中英文釋義及例句。</td></tr>
-        <tr><td><b>詞彙測驗</b></td><td>每道測驗題目及全部四個選項。學生的作答與正確答案以<span style="color:#16a34a;font-weight:bold">綠色</span>／<span style="color:#dc2626;font-weight:bold">紅色</span>標示。標題列與頁邊顯示分數徽章及每題 ✓/✗ 標記。</td></tr>
+        <tr><td><b>詞彙測驗</b></td><td>每道測驗題目及全部四個選項（輸入題則顯示學生輸入的答案及正確生字）。學生的作答與正確答案以<span style="color:#16a34a;font-weight:bold">綠色</span>／<span style="color:#dc2626;font-weight:bold">紅色</span>標示。標題列與頁邊顯示分數徽章及每題 ✓/✗ 標記。</td></tr>
         <tr><td><b>拼字</b></td><td>最近一次拼字遊戲的逐詞記錄，每詞標示模式（聽寫、重組或填空）。學生的輸入與正確答案以綠色／紅色標示；填空題答錯僅顯示應填的字母，逾時未答的詞以紅色<em>「未作答」</em>標註。標題列顯示分數及正確率徽章。</td></tr>
         <tr><td><b>語法測驗</b></td><td>同上彩色標示，包括 AI 評分的改寫／填空題（按得分判斷對錯，非字串比對）。每題顯示語法主題名稱。</td></tr>
         <tr><td><b>語法遊戲</b></td><td>最近一次語法遊戲的逐回合記錄，每回合標示遊戲名稱（輪盤、改錯手術、語法工作坊、語法對決或單詞重組）及題目。作答以綠色／紅色標示，答錯顯示正確答案，逾時以紅色<em>「未作答」</em>標註。標題列顯示分數及正確率徽章；清單反映最近一次遊戲，分數徽章則保留歷來最佳。</td></tr>

@@ -1741,17 +1741,24 @@
         "chooseDefinition": "What does this word mean?",
         "chooseWord": "Which word matches this definition?",
         "fillBlank": "Fill in the blank:",
+        "typeBlank": "Type the missing word:",
+        "typeAnswer": "Type the missing word...",
+        "showExampleZh": "Show Chinese translation",
+        "hideExampleZh": "Hide Chinese translation",
+        "translateFailed": "Could not translate this sentence. Please try again.",
+        "exportTranslateFailed": "{{count}} sentence translation(s) could not be added to the Word file.",
         "reviewAnswers": "Review Answers",
         "noQuizWords": "Need at least {{count}} words for quiz",
         "aboutTitle": "How It Works",
         "aboutDesc": "Test your vocabulary knowledge with AI-generated questions in multiple formats.",
         "selectQuestionCount": "Number of Questions",
         "showChinese": "Show Chinese Definitions",
-        "showChineseDesc": "Chinese definitions are hidden. Word-to-definition options and definition-to-word prompts show English only.",
+        "showChineseDesc": "Chinese definitions are hidden. Word-to-definition options and definition-to-word prompts show English only. The downloaded Word quiz also leaves out Chinese sentence translations.",
         "modes": {
           "chooseDefinition": "Choose Definition",
           "chooseWord": "Choose Word",
-          "fillBlank": "Fill in the Blank"
+          "fillBlank": "Fill in the Blank",
+          "typeBlank": "Type the Word"
         },
         "modeDesc": {
           "chooseDefinition": "Select the correct definition for a given word.",
@@ -1780,6 +1787,10 @@
             "fillBlank": {
               "name": "Fill in the Blank",
               "desc": "Fill in the missing word to complete the sentence."
+            },
+            "typeBlank": {
+              "name": "Type the Word",
+              "desc": "About one in three questions shows a sentence with a gap. Type the missing word yourself. Capital letters and extra spaces are ignored, but spelling must be exact. Tap “Show Chinese translation” if you need help understanding the sentence. Time Challenge gives you double time for these."
             },
             "showChinese": {
               "name": "Show Chinese Definitions",

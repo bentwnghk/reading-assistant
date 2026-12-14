@@ -1739,17 +1739,24 @@
         "chooseDefinition": "這個生字是什麼意思？",
         "chooseWord": "哪個生字符合這個解釋？",
         "fillBlank": "填空：",
+        "typeBlank": "輸入缺少的生字：",
+        "typeAnswer": "輸入缺少的生字⋯",
+        "showExampleZh": "顯示中文翻譯",
+        "hideExampleZh": "隱藏中文翻譯",
+        "translateFailed": "未能翻譯這個句子，請再試一次。",
+        "exportTranslateFailed": "有 {{count}} 個句子的翻譯未能加入 Word 檔案。",
         "reviewAnswers": "查看答案",
         "noQuizWords": "至少需要 {{count}} 個生字才能測驗",
         "aboutTitle": "運作方式",
         "aboutDesc": "通過 AI 生成的多種題型測試你的詞彙知識。",
         "selectQuestionCount": "題目數量",
         "showChinese": "顯示中文釋義",
-        "showChineseDesc": "中文釋義已隱藏。「選擇釋義」的選項與「選擇生字」的題目只顯示英文。",
+        "showChineseDesc": "中文釋義已隱藏。「選擇釋義」的選項與「選擇生字」的題目只顯示英文。下載的 Word 測驗亦不會包含句子的中文翻譯。",
         "modes": {
           "chooseDefinition": "選擇釋義",
           "chooseWord": "選擇生字",
-          "fillBlank": "填空"
+          "fillBlank": "填空",
+          "typeBlank": "輸入生字"
         },
         "modeDesc": {
           "chooseDefinition": "為給定的生字選擇正確的釋義。",
@@ -1778,6 +1785,10 @@
             "fillBlank": {
               "name": "填空",
               "desc": "填入缺失的生字以完成句子。"
+            },
+            "typeBlank": {
+              "name": "輸入生字",
+              "desc": "約三分之一的題目會顯示有空格的句子，你需要自己輸入缺少的生字。大小寫與多餘空格不計，但拼寫必須正確。需要時可按「顯示中文翻譯」協助理解句子。限時挑戰模式下這類題目的時間加倍。"
             },
             "showChinese": {
               "name": "顯示中文釋義",

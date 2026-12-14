@@ -566,7 +566,8 @@ interface BattleGameEndPayload {
 
 interface VocabularyQuizQuestion {
   id: string;
-  type: "word-to-definition" | "definition-to-word" | "fill-blank";
+  /** `type-blank` is a typed-answer question (empty `options`). */
+  type: "word-to-definition" | "definition-to-word" | "fill-blank" | "type-blank";
   question: string;
   options: string[];
   correctAnswer: string;

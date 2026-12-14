@@ -406,7 +406,7 @@ The main reading page (`src/app/page.tsx`) is a multi-step workflow driven by `u
 | Grammar | `Grammar.tsx` | AI grammar topic extraction, interactive quiz, Word export, grammar-specific text highlighting |
 | Grammar Games | `GrammarGames.tsx` | Hub for 5 gamified grammar exercises (see Grammar Games below) |
 | Vocabulary Flashcard | `VocabularyFlashcard.tsx` | In-session flashcard review with SRS integration |
-| Vocabulary Quiz | `VocabularyQuiz.tsx` | In-session word-to-definition / fill-blank quiz |
+| Vocabulary Quiz | `VocabularyQuiz.tsx` | In-session quiz — word-to-definition / definition-to-word / fill-blank (multiple choice) plus ~1/3 typed `type-blank` questions (graded by `isQuizAnswerCorrect` in `utils/vocabulary.ts`) |
 | Vocabulary Spelling | `VocabularySpelling.tsx` | Spelling game with listen-type, scramble, and fill-blanks modes |
 | Spelling Battle Arena | `SpellingBattleArena.tsx` | Real-time multiplayer spelling along-side arena (word display, answer input, live ranking) |
 | Spelling Battle Lobby | `SpellingBattleLobby.tsx` | Multiplayer room create/join, word source selection, class-battle toggle |
