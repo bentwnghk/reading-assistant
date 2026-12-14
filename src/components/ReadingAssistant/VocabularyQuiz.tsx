@@ -709,15 +709,6 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
         })
       );
 
-      children.push(
-        new Paragraph({
-          children: [
-            new TextRun({ text: `[${typeLabel}]`, color: "666666", size: 20 }),
-          ],
-          spacing: { after: 100 },
-        })
-      );
-
       if (isTypedQuizQuestion(question) && exportZh[question.wordRef]) {
         children.push(
           new Paragraph({
@@ -728,6 +719,15 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
           })
         );
       }
+
+      children.push(
+        new Paragraph({
+          children: [
+            new TextRun({ text: `[${typeLabel}]`, color: "666666", size: 20 }),
+          ],
+          spacing: { after: 100 },
+        })
+      );
 
       if (isTypedQuizQuestion(question)) {
         children.push(
