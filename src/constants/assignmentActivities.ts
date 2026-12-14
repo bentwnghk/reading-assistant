@@ -22,6 +22,28 @@ export const GRAMMAR_GAME_IDS = [
 export type GrammarGameId = (typeof GRAMMAR_GAME_IDS)[number]
 
 /**
+ * Common school subjects offered as suggestions in the assignment Subject
+ * field (create + edit dialogs). Rendered through a <datalist> so the
+ * teacher can still type a subject that isn't listed. `zh` is the
+ * Chinese label shown next to the English one in the browser dropdown.
+ */
+export const COMMON_SUBJECTS: Array<{ en: string; zh: string }> = [
+  { en: "English", zh: "英文" },
+  { en: "Math", zh: "數學" },
+  { en: "CES", zh: "公經社" },
+  { en: "Geography", zh: "地理" },
+  { en: "History", zh: "歷史" },
+  { en: "Science", zh: "科學" },
+  { en: "Biology", zh: "生物" },
+  { en: "Chemistry", zh: "化學" },
+  { en: "Physics", zh: "物理" },
+  { en: "ICT", zh: "電腦" },
+  { en: "Music", zh: "音樂" },
+  { en: "RS", zh: "宗教" },
+  { en: "Others", zh: "其他" },
+]
+
+/**
  * The session fields each activity's content lives in. All of them are
  * restore-only JSONB arrays that the sessions LIST endpoint strips to `[]`,
  * so callers must resolve the FULL session (history store `loadFull`)

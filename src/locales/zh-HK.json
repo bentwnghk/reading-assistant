@@ -4928,6 +4928,7 @@
       }
     },
     "edit": {
+      "title": "編輯功課",
       "students": "學生",
       "outsideStudents": "以下已指派的學生不屬於您的班級（例如來自已儲存的名單）：",
       "removeStudent": "移除",

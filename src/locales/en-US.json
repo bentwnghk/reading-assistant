@@ -4933,6 +4933,7 @@
       }
     },
     "edit": {
+      "title": "Edit assignment",
       "students": "Students",
       "outsideStudents": "These assigned students are not in your classes (e.g. added from a saved roster):",
       "removeStudent": "Remove",

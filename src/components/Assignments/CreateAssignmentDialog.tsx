@@ -38,6 +38,7 @@ import {
   ASSIGNMENT_ACTIVITIES,
   isAssignmentActivityGenerated,
   getMissingGrammarGames,
+  COMMON_SUBJECTS,
   type AssignmentActivity,
   type GrammarGameId,
 } from "@/constants/assignmentActivities"
@@ -71,22 +72,6 @@ interface CreateAssignmentDialogProps {
 type WizardStep = "pick" | "setup"
 
 const PAGE_SIZE = 20
-
-const COMMON_SUBJECTS: Array<{ en: string; zh: string }> = [
-  { en: "English", zh: "英文" },
-  { en: "Math", zh: "數學" },
-  { en: "CES", zh: "公經社" },
-  { en: "Geography", zh: "地理" },
-  { en: "History", zh: "歷史" },
-  { en: "Science", zh: "科學" },
-  { en: "Biology", zh: "生物" },
-  { en: "Chemistry", zh: "化學" },
-  { en: "Physics", zh: "物理" },
-  { en: "ICT", zh: "電腦" },
-  { en: "Music", zh: "音樂" },
-  { en: "RS", zh: "宗教" },
-  { en: "Others", zh: "其他" },
-]
 
 function deriveTitle(session: ReadingHistory | null | undefined): string {
   return session?.docTitle || session?.extractedText?.slice(0, 80) || ""

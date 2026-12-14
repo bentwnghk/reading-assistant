@@ -62,6 +62,7 @@ import { SegmentedTabs } from "@/components/LanguageCheck/shared"
 import { RecipientPicker } from "@/components/Internal/RecipientPicker"
 import GuideDialog from "@/components/Internal/GuideDialog"
 import type { ShareTargetGroup } from "@/lib/shared-sessions"
+import { COMMON_SUBJECTS } from "@/constants/assignmentActivities"
 import PresetsSection from "./PresetsSection"
 import SchoolAssignmentsTable from "./SchoolAssignmentsTable"
 import CreateAssignmentDialog from "./CreateAssignmentDialog"
@@ -1098,7 +1099,7 @@ function EditDialog({
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            {t("assignments.teacherView.edit")}
+            {t("assignments.edit.title")}
             <GuideDialog
               titleKey="assignments.edit.help.title"
               introKey="assignments.edit.help.intro"
@@ -1147,7 +1148,14 @@ function EditDialog({
                 className="px-2 sm:px-3"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
+                placeholder={t("assignments.create.subjectPlaceholder")}
+                list="edit-subjects"
               />
+              <datalist id="edit-subjects">
+                {COMMON_SUBJECTS.map((s) => (
+                  <option key={s.en} value={`${s.en} ${s.zh}`} />
+                ))}
+              </datalist>
             </div>
             <div className="min-w-0 space-y-1.5">
               <Label htmlFor="edit-due">{t("assignments.create.dueDateLabel")}</Label>
@@ -1166,6 +1174,7 @@ function EditDialog({
               id="edit-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              placeholder={t("assignments.create.descriptionPlaceholder")}
               rows={3}
             />
           </div>
