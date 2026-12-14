@@ -709,7 +709,7 @@ function DailyWordDialog({
                 <Button
                   size="lg"
                   onClick={handleLearned}
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white"
+                  className="bg-emerald-700 hover:bg-emerald-800 text-white transition-shadow duration-300 shadow-[0_0_10px_2px_rgba(52,211,153,0.5)] dark:shadow-[0_0_10px_2px_rgba(110,231,183,0.6)] hover:shadow-[0_0_14px_4px_rgba(52,211,153,0.6)] dark:hover:shadow-[0_0_14px_4px_rgba(110,231,183,0.7)]"
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
                   {t(`vocabulary.dailyWord.learnBtn.${kind}`)}
