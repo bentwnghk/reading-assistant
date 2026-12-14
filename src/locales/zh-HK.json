@@ -2260,7 +2260,15 @@
       "milestone": "🏆 連續 {{count}} 天！太厲害了！",
       "streakToast": "很好！連續 {{count}} 天 🔥",
       "aheadToast": "額外獎勵！你提前學了一個詞 🚀",
-      "catchUpToast": "補上了！💪"
+      "catchUpToast": "補上了！💪",
+      "viewedHint": "已閱讀——標記為已學會",
+      "markLearned": "標記為已學會",
+      "confirm": {
+        "title": "把今天的詞標記為已學會？",
+        "description": "只有當天學習才會增加連續天數。",
+        "yes": "是的，我學會了",
+        "notYet": "還沒有"
+      }
     },
     "title": "我的詞彙",
     "subtitle": "匯集你在各閱讀紀錄收集的生字與詞組——透過閃卡、小測及拼寫練習，配合間隔重溫，牢牢記住所學。",

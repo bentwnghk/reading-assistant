@@ -20,6 +20,8 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -43,12 +45,59 @@ import { cn } from "@/utils/style";
 
 const MAX_AHEAD = 30;
 const MAX_BACK = 365;
+/**
+ * Today's page must have been on screen this long before closing the dialog
+ * asks "did you learn it?" — an accidental open/close must not nag.
+ */
+const VIEWED_DWELL_MS = 3000;
 const NO_ASSIST = {
   autoComplete: "off",
   autoCorrect: "off",
   autoCapitalize: "off",
   spellCheck: false,
 } as const;
+
+type DayKind = "today" | "past" | "future";
+type Translate = ReturnType<typeof useTranslation>["t"];
+
+/**
+ * Marks a day learned, then celebrates. Shared by the dialog CTA, the
+ * close-confirm and the card's "Mark as learned" button so all three give
+ * the same streak toast / confetti / milestone. Rejects when the store rolled
+ * its optimistic update back (it has already toasted the error).
+ */
+async function completeDay(
+  t: Translate,
+  todayKey: string,
+  dayKey: string,
+  word: string,
+  kind: DayKind
+): Promise<void> {
+  const onTime = kind === "today";
+  await useDailyWordStore.getState().learn(dayKey, word, onTime);
+  const newStreak = computeStreak(
+    Object.entries(useDailyWordStore.getState().days)
+      .filter(([, v]) => v.learnedAt && v.onTime)
+      .map(([k]) => k),
+    todayKey
+  ).current;
+  const milestone = onTime ? milestoneReached(newStreak) : null;
+  confetti({
+    particleCount: milestone ? 220 : 90,
+    spread: milestone ? 110 : 70,
+    origin: { y: 0.65 },
+    disableForReducedMotion: true,
+  });
+  if (milestone) {
+    toast.success(t("vocabulary.dailyWord.milestone", { count: milestone }), { duration: 6000 });
+  } else if (onTime) {
+    toast.success(t("vocabulary.dailyWord.streakToast", { count: newStreak }));
+  } else if (kind === "future") {
+    toast.success(t("vocabulary.dailyWord.aheadToast"));
+  } else {
+    toast.success(t("vocabulary.dailyWord.catchUpToast"));
+  }
+}
 
 /**
  * True when the browser honours `@page { size: A4 landscape }` — Chromium
@@ -129,6 +178,7 @@ export function DailyWordCard() {
   const todayWord = wordFor(todayKey);
   const pin = useDailyWordStore((s) => s.pin);
   const loaded = useDailyWordStore((s) => s.loaded);
+  const viewedDay = useDailyWordStore((s) => s.viewedDay);
 
   // Pin only after the server's history has loaded, so another device's pick wins.
   useEffect(() => {
@@ -137,49 +187,80 @@ export function DailyWordCard() {
 
   if (candidates.length === 0 || !todayWord) return null;
   const done = !!days[todayKey]?.learnedAt;
+  // The page was read but the day was never marked — closing the dialog is
+  // where most users silently lose their streak, so keep the action on the
+  // card too (it survives navigating away and back).
+  const viewed = viewedDay === todayKey && !done;
+
+  const markTodayLearned = async () => {
+    try {
+      await completeDay(t, todayKey, todayKey, todayWord.word, "today");
+    } catch {
+      // Rolled back + toasted by the store; the button stays for a retry.
+    }
+  };
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        title={t("vocabulary.dailyWord.cardHint")}
+      <div
         className={cn(
-          "col-span-2 sm:col-span-1 relative overflow-hidden text-left rounded-lg border p-3 cursor-pointer",
+          "col-span-2 sm:col-span-1 relative overflow-hidden rounded-lg border p-3",
           "bg-gradient-to-br from-amber-50 to-emerald-50 dark:from-amber-950/30 dark:to-emerald-950/30",
-          "border-amber-300/70 dark:border-amber-700/50 hover:shadow-md active:scale-[0.98] transition-all",
+          "border-amber-300/70 dark:border-amber-700/50 hover:shadow-md transition-all",
           !done && "ring-2 ring-amber-400/70"
         )}
       >
-        <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground mb-1">
-          <span className="flex items-center gap-2">
-            <CalendarDays className="h-4 w-4 text-emerald-600" />
-            {t("vocabulary.dailyWord.title")}
-          </span>
-          {streak.current > 0 && (
-            <span className="flex items-center gap-0.5 text-xs font-semibold text-orange-500">
-              <Flame className="h-3.5 w-3.5" />
-              {streak.current}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          title={t("vocabulary.dailyWord.cardHint")}
+          className="block w-full text-left cursor-pointer active:scale-[0.98] transition-transform"
+        >
+          <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground mb-1">
+            <span className="flex items-center gap-2">
+              <CalendarDays className="h-4 w-4 text-emerald-600" />
+              {t("vocabulary.dailyWord.title")}
             </span>
-          )}
-        </div>
-        <div className="text-2xl font-bold truncate text-emerald-800 dark:text-emerald-300">
-          {todayWord.word}
-        </div>
-        <div className="text-xs mt-0.5 flex items-center gap-1 text-muted-foreground">
-          {done ? (
-            <>
-              <Check className="h-3.5 w-3.5 text-green-500" />
-              {t("vocabulary.dailyWord.doneToday")}
-            </>
-          ) : (
-            <>
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              {t("vocabulary.dailyWord.tapToLearn")}
-            </>
-          )}
-        </div>
-      </button>
+            {streak.current > 0 && (
+              <span className="flex items-center gap-0.5 text-xs font-semibold text-orange-500">
+                <Flame className="h-3.5 w-3.5" />
+                {streak.current}
+              </span>
+            )}
+          </div>
+          <div className="text-2xl font-bold truncate text-emerald-800 dark:text-emerald-300">
+            {todayWord.word}
+          </div>
+          <div className="text-xs mt-0.5 flex items-center gap-1 text-muted-foreground">
+            {done ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-green-500" />
+                {t("vocabulary.dailyWord.doneToday")}
+              </>
+            ) : viewed ? (
+              <>
+                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                {t("vocabulary.dailyWord.viewedHint")}
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                {t("vocabulary.dailyWord.tapToLearn")}
+              </>
+            )}
+          </div>
+        </button>
+        {viewed && (
+          <Button
+            size="sm"
+            onClick={markTodayLearned}
+            className="mt-2 w-full bg-emerald-700 hover:bg-emerald-800 text-white"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {t("vocabulary.dailyWord.markLearned")}
+          </Button>
+        )}
+      </div>
       {open && <DailyWordDialog open={open} onOpenChange={setOpen} />}
     </>
   );
@@ -195,10 +276,10 @@ function DailyWordDialog({
   const { t, i18n } = useTranslation();
   const { days, todayKey, wordFor, streak } = useDailyWordState();
   const { ensure, error } = useDailyWordContent();
-  const learn = useDailyWordStore((s) => s.learn);
   const setNote = useDailyWordStore((s) => s.setNote);
   const pin = useDailyWordStore((s) => s.pin);
   const loaded = useDailyWordStore((s) => s.loaded);
+  const markViewed = useDailyWordStore((s) => s.markViewed);
   const ensureImage = useDailyWordStore((s) => s.ensureImage);
   const images = useDailyWordStore((s) => s.images);
   const imageStatus = useDailyWordStore((s) => s.imageStatus);
@@ -208,6 +289,10 @@ function DailyWordDialog({
 
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(false);
+  /** "Mark today's word as learned?" — shown when closing a read, unmarked day. */
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  /** When today's page first came on screen (null = it hasn't yet). */
+  const viewedAtRef = useRef<number | null>(null);
   const dayKey = shiftDayKey(todayKey, offset);
   const entry = wordFor(dayKey);
   const content = useDailyWordStore((s) =>
@@ -218,7 +303,7 @@ function DailyWordDialog({
   const locale = i18n.language || "en-US";
   const weekday = date.toLocaleDateString(locale, { weekday: "long" });
   const month = date.toLocaleDateString(locale, { month: "long" });
-  const kind = offset === 0 ? "today" : offset < 0 ? "past" : "future";
+  const kind: DayKind = offset === 0 ? "today" : offset < 0 ? "past" : "future";
   const learnedCount = Object.values(days).filter((d) => d.learnedAt).length;
 
   const [retry, setRetry] = useState(0);
@@ -236,6 +321,14 @@ function DailyWordDialog({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entry?.word, retry, loaded]);
+
+  // Today's page is on screen: remember it, so closing can ask whether it was
+  // learned and the card can offer a direct "Mark as learned" afterwards.
+  useEffect(() => {
+    if (offset !== 0 || !content) return;
+    if (viewedAtRef.current === null) viewedAtRef.current = Date.now();
+    markViewed(todayKey);
+  }, [offset, content, todayKey, markViewed]);
 
   // Warm tomorrow's page so "next" feels instant.
   useEffect(() => {
@@ -277,39 +370,49 @@ function DailyWordDialog({
     });
   };
 
-  const celebrate = (big: boolean) =>
-    confetti({
-      particleCount: big ? 220 : 90,
-      spread: big ? 110 : 70,
-      origin: { y: 0.65 },
-      disableForReducedMotion: true,
-    });
-
   const handleLearned = async () => {
     if (!entry || learned) return;
-    const onTime = offset === 0;
     try {
-      await learn(dayKey, entry.word, onTime);
+      await completeDay(t, todayKey, dayKey, entry.word, kind);
     } catch {
+      // Rolled back + toasted by the store; keep the CTA for a retry.
+    }
+  };
+
+  /** X / ESC / backdrop: never drop a read-but-unmarked today on the floor. */
+  const handleOpenChange = (next: boolean) => {
+    if (next) {
+      onOpenChange(true);
       return;
     }
-    const newStreak = computeStreak(
-      Object.entries(useDailyWordStore.getState().days)
-        .filter(([, v]) => v.learnedAt && v.onTime)
-        .map(([k]) => k),
-      todayKey
-    ).current;
-    const milestone = onTime ? milestoneReached(newStreak) : null;
-    celebrate(!!milestone);
-    if (milestone) {
-      toast.success(t("vocabulary.dailyWord.milestone", { count: milestone }), { duration: 6000 });
-    } else if (onTime) {
-      toast.success(t("vocabulary.dailyWord.streakToast", { count: newStreak }));
-    } else if (kind === "future") {
-      toast.success(t("vocabulary.dailyWord.aheadToast"));
-    } else {
-      toast.success(t("vocabulary.dailyWord.catchUpToast"));
+    const readToday =
+      offset === 0 &&
+      !days[todayKey]?.learnedAt &&
+      viewedAtRef.current !== null &&
+      Date.now() - viewedAtRef.current >= VIEWED_DWELL_MS;
+    if (readToday) {
+      setConfirmOpen(true);
+      return;
     }
+    onOpenChange(false);
+  };
+
+  const handleConfirmLearned = async () => {
+    if (!entry) return;
+    try {
+      await completeDay(t, todayKey, todayKey, entry.word, "today");
+    } catch {
+      // Keep the confirm open: the learner said they learned it, so a failed
+      // save must not silently turn into "Not yet".
+      return;
+    }
+    setConfirmOpen(false);
+    onOpenChange(false);
+  };
+
+  const handleConfirmNotYet = () => {
+    setConfirmOpen(false);
+    onOpenChange(false);
   };
 
   const startOfWeek = shiftDayKey(dayKey, -date.getDay());
@@ -605,146 +708,199 @@ function DailyWordDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="max-w-4xl max-h-[92vh] overflow-y-auto scrollbar-hide p-0 border-amber-200 dark:border-amber-900 bg-[#f6efdc] dark:bg-stone-900"
-        onOpenAutoFocus={(e) => e.preventDefault()}
-      >
-        <DialogTitle className="sr-only">{t("vocabulary.dailyWord.title")}</DialogTitle>
-        <DialogDescription className="sr-only">
-          {t("vocabulary.dailyWord.cardHint")}
-        </DialogDescription>
+    <>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent
+          className="max-w-4xl max-h-[92vh] flex flex-col gap-0 overflow-hidden p-0 border-amber-200 dark:border-amber-900 bg-[#f6efdc] dark:bg-stone-900"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onInteractOutside={(e) => {
+            // The "mark as learned?" confirm stacks on top: outside
+            // interactions belong to it — and on touch the tap that closed it
+            // can arrive here after its layer unmounted mid-event (Rules §O).
+            if (confirmOpen) {
+              e.preventDefault();
+              return;
+            }
+            const target = e.detail.originalEvent.target as Node | null;
+            if (target && !target.isConnected) e.preventDefault();
+          }}
+        >
+          <DialogTitle className="sr-only">{t("vocabulary.dailyWord.title")}</DialogTitle>
+          <DialogDescription className="sr-only">
+            {t("vocabulary.dailyWord.cardHint")}
+          </DialogDescription>
 
-        <div className="px-4 pt-5 pb-2 sm:px-6">
-          {/* pr reserves the corner for DialogContent's built-in close button
-              (absolute right-4 top-4) so the "next day" arrow clears it. */}
-          <div className="flex items-center justify-between gap-2 pr-8">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => go(offset - 1)}
-              disabled={offset <= -MAX_BACK}
-              aria-label={t("vocabulary.dailyWord.prevDay")}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <div className="flex-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm">
-              <span className="flex items-center gap-1 font-semibold text-orange-500">
-                <Flame className="h-4 w-4" />
-                {t("vocabulary.dailyWord.streak", { count: streak.current })}
-              </span>
-              <span className="text-muted-foreground">
-                {t("vocabulary.dailyWord.best", { count: streak.best })}
-              </span>
-              <span className="text-muted-foreground">
-                {t("vocabulary.dailyWord.total", { count: learnedCount })}
-              </span>
-            </div>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => go(offset + 1)}
-              disabled={offset >= MAX_AHEAD}
-              aria-label={t("vocabulary.dailyWord.nextDay")}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-
-          <div className="mt-3 flex items-center justify-center gap-1.5">
-            {strip.map((k) => {
-              const isLearned = !!days[k]?.learnedAt;
-              const o = diffDays(todayKey, k);
-              const disabled = o < -MAX_BACK || o > MAX_AHEAD;
-              return (
-                <button
-                  key={k}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => go(o)}
-                  className={cn(
-                    "flex flex-col items-center w-9 sm:w-11 rounded-md py-1 text-[11px] transition-colors disabled:opacity-40",
-                    k === dayKey ? "bg-emerald-700 text-white" : "hover:bg-black/5 dark:hover:bg-white/10",
-                    k === todayKey && k !== dayKey && "ring-1 ring-emerald-600"
-                  )}
+          {/* Only this area scrolls; the action bar below is always visible. */}
+          <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide">
+            <div className="px-4 pt-5 pb-2 sm:px-6">
+              {/* pr reserves the corner for DialogContent's built-in close button
+                  (absolute right-4 top-4) so the "next day" arrow clears it. */}
+              <div className="flex items-center justify-between gap-2 pr-8">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => go(offset - 1)}
+                  disabled={offset <= -MAX_BACK}
+                  aria-label={t("vocabulary.dailyWord.prevDay")}
                 >
-                  <span className="opacity-70">
-                    {parseDayKey(k).toLocaleDateString(locale, { weekday: "narrow" })}
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <div className="flex-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm">
+                  <span className="flex items-center gap-1 font-semibold text-orange-500">
+                    <Flame className="h-4 w-4" />
+                    {t("vocabulary.dailyWord.streak", { count: streak.current })}
                   </span>
-                  <span className="font-semibold">{parseDayKey(k).getDate()}</span>
-                  <span className="h-3 flex items-center">
-                    {isLearned ? (
-                      <Check className={cn("h-3 w-3", k === dayKey ? "text-white" : "text-green-600")} />
-                    ) : (
-                      <span className="h-1 w-1 rounded-full bg-current opacity-30" />
-                    )}
+                  <span className="text-muted-foreground">
+                    {t("vocabulary.dailyWord.best", { count: streak.best })}
                   </span>
-                </button>
-              );
-            })}
-            {offset !== 0 && (
-              <Button variant="ghost" size="sm" onClick={() => go(0)} className="ml-1">
-                {t("vocabulary.dailyWord.backToToday")}
-              </Button>
+                  <span className="text-muted-foreground">
+                    {t("vocabulary.dailyWord.total", { count: learnedCount })}
+                  </span>
+                </div>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => go(offset + 1)}
+                  disabled={offset >= MAX_AHEAD}
+                  aria-label={t("vocabulary.dailyWord.nextDay")}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+
+              <div className="mt-3 flex items-center justify-center gap-1.5">
+                {strip.map((k) => {
+                  const isLearned = !!days[k]?.learnedAt;
+                  const o = diffDays(todayKey, k);
+                  const disabled = o < -MAX_BACK || o > MAX_AHEAD;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => go(o)}
+                      className={cn(
+                        "flex flex-col items-center w-9 sm:w-11 rounded-md py-1 text-[11px] transition-colors disabled:opacity-40",
+                        k === dayKey ? "bg-emerald-700 text-white" : "hover:bg-black/5 dark:hover:bg-white/10",
+                        k === todayKey && k !== dayKey && "ring-1 ring-emerald-600"
+                      )}
+                    >
+                      <span className="opacity-70">
+                        {parseDayKey(k).toLocaleDateString(locale, { weekday: "narrow" })}
+                      </span>
+                      <span className="font-semibold">{parseDayKey(k).getDate()}</span>
+                      <span className="h-3 flex items-center">
+                        {isLearned ? (
+                          <Check className={cn("h-3 w-3", k === dayKey ? "text-white" : "text-green-600")} />
+                        ) : (
+                          <span className="h-1 w-1 rounded-full bg-current opacity-30" />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+                {offset !== 0 && (
+                  <Button variant="ghost" size="sm" onClick={() => go(0)} className="ml-1">
+                    {t("vocabulary.dailyWord.backToToday")}
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {!entry ? null : (
+              <div className="px-3 pb-4 sm:px-6">{renderSpread(false)}</div>
             )}
           </div>
-        </div>
 
-        {!entry ? null : (
-          <div className="px-3 pb-5 sm:px-6">
-            {renderSpread(false)}
-
-            <div className="mt-4 flex flex-col items-center gap-1">
-              {learned ? (
-                <div className="flex items-center gap-2 text-green-700 dark:text-green-400 font-semibold">
-                  <Check className="h-5 w-5" />
-                  {t("vocabulary.dailyWord.learnedDone")}
-                  {!learned.onTime && (
-                    <span className="text-xs font-normal opacity-80">
-                      ({t("vocabulary.dailyWord.bonus")})
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <Button
-                  size="lg"
-                  onClick={handleLearned}
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white transition-shadow duration-300 shadow-[0_0_10px_2px_rgba(52,211,153,0.5)] dark:shadow-[0_0_10px_2px_rgba(110,231,183,0.6)] hover:shadow-[0_0_14px_4px_rgba(52,211,153,0.6)] dark:hover:shadow-[0_0_14px_4px_rgba(110,231,183,0.7)]"
-                >
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  {t(`vocabulary.dailyWord.learnBtn.${kind}`)}
-                </Button>
-              )}
-              <p className="text-xs text-muted-foreground text-center">
-                {t(`vocabulary.dailyWord.hint.${kind}`)}
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handlePrint}
-                disabled={!content || isExportingPdf}
-                className="mt-2"
-              >
-                {isExportingPdf ? (
-                  <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+          {/* Sticky action bar. The CTA used to sit at the end of the scroll
+              area — below the fold on phones, where most users never found it.
+              One short row; the hint only takes a second line on narrow screens. */}
+          {!entry ? null : (
+            <div className="shrink-0 border-t border-amber-300/60 dark:border-amber-800 bg-[#f6efdc] dark:bg-stone-900 px-3 py-1.5 sm:px-6 sm:py-2">
+              <div className="flex items-center gap-2">
+                {learned ? (
+                  <div className="flex flex-1 items-center gap-1.5 text-sm font-semibold text-green-700 dark:text-green-400">
+                    <Check className="h-4 w-4 shrink-0" />
+                    {t("vocabulary.dailyWord.learnedDone")}
+                    {!learned.onTime && (
+                      <span className="text-xs font-normal opacity-80">
+                        ({t("vocabulary.dailyWord.bonus")})
+                      </span>
+                    )}
+                  </div>
                 ) : (
-                  <Printer className="h-4 w-4 mr-1.5" />
+                  <Button
+                    size="sm"
+                    onClick={handleLearned}
+                    className="flex-1 sm:flex-none sm:px-4 bg-emerald-700 hover:bg-emerald-800 text-white transition-shadow duration-300 shadow-[0_0_10px_2px_rgba(52,211,153,0.5)] dark:shadow-[0_0_10px_2px_rgba(110,231,183,0.6)] hover:shadow-[0_0_14px_4px_rgba(52,211,153,0.6)] dark:hover:shadow-[0_0_14px_4px_rgba(110,231,183,0.7)]"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    {t(`vocabulary.dailyWord.learnBtn.${kind}`)}
+                  </Button>
                 )}
-                {t("vocabulary.dailyWord.print")}
-              </Button>
+                {!learned && (
+                  <p className="hidden sm:block flex-1 min-w-0 truncate text-xs text-muted-foreground">
+                    {t(`vocabulary.dailyWord.hint.${kind}`)}
+                  </p>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handlePrint}
+                  disabled={!content || isExportingPdf}
+                  aria-label={t("vocabulary.dailyWord.print")}
+                  className="shrink-0 px-2 sm:px-3"
+                >
+                  {isExportingPdf ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Printer className="h-4 w-4" />
+                  )}
+                  <span className="hidden sm:inline">{t("vocabulary.dailyWord.print")}</span>
+                </Button>
+              </div>
+              {!learned && (
+                <p className="sm:hidden mt-1 text-[11px] leading-tight text-muted-foreground">
+                  {t(`vocabulary.dailyWord.hint.${kind}`)}
+                </p>
+              )}
             </div>
-          </div>
-        )}
-      </DialogContent>
-      {printReady &&
-        entry &&
-        createPortal(
-          <div ref={printRootRef} className="daily-word-print-root" aria-hidden>
-            <div className="daily-word-print-sheet">{renderSpread(true)}</div>
-          </div>,
-          document.body
-        )}
-    </Dialog>
+          )}
+        </DialogContent>
+        {printReady &&
+          entry &&
+          createPortal(
+            <div ref={printRootRef} className="daily-word-print-root" aria-hidden>
+              <div className="daily-word-print-sheet">{renderSpread(true)}</div>
+            </div>,
+            document.body
+          )}
+      </Dialog>
+
+      {/* Closing a day that was read but never marked is where the streak is
+          silently lost — ask instead of dismissing. */}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t("vocabulary.dailyWord.confirm.title")}</DialogTitle>
+            <DialogDescription>
+              {t("vocabulary.dailyWord.confirm.description")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={handleConfirmNotYet}>
+              {t("vocabulary.dailyWord.confirm.notYet")}
+            </Button>
+            <Button
+              onClick={handleConfirmLearned}
+              className="bg-emerald-700 hover:bg-emerald-800 text-white"
+            >
+              {t("vocabulary.dailyWord.confirm.yes")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

@@ -2263,7 +2263,15 @@
       "milestone": "🏆 {{count}}-day streak! You're on fire!",
       "streakToast": "Nice! {{count}}-day streak 🔥",
       "aheadToast": "Bonus! You learned a word early 🚀",
-      "catchUpToast": "Caught up! 💪"
+      "catchUpToast": "Caught up! 💪",
+      "viewedHint": "You read it — mark it learned",
+      "markLearned": "Mark as learned",
+      "confirm": {
+        "title": "Mark today's word as learned?",
+        "description": "Only same-day learning grows your streak.",
+        "yes": "Yes, I learned it",
+        "notYet": "Not yet"
+      }
     },
     "title": "My Vocabulary",
     "subtitle": "Your word bank across every reading session — review words and phrases with flashcards, quizzes, spelling practice and spaced repetition.",

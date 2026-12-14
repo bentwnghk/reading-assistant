@@ -29,8 +29,15 @@ interface DailyWordState {
   images: Record<string, string>;
   /** Keys whose image generation is running or failed (drives spinners). */
   imageStatus: Record<string, "loading" | "failed">;
+  /**
+   * Day key whose calendar page has been on screen. UI hint only (never
+   * persisted, never sent): the card offers a direct "Mark as learned" once
+   * the page was read. Store-level so it survives SPA navigation (Rules §A).
+   */
+  viewedDay: string | null;
   load: () => Promise<void>;
   pin: (dayKey: string, word: string) => void;
+  markViewed: (dayKey: string) => void;
   learn: (
     dayKey: string,
     word: string,
@@ -76,6 +83,7 @@ export const useDailyWordStore = create<DailyWordState>()((set, get) => ({
   content: {},
   images: {},
   imageStatus: {},
+  viewedDay: null,
 
   load: () => {
     if (get().loaded) return Promise.resolve();
@@ -114,6 +122,11 @@ export const useDailyWordStore = create<DailyWordState>()((set, get) => ({
       })
       .catch(() => {})
       .finally(() => pinInflight.delete(dayKey));
+  },
+
+  markViewed: (dayKey) => {
+    if (get().viewedDay === dayKey) return;
+    set({ viewedDay: dayKey });
   },
 
   learn: async (dayKey, word, onTime) => {
@@ -273,7 +286,14 @@ export const useDailyWordStore = create<DailyWordState>()((set, get) => ({
     pendingNotes.clear();
     if (noteTimer) clearTimeout(noteTimer);
     noteTimer = null;
-    set({ days: {}, loaded: false, content: {}, images: {}, imageStatus: {} });
+    set({
+      days: {},
+      loaded: false,
+      content: {},
+      images: {},
+      imageStatus: {},
+      viewedDay: null,
+    });
   },
 }));
 
