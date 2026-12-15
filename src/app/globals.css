@@ -527,6 +527,17 @@ html.nav-sidebar-resizing body {
 
 
 
+/* Word of the Day dialog height cap. On phones the browser toolbar makes 100vh
+ * taller than the visible area (vh units are sized to the LARGEST viewport on
+ * iOS Safari and Android Chrome), so in landscape the dialog's pinned action
+ * bar ended up partly under the toolbar. dvh tracks the visible viewport and
+ * only browsers that support it get the second declaration; everything older
+ * keeps the plain vh cap. */
+.daily-word-dialog {
+  max-height: 92vh;
+  max-height: 92dvh;
+}
+
 /* Daily Word calendar spread: one A4 landscape sheet, two columns = two pages.
  * The print copy lives in a body-level portal, off-screen until printing. */
 .daily-word-print-root {

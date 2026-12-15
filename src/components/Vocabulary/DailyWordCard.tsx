@@ -711,7 +711,7 @@ function DailyWordDialog({
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
-          className="max-w-4xl max-h-[92vh] flex flex-col gap-0 overflow-hidden p-0 border-amber-200 dark:border-amber-900 bg-[#f6efdc] dark:bg-stone-900"
+          className="daily-word-dialog max-w-4xl flex flex-col gap-0 overflow-hidden p-0 border-amber-200 dark:border-amber-900 bg-[#f6efdc] dark:bg-stone-900"
           onOpenAutoFocus={(e) => e.preventDefault()}
           onInteractOutside={(e) => {
             // The "mark as learned?" confirm stacks on top: outside
@@ -818,31 +818,6 @@ function DailyWordDialog({
           {!entry ? null : (
             <div className="shrink-0 border-t border-amber-300/60 dark:border-amber-800 bg-[#f6efdc] dark:bg-stone-900 px-3 py-1.5 sm:px-6 sm:py-2">
               <div className="flex items-center gap-2">
-                {learned ? (
-                  <div className="flex flex-1 items-center gap-1.5 text-sm font-semibold text-green-700 dark:text-green-400">
-                    <Check className="h-4 w-4 shrink-0" />
-                    {t("vocabulary.dailyWord.learnedDone")}
-                    {!learned.onTime && (
-                      <span className="text-xs font-normal opacity-80">
-                        ({t("vocabulary.dailyWord.bonus")})
-                      </span>
-                    )}
-                  </div>
-                ) : (
-                  <Button
-                    size="sm"
-                    onClick={handleLearned}
-                    className="flex-1 sm:flex-none sm:px-4 bg-emerald-700 hover:bg-emerald-800 text-white transition-shadow duration-300 shadow-[0_0_10px_2px_rgba(52,211,153,0.5)] dark:shadow-[0_0_10px_2px_rgba(110,231,183,0.6)] hover:shadow-[0_0_14px_4px_rgba(52,211,153,0.6)] dark:hover:shadow-[0_0_14px_4px_rgba(110,231,183,0.7)]"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    {t(`vocabulary.dailyWord.learnBtn.${kind}`)}
-                  </Button>
-                )}
-                {!learned && (
-                  <p className="hidden sm:block flex-1 min-w-0 truncate text-xs text-muted-foreground">
-                    {t(`vocabulary.dailyWord.hint.${kind}`)}
-                  </p>
-                )}
                 <Button
                   variant="outline"
                   size="sm"
@@ -858,6 +833,31 @@ function DailyWordDialog({
                   )}
                   <span className="hidden sm:inline">{t("vocabulary.dailyWord.print")}</span>
                 </Button>
+                {learned ? (
+                  <div className="flex flex-1 items-center justify-end gap-1.5 text-sm font-semibold text-green-700 dark:text-green-400">
+                    <Check className="h-4 w-4 shrink-0" />
+                    {t("vocabulary.dailyWord.learnedDone")}
+                    {!learned.onTime && (
+                      <span className="text-xs font-normal opacity-80">
+                        ({t("vocabulary.dailyWord.bonus")})
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <p className="hidden sm:block flex-1 min-w-0 truncate text-xs text-muted-foreground">
+                      {t(`vocabulary.dailyWord.hint.${kind}`)}
+                    </p>
+                    <Button
+                      size="sm"
+                      onClick={handleLearned}
+                      className="flex-1 sm:flex-none sm:px-4 bg-emerald-700 hover:bg-emerald-800 text-white transition-shadow duration-300 shadow-[0_0_10px_2px_rgba(52,211,153,0.5)] dark:shadow-[0_0_10px_2px_rgba(110,231,183,0.6)] hover:shadow-[0_0_14px_4px_rgba(52,211,153,0.6)] dark:hover:shadow-[0_0_14px_4px_rgba(110,231,183,0.7)]"
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      {t(`vocabulary.dailyWord.learnBtn.${kind}`)}
+                    </Button>
+                  </>
+                )}
               </div>
               {!learned && (
                 <p className="sm:hidden mt-1 text-[11px] leading-tight text-muted-foreground">
