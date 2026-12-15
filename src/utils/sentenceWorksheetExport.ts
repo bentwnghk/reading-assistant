@@ -20,6 +20,7 @@ import {
 } from "docx";
 import { saveAs } from "file-saver";
 import { C, FONT, MARGIN, PAGE_WIDTH, WIDTH, box, chips, gap, para, ruledLines, run, sectionTitle } from "@/utils/languageCheckLearnExport";
+import { leaksWordFormHint } from "@/utils/sentenceWorksheet";
 
 export type WorksheetVersion = "student" | "key";
 
@@ -253,6 +254,9 @@ function exerciseBlocks(n: number, e: SentenceWorksheetExercise, L: (k: LabelKey
       );
       break;
     case "fill-blank":
+      if (e.instruction && !leaksWordFormHint(e.instruction)) {
+        out.push(para(lines(e.instruction, { italics: true, color: C.muted, size: 20 }), { after: 80, keepNext: true }));
+      }
       if (e.wordBank.length) {
         out.push(
           para(

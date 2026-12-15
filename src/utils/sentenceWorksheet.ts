@@ -137,6 +137,18 @@ function normalizeType(raw: unknown): string {
 
 const BLANK_RE = /_{2,}/g;
 
+/**
+ * A fill-blank instruction that names the expected word form (English or the
+ * Traditional-Chinese 形式/時態 variants) gives the answer away — the parser blanks it.
+ */
+const FORM_HINT_RE =
+  /-\s*(?:ing|ed|es|s|ly|er|est)\s*(?:word|verb|adjective|noun|adverb)?\s*(?:form|tense|形式|式|時態)|(?:past|present|future|continuous|progressive|perfect|passive|comparative|superlative)\s+(?:tense|form|voice|形式|時態)/i;
+
+/** True when a fill-blank instruction names the expected word form and would give the answer away. */
+export function leaksWordFormHint(instruction: string): boolean {
+  return FORM_HINT_RE.test(instruction);
+}
+
 export function parseExercise(raw: unknown): SentenceWorksheetExercise | null {
   if (!isRecord(raw)) return null;
   const levelNum = Number(raw.level);
@@ -161,7 +173,9 @@ export function parseExercise(raw: unknown): SentenceWorksheetExercise | null {
       const blanks = (prompt.match(BLANK_RE) ?? []).length;
       const answers = cleanList(raw.answers ?? raw.answer);
       if (!prompt || blanks < 1 || answers.length !== blanks) return null;
-      return { ...base, type: "fill-blank", prompt, answers, wordBank: cleanList(raw.wordBank) };
+      // Never render an instruction that leaks the expected form (e.g. "use the correct -ing form").
+      const instruction = FORM_HINT_RE.test(base.instruction) ? "" : base.instruction;
+      return { ...base, instruction, type: "fill-blank", prompt, answers, wordBank: cleanList(raw.wordBank) };
     }
     case "matching": {
       const pairs = (Array.isArray(raw.pairs) ? raw.pairs : [])

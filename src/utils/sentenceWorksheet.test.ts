@@ -46,6 +46,17 @@ describe("sentence worksheet parsing", () => {
     expect(withoutZh?.type === "reorder" && withoutZh.meaningZh).toBe("");
   });
 
+  it("blanks fill-blank instructions that leak the expected word form", () => {
+    const leakEn = parseExercise({ type: "fill-blank", prompt: "Trees ______ shade.", answers: ["x"], instruction: "Complete the sentence with the correct -ing form." });
+    expect(leakEn?.type === "fill-blank" && leakEn.instruction).toBe("");
+    const leakZh = parseExercise({ type: "fill-blank", prompt: "Trees ______ shade.", answers: ["x"], instruction: "用正確的-ing 形式完成句子。" });
+    expect(leakZh?.type === "fill-blank" && leakZh.instruction).toBe("");
+    const leakTense = parseExercise({ type: "fill-blank", prompt: "Trees ______ shade.", answers: ["x"], instruction: "Put each verb in the past tense." });
+    expect(leakTense?.type === "fill-blank" && leakTense.instruction).toBe("");
+    const benign = parseExercise({ type: "fill-blank", prompt: "Trees ______ shade.", answers: ["x"], instruction: "Complete each sentence with a word from the word bank." });
+    expect(benign?.type === "fill-blank" && benign.instruction).toBe("Complete each sentence with a word from the word bank.");
+  });
+
   it("rejects replies with too few usable exercises", () => {
     expect(parseFocusWorksheet(JSON.stringify({ notes, exercises: exercises.slice(0, 2) }), "grammar")).toBeNull();
   });
