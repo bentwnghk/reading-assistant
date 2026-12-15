@@ -521,6 +521,7 @@ export async function exportSentenceWorksheetDocx(
   const short = safeName(options.sentence.split(/\s+/).slice(0, 6).join(" "));
   for (const version of ["student", "key"] as const) {
     const blob = await Packer.toBlob(buildSentenceWorksheetDocx({ ...options, version }));
-    saveAs(blob, `${base} - ${short} - ${version === "key" ? "answer key" : "worksheet"}.docx`);
+    const suffix = version === "key" ? "sentence analysis answer key" : "sentence analysis worksheet";
+    saveAs(blob, `${base} - ${short} - ${suffix}.docx`);
   }
 }
