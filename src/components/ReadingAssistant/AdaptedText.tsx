@@ -22,6 +22,7 @@ import {
   FileText,
   FileEdit,
   FileMinus,
+  ClipboardList,
 } from "lucide-react";
 import TextDifficultyAnalyzer from "./TextDifficultyAnalyzer";
 import { formatDateTime } from "@/utils/formatDate";
@@ -85,6 +86,7 @@ import { logActivity } from "@/utils/activityLogger";
 
 const MagicDown = dynamic(() => import("@/components/MagicDown"));
 import ParagraphWithNav from "./ParagraphWithNav";
+import SentenceWorksheetPanel from "./SentenceWorksheetPanel";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -492,6 +494,7 @@ function AdaptedText() {
   const [activeSentence, setActiveSentence] = useState<string | null>(null);
   const [vocabListOpen, setVocabListOpen] = useState(false);
   const [analyzedSentencesOpen, setAnalyzedSentencesOpen] = useState(false);
+  const [worksheetOpen, setWorksheetOpen] = useState(false);
   const isTouchDeviceRef = useRef(false);
   const sentenceListRef = useRef<string[]>([]);
   const popupRef = useRef<HTMLDivElement>(null);
@@ -1990,7 +1993,12 @@ function AdaptedText() {
       {/* ── Sentence analysis dialog ─────────────────────────────────────── */}
       <Dialog
         open={!!activeSentence}
-        onOpenChange={(open) => !open && setActiveSentence(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setActiveSentence(null);
+            setWorksheetOpen(false);
+          }
+        }}
       >
         <DialogContent
           className="dialog-safe-width max-h-[80vh] overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
@@ -2004,6 +2012,26 @@ function AdaptedText() {
               {t("reading.extractedText.analysisDescription")}
             </DialogDescription>
           </DialogHeader>
+          {worksheetOpen && activeSentence && activeAnalysis?.analysis ? (
+            <SentenceWorksheetPanel
+              sentence={activeSentence}
+              analysis={activeAnalysis.analysis}
+              context={getContextAround(extractedText, activeSentence, 150)}
+              onBack={() => setWorksheetOpen(false)}
+            />
+          ) : (
+          <>
+          {activeAnalysis?.analysis && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto sm:self-start"
+              onClick={() => setWorksheetOpen(true)}
+            >
+              <ClipboardList className="h-4 w-4" />
+              {t("reading.sentenceWorksheet.open")}
+            </Button>
+          )}
           <div className="prose prose-sm dark:prose-invert w-full max-w-none overflow-x-hidden">
             {isAnalysisLoading && !activeAnalysis ? (
               <div className="flex items-center justify-center py-8">
@@ -2036,6 +2064,8 @@ function AdaptedText() {
               </Suspense>
             ) : null}
           </div>
+          </>
+          )}
         </DialogContent>
       </Dialog>
 

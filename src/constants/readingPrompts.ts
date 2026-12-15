@@ -1014,6 +1014,92 @@ CRITICAL RULES:
 Keep explanations age-appropriate and use clear, simple language throughout. Respond entirely in Traditional Chinese (繁體中文).`;
 }
 
+const WORKSHEET_FOCUS_BRIEF: Record<"vocabulary" | "grammar" | "pragmatics", string> = {
+  vocabulary: `FOCUS: VOCABULARY (詞彙).
+Teach the difficult words/phrases flagged in the analysis (and at most 1-2 closely related words). Notes must cover, for each key word: meaning in THIS sentence versus its other common meanings, part of speech and word forms (e.g. afford/affordable/affordability), typical collocations, a memory tip, and a common Hong Kong learner mistake. Use the sentence's own words first, then fresh example sentences.`,
+  grammar: `FOCUS: GRAMMAR (句法).
+Teach the grammatical structures flagged in the analysis (and the sentence's main clause/skeleton). Notes must cover: how to find the main verb and subject, what the tricky structure is, how it is formed (formula/pattern), how to recognise it, WHEN and WHY writers use it, how it differs from the structure students wrongly assume, and a common Hong Kong learner mistake (including Chinese-to-English transfer where relevant). Show the sentence broken into labelled parts.`,
+  pragmatics: `FOCUS: PRAGMATICS (語用).
+Teach how the sentence works in context: its communicative function, genre/register (formal vs informal), tone and attitude, figures of speech or implied meaning (e.g. personification, metaphor), and the writer's purpose and effect on the reader. Notes must give students a repeatable method to notice these things in other texts, show how the sentence would change if the register/tone changed, and include a common learner misreading.`,
+};
+
+export function sentenceWorksheetPrompt(args: {
+  focus: "vocabulary" | "grammar" | "pragmatics";
+  language: "en" | "zh" | "both";
+  age: number;
+  sentence: string;
+  context: string;
+  analysis: string;
+}) {
+  const { focus, language, age, sentence, context, analysis } = args;
+  const schoolLevel = age <= 11 ? "primary" : "secondary";
+  const languageRule =
+    language === "en"
+      ? "Write ALL teaching notes, instructions and explanations in clear, simple English."
+      : language === "zh"
+        ? "Write ALL teaching notes, instructions and explanations in Traditional Chinese (繁體中文, Hong Kong usage). Keep English terms, example sentences and exercise content in English."
+        : "Write ALL teaching notes, instructions and explanations bilingually: each string is the English text, then a line break (\\n), then its Traditional Chinese (繁體中文) translation. Exercise content stays in English only (no translation of options, blanks or sentences).";
+
+  return `You are an expert English teacher for Hong Kong students learning English as a foreign language. Create ONE self-study lesson section, with practice exercises, built from a sentence analysis.
+
+<Student Profile>
+- Age: ${age} years old (${schoolLevel} school)
+</Student Profile>
+
+<Target Sentence>
+${sentence}
+</Target Sentence>
+
+<Surrounding Context>
+${context}
+</Surrounding Context>
+
+<Existing Analysis (source material — use its findings, do not contradict them)>
+${analysis}
+</Existing Analysis>
+
+${WORKSHEET_FOCUS_BRIEF[focus]}
+
+LANGUAGE: ${languageRule}
+
+TEACHING NOTES (the student studies these ALONE, with no teacher):
+- 3 to 5 sections. Explain from first principles, step by step, in plain age-appropriate language. Define every technical term the first time it appears.
+- Use the target sentence as the running example, then give at least 3 NEW example sentences (different from the exercises) with a short note each.
+- Include a "watchOut" for common mistakes where relevant (otherwise an empty string).
+- End with 3-5 "keyPoints" the student can memorise.
+
+EXERCISES (exactly 10 to 12, strictly graded by "level"):
+- level 1 (Recognise, 3-4 items): easy, supported; use the target sentence and its words/structure directly.
+- level 2 (Apply, 4 items): fresh sentences; less support.
+- level 3 (Produce/Transfer, 3-4 items): hardest; error-correction, sentence building, rewriting, or production in new contexts.
+- Order items easiest to hardest. Use AT LEAST 4 DIFFERENT formats from: mc, fill-blank, matching, error-correction, reorder, rewrite. Do not use one format more than 4 times.
+- Exercises must test the focus (${focus}) only, be unambiguous, have exactly one defensible answer (except "rewrite", which has one model answer), and be natural English suitable for the student's age.
+- Every item has a brief "explanation" of why the answer is right (shown in the answer key) and a one-line "instruction" for the student.
+
+EXERCISE JSON SHAPES (use exactly these field names):
+- {"type":"mc","level":1,"instruction":"","question":"","options":["","","",""],"answer":0,"explanation":""}   // "answer" = zero-based index of the correct option, 3-4 options
+- {"type":"fill-blank","level":1,"instruction":"","prompt":"The trees ______ good shade.","answers":["afford"],"wordBank":["afford","argue","avoid"],"explanation":""}   // each blank is written as ______ (6 underscores); "answers" has one entry per blank, in order; "wordBank" optional (otherwise [])
+- {"type":"matching","level":1,"instruction":"","pairs":[{"left":"shrub","right":"a small bush"}],"explanation":""}   // 3-5 pairs, listed in the CORRECT order (the app shuffles them)
+- {"type":"error-correction","level":3,"instruction":"","prompt":"sentence or short passage containing 1-3 errors","corrections":[{"wrong":"exact wrong text copied from prompt","right":"fix"}],"explanation":""}   // "wrong" must be copied EXACTLY from "prompt"; list every error
+- {"type":"reorder","level":2,"instruction":"","chunks":["A path","climbs","the hillside,","with trees","affording shade."],"explanation":""}   // chunks in the CORRECT order (the app shuffles them); 4-9 chunks; the joined chunks are the correct sentence
+- {"type":"rewrite","level":3,"instruction":"","prompt":"Combine/rewrite using ...","modelAnswer":"","explanation":""}
+
+OUTPUT: respond with ONLY one valid JSON object (no markdown, no code fences, no commentary):
+{
+  "notes": {
+    "title": "",
+    "intro": "2-3 sentences: what the student will learn and why it matters",
+    "sections": [
+      {"heading":"","paragraphs":[""],"bullets":[""],"examples":[{"sentence":"","note":""}],"watchOut":""}
+    ],
+    "keyPoints": [""]
+  },
+  "exercises": [ ... ]
+}
+
+Do not use markdown syntax (no **, #, or backticks) inside any string. Escape double quotes inside strings.`;
+}
+
 export function readingTutorSystemPrompt(age: number, text: string, useChinese: boolean = false) {
   const schoolLevel = age <= 11 ? "primary" : "secondary";
   const languageInstruction = useChinese

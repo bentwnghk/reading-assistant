@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { Packer } from "docx";
+import { parseExercise, parseFocusWorksheet, shuffledOrder } from "./sentenceWorksheet";
+import { buildSentenceWorksheetDocx } from "./sentenceWorksheetExport";
+
+const notes = {
+  title: "Afford",
+  intro: "Learn it.",
+  sections: [
+    { heading: "Meaning", paragraphs: ["a"], bullets: ["b"], examples: [{ sentence: "x", note: "y" }], watchOut: "" },
+    { heading: "Forms", paragraphs: ["a"], bullets: [], examples: [], watchOut: "careful" },
+  ],
+  keyPoints: ["k"],
+};
+
+const exercises = [
+  { type: "mc", level: 1, instruction: "i", question: "q", options: ["a", "b", "c"], answer: "B", explanation: "e" },
+  { type: "fill-blank", level: 1, instruction: "i", prompt: "Trees ______ shade.", answers: ["afford"], wordBank: ["afford", "avoid"], explanation: "e" },
+  { type: "matching", level: 2, instruction: "i", pairs: [{ left: "a", right: "1" }, { left: "b", right: "2" }, { left: "c", right: "3" }], explanation: "e" },
+  { type: "reorder", level: 2, instruction: "i", chunks: ["A path", "climbs", "the hill"], explanation: "e" },
+  { type: "error-correction", level: 3, instruction: "i", prompt: "He afford it.", corrections: [{ wrong: "afford", right: "affords" }], explanation: "e" },
+  { type: "rewrite", level: 3, instruction: "i", prompt: "p", modelAnswer: "m", explanation: "e" },
+];
+
+describe("sentence worksheet parsing", () => {
+  it("parses a fenced reply and resolves letter answers", () => {
+    const ws = parseFocusWorksheet("Sure!\n```json\n" + JSON.stringify({ notes, exercises }) + "\n```", "vocabulary");
+    expect(ws).not.toBeNull();
+    expect(ws!.exercises).toHaveLength(6);
+    const mc = ws!.exercises[0];
+    expect(mc.type === "mc" && mc.answerIndex).toBe(1);
+  });
+
+  it("drops invalid exercises", () => {
+    expect(parseExercise({ type: "fill-blank", prompt: "no blank", answers: ["x"] })).toBeNull();
+    expect(parseExercise({ type: "mc", question: "q", options: ["a", "b", "c"], answer: 9 })).toBeNull();
+    expect(
+      parseExercise({ type: "error-correction", prompt: "abc", corrections: [{ wrong: "zzz", right: "y" }] }),
+    ).toBeNull();
+  });
+
+  it("rejects replies with too few usable exercises", () => {
+    expect(parseFocusWorksheet(JSON.stringify({ notes, exercises: exercises.slice(0, 2) }), "grammar")).toBeNull();
+  });
+
+  it("shuffles deterministically and never returns the identity", () => {
+    expect(shuffledOrder(4, "s")).toEqual(shuffledOrder(4, "s"));
+    expect(shuffledOrder(3, "s")).not.toEqual([0, 1, 2]);
+  });
+});
+
+describe("sentence worksheet docx", () => {
+  it("builds the student worksheet and the answer key in every language", async () => {
+    const ws = parseFocusWorksheet(JSON.stringify({ notes, exercises }), "grammar")!;
+    for (const language of ["en", "zh", "both"] as const) {
+      for (const version of ["student", "key"] as const) {
+        const doc = buildSentenceWorksheetDocx({ sentence: "A path climbs.", docTitle: "T", language, focuses: [ws], version });
+        const buf = await Packer.toBuffer(doc);
+        expect(buf.byteLength).toBeGreaterThan(2000);
+      }
+    }
+  });
+});

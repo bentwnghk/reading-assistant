@@ -905,6 +905,35 @@
       "analysisTitle": "Sentence Analysis",
       "analysisDescription": "Detailed analysis of the selected sentence"
     },
+    "sentenceWorksheet": {
+      "open": "Create lesson worksheet",
+      "back": "Back to analysis",
+      "title": "Lesson worksheet",
+      "description": "Turn this analysis into a self-study Word worksheet with learning notes and graded exercises.",
+      "focusLabel": "What do you want to learn? (choose one or more)",
+      "focus": {
+        "vocabulary": "Vocabulary (詞彙)",
+        "grammar": "Grammar (句法)",
+        "pragmatics": "Pragmatics (語用)"
+      },
+      "focusHint": {
+        "vocabulary": "Word meanings, forms, collocations and usage",
+        "grammar": "Sentence structure and tricky patterns",
+        "pragmatics": "Purpose, tone, register and figures of speech"
+      },
+      "languageLabel": "Language of notes and instructions",
+      "language": {
+        "en": "English",
+        "zh": "繁體中文",
+        "both": "Bilingual"
+      },
+      "twoFiles": "Two Word files will download: the student worksheet and a separate answer key for the teacher.",
+      "generate": "Generate & download",
+      "generating": "Generating worksheet...",
+      "wait": "Writing notes and exercises. This can take up to a minute or two.",
+      "done": "Worksheet and answer key downloaded",
+      "failedFocus": "Could not build the {{focus}} section. Please try again."
+    },
     "preReading": {
       "title": "Before You Read",
       "generate": "Prepare Pre-Reading",

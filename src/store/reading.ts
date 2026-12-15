@@ -182,6 +182,7 @@ export type GenerationType =
   | "grammar-questions"
   | "grammar-lesson"
   | "sentence-analysis"
+  | "sentence-worksheet"
   | "glossary-example-zh"
   | "tutor"
   | "reading-text"

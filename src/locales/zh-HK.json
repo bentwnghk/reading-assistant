@@ -905,6 +905,35 @@
       "analysisTitle": "句子分析",
       "analysisDescription": "所選句子的詳細分析"
     },
+    "sentenceWorksheet": {
+      "open": "製作學習工作紙",
+      "back": "返回句子分析",
+      "title": "學習工作紙",
+      "description": "把這個句子分析變成可自學的 Word 工作紙,包含學習筆記和由淺入深的練習。",
+      "focusLabel": "想學習甚麼?(可多選)",
+      "focus": {
+        "vocabulary": "詞彙",
+        "grammar": "句法",
+        "pragmatics": "語用"
+      },
+      "focusHint": {
+        "vocabulary": "詞義、詞形變化、搭配和用法",
+        "grammar": "句子結構和難點句式",
+        "pragmatics": "寫作目的、語氣、語體和修辭手法"
+      },
+      "languageLabel": "筆記和指示的語言",
+      "language": {
+        "en": "English",
+        "zh": "繁體中文",
+        "both": "中英對照"
+      },
+      "twoFiles": "將下載兩個 Word 檔案:學生工作紙,以及另一份供老師使用的答案。",
+      "generate": "生成並下載",
+      "generating": "正在生成工作紙...",
+      "wait": "正在撰寫筆記和練習,可能需要一至兩分鐘。",
+      "done": "已下載工作紙和答案",
+      "failedFocus": "未能完成「{{focus}}」部分,請再試一次。"
+    },
     "preReading": {
       "title": "閱讀前準備",
       "generate": "準備閱讀前活動",
