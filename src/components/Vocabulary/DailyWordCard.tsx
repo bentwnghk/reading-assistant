@@ -823,15 +823,14 @@ function DailyWordDialog({
                   size="sm"
                   onClick={handlePrint}
                   disabled={!content || isExportingPdf}
-                  aria-label={t("vocabulary.dailyWord.print")}
-                  className="shrink-0 px-2 sm:px-3"
+                  className="shrink-0"
                 >
                   {isExportingPdf ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <Printer className="h-4 w-4" />
                   )}
-                  <span className="hidden sm:inline">{t("vocabulary.dailyWord.print")}</span>
+                  {t("vocabulary.dailyWord.print")}
                 </Button>
                 {learned ? (
                   <div className="flex flex-1 items-center justify-end gap-1.5 text-sm font-semibold text-green-700 dark:text-green-400">
