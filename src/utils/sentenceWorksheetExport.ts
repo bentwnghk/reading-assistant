@@ -244,7 +244,9 @@ function matchingTable(e: Extract<SentenceWorksheetExercise, { type: "matching" 
 
 function exerciseBlocks(n: number, e: SentenceWorksheetExercise, L: (k: LabelKey) => string): (Paragraph | Table)[] {
   const out: (Paragraph | Table)[] = [questionHead(n, e, L)];
-  if (e.instruction) out.push(para(lines(e.instruction, { italics: true, color: C.muted, size: 20 }), { after: 80, keepNext: true }));
+  // Fill-blank instructions can leak the expected word form — checked in its case below.
+  const showInstruction = e.instruction && !(e.type === "fill-blank" && leaksWordFormHint(e.instruction));
+  if (showInstruction) out.push(para(lines(e.instruction, { italics: true, color: C.muted, size: 20 }), { after: 80, keepNext: true }));
 
   switch (e.type) {
     case "mc":
@@ -254,9 +256,6 @@ function exerciseBlocks(n: number, e: SentenceWorksheetExercise, L: (k: LabelKey
       );
       break;
     case "fill-blank":
-      if (e.instruction && !leaksWordFormHint(e.instruction)) {
-        out.push(para(lines(e.instruction, { italics: true, color: C.muted, size: 20 }), { after: 80, keepNext: true }));
-      }
       if (e.wordBank.length) {
         out.push(
           para(
