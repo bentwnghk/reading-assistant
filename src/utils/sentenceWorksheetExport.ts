@@ -20,13 +20,6 @@ import {
 } from "docx";
 import { saveAs } from "file-saver";
 import { C, FONT, MARGIN, PAGE_WIDTH, WIDTH, box, chips, gap, para, ruledLines, run, sectionTitle } from "@/utils/languageCheckLearnExport";
-import type {
-  FocusWorksheet,
-  SentenceWorksheetFocus,
-  SentenceWorksheetLanguage,
-  WorksheetExercise,
-  WorksheetLevel,
-} from "@/utils/sentenceWorksheet";
 
 export type WorksheetVersion = "student" | "key";
 
@@ -34,7 +27,7 @@ export interface SentenceWorksheetExportOptions {
   sentence: string;
   docTitle: string;
   language: SentenceWorksheetLanguage;
-  focuses: FocusWorksheet[];
+  focuses: SentenceWorksheetFocusData[];
   version: WorksheetVersion;
   now?: Date;
 }
@@ -68,6 +61,7 @@ const LABELS = {
   errorsCount: { en: "errors to find", zh: "處錯誤" },
   rewriteLine: { en: "Write the correct sentence:", zh: "寫出正確句子:" },
   buildLine: { en: "Write the sentence in the correct order:", zh: "按正確次序寫出句子:" },
+  meaningHint: { en: "Desired meaning", zh: "句子意思" },
   matchLine: { en: "Write your answers, e.g. 1-C:", zh: "寫出答案,例如 1-C:" },
   modelAnswer: { en: "Model answer", zh: "參考答案" },
   otherAnswers: { en: "Other correct answers are possible.", zh: "其他合理答案亦可接受。" },
@@ -116,7 +110,7 @@ function letter(i: number): string {
 
 // ─── Notes ───────────────────────────────────────────────────────────────────
 
-function notesBlocks(fw: FocusWorksheet, L: (k: LabelKey) => string): (Paragraph | Table)[] {
+function notesBlocks(fw: SentenceWorksheetFocusData, L: (k: LabelKey) => string): (Paragraph | Table)[] {
   const style = FOCUS_STYLE[fw.focus];
   const out: (Paragraph | Table)[] = [];
   const { notes } = fw;
@@ -185,7 +179,7 @@ function notesBlocks(fw: FocusWorksheet, L: (k: LabelKey) => string): (Paragraph
 
 // ─── Exercises ───────────────────────────────────────────────────────────────
 
-function typeLabel(e: WorksheetExercise, L: (k: LabelKey) => string): string {
+function typeLabel(e: SentenceWorksheetExercise, L: (k: LabelKey) => string): string {
   switch (e.type) {
     case "mc":
       return L("type_mc");
@@ -202,7 +196,7 @@ function typeLabel(e: WorksheetExercise, L: (k: LabelKey) => string): string {
   }
 }
 
-function questionHead(n: number, e: WorksheetExercise, L: (k: LabelKey) => string): Paragraph {
+function questionHead(n: number, e: SentenceWorksheetExercise, L: (k: LabelKey) => string): Paragraph {
   return para(
     [run(`${n}.  `, { bold: true, color: C.ink, size: 24 }), ...chips({ text: typeLabel(e, L), strong: true })],
     { before: 220, after: 60, keepNext: true },
@@ -223,7 +217,7 @@ function filledPrompt(prompt: string, answers: string[]): ParagraphChild[] {
   return out;
 }
 
-function matchingTable(e: Extract<WorksheetExercise, { type: "matching" }>): Table {
+function matchingTable(e: Extract<SentenceWorksheetExercise, { type: "matching" }>): Table {
   const none = { style: BorderStyle.NONE, size: 0, color: C.white } as const;
   const half = Math.floor(WIDTH / 2);
   const cell = (text: string, width: number) =>
@@ -247,7 +241,7 @@ function matchingTable(e: Extract<WorksheetExercise, { type: "matching" }>): Tab
   });
 }
 
-function exerciseBlocks(n: number, e: WorksheetExercise, L: (k: LabelKey) => string): (Paragraph | Table)[] {
+function exerciseBlocks(n: number, e: SentenceWorksheetExercise, L: (k: LabelKey) => string): (Paragraph | Table)[] {
   const out: (Paragraph | Table)[] = [questionHead(n, e, L)];
   if (e.instruction) out.push(para(lines(e.instruction, { italics: true, color: C.muted, size: 20 }), { after: 80, keepNext: true }));
 
@@ -285,6 +279,9 @@ function exerciseBlocks(n: number, e: WorksheetExercise, L: (k: LabelKey) => str
       break;
     case "reorder":
       out.push(
+        ...(e.meaningZh
+          ? [para([run(`${L("meaningHint")}:  `, { bold: true, color: C.muted, size: 20 }), run(e.meaningZh, { color: C.ink, size: 22 })], { after: 60, keepNext: true })]
+          : []),
         para(
           e.order.flatMap((idx, k) => [
             ...(k > 0 ? [run("   /   ", { color: C.muted })] : []),
@@ -303,9 +300,9 @@ function exerciseBlocks(n: number, e: WorksheetExercise, L: (k: LabelKey) => str
   return out;
 }
 
-const LEVEL_KEY: Record<WorksheetLevel, LabelKey> = { 1: "level1", 2: "level2", 3: "level3" };
+const LEVEL_KEY: Record<SentenceWorksheetLevel, LabelKey> = { 1: "level1", 2: "level2", 3: "level3" };
 
-function levelBand(level: WorksheetLevel, L: (k: LabelKey) => string, tone: string): Paragraph {
+function levelBand(level: SentenceWorksheetLevel, L: (k: LabelKey) => string, tone: string): Paragraph {
   const stars = "★".repeat(level) + "☆".repeat(3 - level);
   return para(
     [run(`${stars}  `, { color: tone, size: 22 }), run(L(LEVEL_KEY[level]), { bold: true, color: C.ink, size: 22 })],
@@ -313,7 +310,7 @@ function levelBand(level: WorksheetLevel, L: (k: LabelKey) => string, tone: stri
   );
 }
 
-function exerciseSection(fw: FocusWorksheet, L: (k: LabelKey) => string): (Paragraph | Table)[] {
+function exerciseSection(fw: SentenceWorksheetFocusData, L: (k: LabelKey) => string): (Paragraph | Table)[] {
   const tone = FOCUS_STYLE[fw.focus].bar;
   const out: (Paragraph | Table)[] = [
     new Paragraph({
@@ -323,7 +320,7 @@ function exerciseSection(fw: FocusWorksheet, L: (k: LabelKey) => string): (Parag
       children: [run(`${L(fw.focus)} · ${L("practice")}`, { bold: true, color: tone, size: 30 })],
     }),
   ];
-  let lastLevel: WorksheetLevel | 0 = 0;
+  let lastLevel: SentenceWorksheetLevel | 0 = 0;
   fw.exercises.forEach((e, i) => {
     if (e.level !== lastLevel) {
       out.push(levelBand(e.level, L, tone));
@@ -336,7 +333,7 @@ function exerciseSection(fw: FocusWorksheet, L: (k: LabelKey) => string): (Parag
 
 // ─── Answer key ──────────────────────────────────────────────────────────────
 
-function answerBlocks(n: number, e: WorksheetExercise, L: (k: LabelKey) => string): (Paragraph | Table)[] {
+function answerBlocks(n: number, e: SentenceWorksheetExercise, L: (k: LabelKey) => string): (Paragraph | Table)[] {
   const out: (Paragraph | Table)[] = [];
   const head = (children: ParagraphChild[]) =>
     para([run(`${n}.  `, { bold: true, color: C.ink }), ...children], { before: 140, after: 40, keepNext: true });
@@ -368,7 +365,12 @@ function answerBlocks(n: number, e: WorksheetExercise, L: (k: LabelKey) => strin
       );
       break;
     case "reorder":
-      out.push(head([run(e.answer, { bold: true, color: C.green })]));
+      out.push(
+        head([run(e.answer, { bold: true, color: C.green })]),
+        ...(e.meaningZh
+          ? [para([run(`${L("meaningHint")}:  `, { bold: true, color: C.muted, size: 20 }), run(e.meaningZh, { color: C.muted, size: 22 })], { after: 20, indent: 360 })]
+          : []),
+      );
       break;
     case "rewrite":
       out.push(head([run(e.modelAnswer, { bold: true, color: C.green })]), para([run(L("otherAnswers"), { italics: true, color: C.muted, size: 19 })], { after: 20, indent: 360 }));
@@ -378,7 +380,7 @@ function answerBlocks(n: number, e: WorksheetExercise, L: (k: LabelKey) => strin
   return out;
 }
 
-function keySection(fw: FocusWorksheet, L: (k: LabelKey) => string): (Paragraph | Table)[] {
+function keySection(fw: SentenceWorksheetFocusData, L: (k: LabelKey) => string): (Paragraph | Table)[] {
   const tone = FOCUS_STYLE[fw.focus].bar;
   const out: (Paragraph | Table)[] = [
     new Paragraph({
@@ -388,7 +390,7 @@ function keySection(fw: FocusWorksheet, L: (k: LabelKey) => string): (Paragraph 
       children: [run(`${L(fw.focus)} · ${L("answerKey")}`, { bold: true, color: tone, size: 30 })],
     }),
   ];
-  let lastLevel: WorksheetLevel | 0 = 0;
+  let lastLevel: SentenceWorksheetLevel | 0 = 0;
   fw.exercises.forEach((e, i) => {
     if (e.level !== lastLevel) {
       out.push(levelBand(e.level, L, tone));

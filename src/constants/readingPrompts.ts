@@ -1081,7 +1081,7 @@ EXERCISE JSON SHAPES (use exactly these field names):
 - {"type":"fill-blank","level":1,"instruction":"","prompt":"The trees ______ good shade.","answers":["afford"],"wordBank":["afford","argue","avoid"],"explanation":""}   // each blank is written as ______ (6 underscores); "answers" has one entry per blank, in order; "wordBank" optional (otherwise [])
 - {"type":"matching","level":1,"instruction":"","pairs":[{"left":"shrub","right":"a small bush"}],"explanation":""}   // 3-5 pairs, listed in the CORRECT order (the app shuffles them)
 - {"type":"error-correction","level":3,"instruction":"","prompt":"sentence or short passage containing 1-3 errors","corrections":[{"wrong":"exact wrong text copied from prompt","right":"fix"}],"explanation":""}   // "wrong" must be copied EXACTLY from "prompt"; list every error
-- {"type":"reorder","level":2,"instruction":"","chunks":["A path","climbs","the hillside,","with trees","affording shade."],"explanation":""}   // chunks in the CORRECT order (the app shuffles them); 4-9 chunks; the joined chunks are the correct sentence
+- {"type":"reorder","level":2,"instruction":"","chunks":["A path","climbs","the hillside,","with trees","affording shade."],"meaningZh":"一條小徑沿山坡向上延伸,樹木提供遮蔭。","explanation":""}   // chunks in the CORRECT order (the app shuffles them); 4-9 chunks; the joined chunks are the correct sentence; "meaningZh" = the finished sentence's meaning written in Traditional Chinese (繁體中文) so the student knows what sentence to build
 - {"type":"rewrite","level":3,"instruction":"","prompt":"Combine/rewrite using ...","modelAnswer":"","explanation":""}
 
 OUTPUT: respond with ONLY one valid JSON object (no markdown, no code fences, no commentary):

@@ -325,6 +325,8 @@ interface ReadingActions {
   setSentenceAnalysis: (sentence: string, analysis: string) => void;
   removeSentenceAnalysis: (sentence: string) => void;
   getSentenceAnalysis: (sentence: string) => SentenceAnalysis | null;
+  /** Saves generated worksheet contents onto a sentence analysis so it can be re-downloaded later. */
+  setSentenceWorksheet: (sentence: string, worksheet: SentenceAnalysisWorksheet) => void;
   setMindMap: (mermaidCode: string, language: "en" | "zh") => void;
   setVisualizationImage: (imageDataUrl: string, language: "en" | "zh") => void;
   setReadingTest: (questions: ReadingTestQuestion[]) => void;
@@ -770,6 +772,24 @@ export const useReadingStore = create(
         const key = sentence.trim().toLowerCase();
         return get().analyzedSentences[key] || null;
       },
+      setSentenceWorksheet: (sentence, worksheet) =>
+        set((state) => {
+          const key = sentence.trim().toLowerCase();
+          const existing = state.analyzedSentences[key];
+          if (!existing) return state;
+          const newState = {
+            analyzedSentences: {
+              ...state.analyzedSentences,
+              [key]: { ...existing, worksheet },
+            },
+            updatedAt: Date.now(),
+          };
+          syncToHistoryIfNeeded({ ...state, ...newState });
+          if (currentUserId && state.id) {
+            syncToAPI(state.id, newState);
+          }
+          return newState;
+        }),
       setMindMap: (mermaidCode, language) =>
         set((state) => {
           const newState = {

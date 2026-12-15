@@ -928,6 +928,9 @@
         "both": "Bilingual"
       },
       "twoFiles": "Two Word files will download: the student worksheet and a separate answer key for the teacher.",
+      "saved": "Worksheet ready to download",
+      "savedOn": "Generated {{date}}",
+      "downloadAgain": "Download again",
       "generate": "Generate & download",
       "generating": "Generating worksheet...",
       "wait": "Writing notes and exercises. This can take up to a minute or two.",

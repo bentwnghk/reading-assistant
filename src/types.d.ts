@@ -89,10 +89,106 @@ interface GlossaryEntry {
 
 type GlossaryRating = "easy" | "medium" | "hard";
 
+type SentenceWorksheetLevel = 1 | 2 | 3;
+
+type SentenceWorksheetFocus = "vocabulary" | "grammar" | "pragmatics";
+
+/** Language of a worksheet's notes/instructions; exercise content is always English. */
+type SentenceWorksheetLanguage = "en" | "zh" | "both";
+
+interface SentenceWorksheetNoteSection {
+  heading: string;
+  paragraphs: string[];
+  bullets: string[];
+  examples: { sentence: string; note: string }[];
+  watchOut: string;
+}
+
+interface SentenceWorksheetNotes {
+  title: string;
+  intro: string;
+  sections: SentenceWorksheetNoteSection[];
+  keyPoints: string[];
+}
+
+interface SentenceWorksheetExerciseBase {
+  level: SentenceWorksheetLevel;
+  instruction: string;
+  explanation: string;
+}
+
+interface SentenceWorksheetMcExercise extends SentenceWorksheetExerciseBase {
+  type: "mc";
+  question: string;
+  options: string[];
+  answerIndex: number;
+}
+
+interface SentenceWorksheetFillBlankExercise extends SentenceWorksheetExerciseBase {
+  type: "fill-blank";
+  prompt: string;
+  answers: string[];
+  wordBank: string[];
+}
+
+interface SentenceWorksheetMatchingExercise extends SentenceWorksheetExerciseBase {
+  type: "matching";
+  pairs: { left: string; right: string }[];
+  /** Right-column display order: position k shows `pairs[order[k]].right`. */
+  order: number[];
+}
+
+interface SentenceWorksheetErrorCorrectionExercise extends SentenceWorksheetExerciseBase {
+  type: "error-correction";
+  prompt: string;
+  corrections: { wrong: string; right: string }[];
+  corrected: string;
+}
+
+interface SentenceWorksheetReorderExercise extends SentenceWorksheetExerciseBase {
+  type: "reorder";
+  /** Chunks in the correct order. */
+  chunks: string[];
+  /** Display order: position k shows `chunks[order[k]]`. */
+  order: number[];
+  answer: string;
+  /** The finished sentence's meaning in Traditional Chinese — tells the student what to build. */
+  meaningZh: string;
+}
+
+interface SentenceWorksheetRewriteExercise extends SentenceWorksheetExerciseBase {
+  type: "rewrite";
+  prompt: string;
+  modelAnswer: string;
+}
+
+type SentenceWorksheetExercise =
+  | SentenceWorksheetMcExercise
+  | SentenceWorksheetFillBlankExercise
+  | SentenceWorksheetMatchingExercise
+  | SentenceWorksheetErrorCorrectionExercise
+  | SentenceWorksheetReorderExercise
+  | SentenceWorksheetRewriteExercise;
+
+/** One learning focus' generated lesson (notes + exercises) for a sentence worksheet. */
+interface SentenceWorksheetFocusData {
+  focus: SentenceWorksheetFocus;
+  notes: SentenceWorksheetNotes;
+  exercises: SentenceWorksheetExercise[];
+}
+
+/** Generated worksheet contents saved on a SentenceAnalysis; re-downloadable without a new AI call. */
+interface SentenceAnalysisWorksheet {
+  language: SentenceWorksheetLanguage;
+  createdAt: number;
+  focuses: SentenceWorksheetFocusData[];
+}
+
 interface SentenceAnalysis {
   sentence: string;
   analysis: string;
   createdAt: number;
+  worksheet?: SentenceAnalysisWorksheet;
 }
 
 interface PreTeachWord {

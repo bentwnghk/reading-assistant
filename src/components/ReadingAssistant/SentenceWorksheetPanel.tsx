@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Loader2, ArrowLeft } from "lucide-react";
+import { Download, Loader2, ArrowLeft, FileCheck2 } from "lucide-react";
 import { generateText } from "ai";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,13 +13,11 @@ import { useSettingStore } from "@/store/setting";
 import useModelProvider from "@/hooks/useAiProvider";
 import { sentenceWorksheetPrompt } from "@/constants/readingPrompts";
 import { parseError } from "@/utils/error";
+import { formatDateTime } from "@/utils/formatDate";
 import {
   SENTENCE_WORKSHEET_FOCUSES,
   SENTENCE_WORKSHEET_LANGUAGES,
   parseFocusWorksheet,
-  type FocusWorksheet,
-  type SentenceWorksheetFocus,
-  type SentenceWorksheetLanguage,
 } from "@/utils/sentenceWorksheet";
 import { exportSentenceWorksheetDocx } from "@/utils/sentenceWorksheetExport";
 
@@ -27,12 +25,14 @@ interface Props {
   sentence: string;
   analysis: string;
   context: string;
+  /** Previously generated worksheet saved on this sentence analysis (re-downloadable). */
+  savedWorksheet?: SentenceAnalysisWorksheet | null;
   onBack: () => void;
 }
 
 const MAX_ATTEMPTS = 2;
 
-export default function SentenceWorksheetPanel({ sentence, analysis, context, onBack }: Props) {
+export default function SentenceWorksheetPanel({ sentence, analysis, context, savedWorksheet, onBack }: Props) {
   const { t, i18n } = useTranslation();
   const { createModelProvider } = useModelProvider();
   const sentenceAnalysisModel = useSettingStore((s) => s.sentenceAnalysisModel);
@@ -40,6 +40,7 @@ export default function SentenceWorksheetPanel({ sentence, analysis, context, on
   const docTitle = useReadingStore((s) => s.docTitle);
   const isGenerating = useReadingStore((s) => !!s.activeGenerations["sentence-worksheet"]);
   const setGenerating = useReadingStore((s) => s.setGenerating);
+  const setSentenceWorksheet = useReadingStore((s) => s.setSentenceWorksheet);
 
   const [focuses, setFocuses] = useState<SentenceWorksheetFocus[]>(["vocabulary", "grammar", "pragmatics"]);
   const [language, setLanguage] = useState<SentenceWorksheetLanguage>(
@@ -50,6 +51,22 @@ export default function SentenceWorksheetPanel({ sentence, analysis, context, on
     setFocuses((prev) =>
       SENTENCE_WORKSHEET_FOCUSES.filter((x) => (x === f ? on : prev.includes(x))),
     );
+
+  /** Re-downloads a previously generated worksheet — no AI call, works on any device. */
+  const downloadSaved = async () => {
+    if (!savedWorksheet) return;
+    try {
+      await exportSentenceWorksheetDocx({
+        sentence,
+        docTitle: docTitle || sentence.slice(0, 60),
+        language: savedWorksheet.language,
+        focuses: savedWorksheet.focuses,
+      });
+      toast.success(t("reading.sentenceWorksheet.done"));
+    } catch (error) {
+      toast.error(parseError(error));
+    }
+  };
 
   const generate = async () => {
     if (!focuses.length) return;
@@ -62,7 +79,7 @@ export default function SentenceWorksheetPanel({ sentence, analysis, context, on
 
     try {
       const provider = await createModelProvider(sentenceAnalysisModel);
-      const build = async (focus: SentenceWorksheetFocus): Promise<FocusWorksheet> => {
+      const build = async (focus: SentenceWorksheetFocus): Promise<SentenceWorksheetFocusData> => {
         for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
           const result = await generateText({
             model: provider,
@@ -81,6 +98,10 @@ export default function SentenceWorksheetPanel({ sentence, analysis, context, on
         toast.warning(t("reading.generationCancelled"));
         return;
       }
+      // Persist to the store (history + DB via the analyzed_sentences JSONB) BEFORE
+      // downloading, so the worksheet survives even if the browser download is
+      // interrupted — and so it is re-downloadable after sign-out or on another device.
+      setSentenceWorksheet(sentence, { language, createdAt: Date.now(), focuses: worksheets });
       await exportSentenceWorksheetDocx({
         sentence,
         docTitle: docTitle || sentence.slice(0, 60),
@@ -114,6 +135,40 @@ export default function SentenceWorksheetPanel({ sentence, analysis, context, on
           {sentence}
         </p>
       </div>
+
+      {savedWorksheet && savedWorksheet.focuses.length > 0 && (
+        <div className="rounded-md border p-3 space-y-2">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <FileCheck2 className="h-4 w-4 text-primary" />
+            {t("reading.sentenceWorksheet.saved")}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t("reading.sentenceWorksheet.savedOn", { date: formatDateTime(new Date(savedWorksheet.createdAt)) })}
+            {" · "}
+            {t(`reading.sentenceWorksheet.language.${savedWorksheet.language}`)}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {savedWorksheet.focuses.map((f) => (
+              <span
+                key={f.focus}
+                className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium"
+              >
+                {t(`reading.sentenceWorksheet.focus.${f.focus}`)}
+              </span>
+            ))}
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="w-full"
+            onClick={downloadSaved}
+            disabled={isGenerating}
+          >
+            <Download className="h-4 w-4" />
+            {t("reading.sentenceWorksheet.downloadAgain")}
+          </Button>
+        </div>
+      )}
 
       <fieldset className="space-y-2" disabled={isGenerating}>
         <legend className="text-sm font-medium">{t("reading.sentenceWorksheet.focusLabel")}</legend>

@@ -2017,6 +2017,7 @@ function AdaptedText() {
               sentence={activeSentence}
               analysis={activeAnalysis.analysis}
               context={getContextAround(extractedText, activeSentence, 150)}
+              savedWorksheet={activeAnalysis.worksheet ?? null}
               onBack={() => setWorksheetOpen(false)}
             />
           ) : (

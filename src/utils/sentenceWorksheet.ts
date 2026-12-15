@@ -1,94 +1,10 @@
 import { z } from "zod";
 
 export const SENTENCE_WORKSHEET_FOCUSES = ["vocabulary", "grammar", "pragmatics"] as const;
-export type SentenceWorksheetFocus = (typeof SENTENCE_WORKSHEET_FOCUSES)[number];
-
-/** Language of the teaching notes, instructions and explanations. Exercise content is always English. */
 export const SENTENCE_WORKSHEET_LANGUAGES = ["en", "zh", "both"] as const;
-export type SentenceWorksheetLanguage = (typeof SENTENCE_WORKSHEET_LANGUAGES)[number];
-
-export type WorksheetLevel = 1 | 2 | 3;
 
 export const WORKSHEET_MIN_EXERCISES = 6;
 export const WORKSHEET_MIN_NOTE_SECTIONS = 2;
-
-export interface WorksheetNoteSection {
-  heading: string;
-  paragraphs: string[];
-  bullets: string[];
-  examples: { sentence: string; note: string }[];
-  watchOut: string;
-}
-
-export interface WorksheetNotes {
-  title: string;
-  intro: string;
-  sections: WorksheetNoteSection[];
-  keyPoints: string[];
-}
-
-interface ExerciseBase {
-  level: WorksheetLevel;
-  instruction: string;
-  explanation: string;
-}
-
-export interface McExercise extends ExerciseBase {
-  type: "mc";
-  question: string;
-  options: string[];
-  answerIndex: number;
-}
-
-export interface FillBlankExercise extends ExerciseBase {
-  type: "fill-blank";
-  prompt: string;
-  answers: string[];
-  wordBank: string[];
-}
-
-export interface MatchingExercise extends ExerciseBase {
-  type: "matching";
-  pairs: { left: string; right: string }[];
-  /** Right-column display order: position k shows `pairs[order[k]].right`. */
-  order: number[];
-}
-
-export interface ErrorCorrectionExercise extends ExerciseBase {
-  type: "error-correction";
-  prompt: string;
-  corrections: { wrong: string; right: string }[];
-  corrected: string;
-}
-
-export interface ReorderExercise extends ExerciseBase {
-  type: "reorder";
-  /** Chunks in the correct order. */
-  chunks: string[];
-  /** Display order: position k shows `chunks[order[k]]`. */
-  order: number[];
-  answer: string;
-}
-
-export interface RewriteExercise extends ExerciseBase {
-  type: "rewrite";
-  prompt: string;
-  modelAnswer: string;
-}
-
-export type WorksheetExercise =
-  | McExercise
-  | FillBlankExercise
-  | MatchingExercise
-  | ErrorCorrectionExercise
-  | ReorderExercise
-  | RewriteExercise;
-
-export interface FocusWorksheet {
-  focus: SentenceWorksheetFocus;
-  notes: WorksheetNotes;
-  exercises: WorksheetExercise[];
-}
 
 // ─── Deterministic shuffling (worksheet and answer key must agree) ───────────
 
@@ -163,9 +79,9 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-export function parseNotes(raw: unknown): WorksheetNotes | null {
+export function parseNotes(raw: unknown): SentenceWorksheetNotes | null {
   if (!isRecord(raw)) return null;
-  const sections: WorksheetNoteSection[] = [];
+  const sections: SentenceWorksheetNoteSection[] = [];
   for (const s of Array.isArray(raw.sections) ? raw.sections : []) {
     const r = sectionSchema.safeParse(s);
     if (!r.success || !r.data.heading) continue;
@@ -221,10 +137,10 @@ function normalizeType(raw: unknown): string {
 
 const BLANK_RE = /_{2,}/g;
 
-export function parseExercise(raw: unknown): WorksheetExercise | null {
+export function parseExercise(raw: unknown): SentenceWorksheetExercise | null {
   if (!isRecord(raw)) return null;
   const levelNum = Number(raw.level);
-  const level: WorksheetLevel = levelNum === 1 || levelNum === 2 || levelNum === 3 ? levelNum : 2;
+  const level: SentenceWorksheetLevel = levelNum === 1 || levelNum === 2 || levelNum === 3 ? levelNum : 2;
   const base = { level, instruction: str.parse(raw.instruction), explanation: str.parse(raw.explanation) };
   const type = normalizeType(raw.type);
 
@@ -234,7 +150,9 @@ export function parseExercise(raw: unknown): WorksheetExercise | null {
       const options = cleanList(raw.options);
       if (!question || options.length < 3 || options.length > 5) return null;
       if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) return null;
-      const answerIndex = resolveIndex(raw.answer, options);
+      // "answer" is the model's raw reply (index / letter / text); stored
+      // worksheets keep the resolved "answerIndex" — accept both on re-parse.
+      const answerIndex = resolveIndex(raw.answer ?? raw.answerIndex, options);
       if (answerIndex < 0) return null;
       return { ...base, type: "mc", question, options, answerIndex };
     }
@@ -281,6 +199,7 @@ export function parseExercise(raw: unknown): WorksheetExercise | null {
         chunks,
         order: shuffledOrder(chunks.length, chunks.join("|")),
         answer: chunks.join(" "),
+        meaningZh: str.parse(raw.meaningZh),
       };
     }
     case "rewrite": {
@@ -295,14 +214,14 @@ export function parseExercise(raw: unknown): WorksheetExercise | null {
 }
 
 /** Parses one focus' model reply; null when the notes or too many exercises are unusable. */
-export function parseFocusWorksheet(text: string, focus: SentenceWorksheetFocus): FocusWorksheet | null {
+export function parseFocusWorksheet(text: string, focus: SentenceWorksheetFocus): SentenceWorksheetFocusData | null {
   const json = extractJsonObject(text);
   if (!isRecord(json)) return null;
   const notes = parseNotes(json.notes);
   if (!notes) return null;
   const exercises = (Array.isArray(json.exercises) ? json.exercises : [])
     .map(parseExercise)
-    .filter((e): e is WorksheetExercise => !!e);
+    .filter((e): e is SentenceWorksheetExercise => !!e);
   if (exercises.length < WORKSHEET_MIN_EXERCISES) return null;
   // Array.prototype.sort is stable, so the model's order is kept within a level.
   exercises.sort((a, b) => a.level - b.level);
