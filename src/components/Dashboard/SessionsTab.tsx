@@ -2,12 +2,13 @@
 import { useState, useMemo, useLayoutEffect, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useSession } from "next-auth/react";
-import { TrashIcon, FileOutput, Download, Upload, Share2, GraduationCap } from "lucide-react";
+import { TrashIcon, FileOutput, Download, Upload, Share2, GraduationCap, Pencil } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import Fuse from "fuse.js";
 import SearchArea from "@/components/Internal/SearchArea";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -135,7 +136,7 @@ function SessionsTab({ onClose, onChildDialogOpenChange }: SessionsTabProps) {
   const canAssign = !!session?.user?.role && session.user.role !== "student";
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { backup, restore, reset } = useReadingStore();
-  const { history, save, loadFull, update, remove } = useHistoryStore();
+  const { history, save, loadFull, update, remove, renameTitle } = useHistoryStore();
   const [historyList, setHistoryList] = useState<ReadingHistory[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [shareSession, setShareSession] = useState<ReadingHistory | null>(null);
@@ -143,6 +144,13 @@ function SessionsTab({ onClose, onChildDialogOpenChange }: SessionsTabProps) {
   const [assignSession, setAssignSession] = useState<ReadingHistory | null>(null);
   const [assignOpen, setAssignOpen] = useState(false);
   const [pendingSwitchId, setPendingSwitchId] = useState<string | null>(null);
+  // Inline title rename (Name column). The refs make commit idempotent across
+  // Enter→blur double fires and keep a cancelled edit from persisting after
+  // the input unmounts (same pattern as StaffEssayLog).
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const activeRenameRef = useRef<string | null>(null);
+  const renameCancelledRef = useRef(false);
 
   const showLoadMore = useMemo(() => {
     return history.length > currentPage * PAGE_SIZE;
@@ -219,6 +227,47 @@ function SessionsTab({ onClose, onChildDialogOpenChange }: SessionsTabProps) {
 
   function removeHistory(id: string) {
     remove(id);
+  }
+
+  // --- Inline title rename (Name column) -------------------------------
+  // The input is seeded from the stored docTitle (not the extracted-text
+  // fallback the row displays), so committing an untouched field never
+  // writes a snapshot of the text as the title.
+  function startRename(item: ReadingHistory) {
+    renameCancelledRef.current = false;
+    activeRenameRef.current = item.id;
+    setRenameValue(item.docTitle || "");
+    setRenamingId(item.id);
+  }
+
+  function cancelRename() {
+    renameCancelledRef.current = true;
+    setRenamingId(null);
+  }
+
+  async function commitRename(item: ReadingHistory) {
+    // Idempotent: Enter fires blur too, and Escape unmounts the input —
+    // both arrive after the first commit/cancel has cleared the ref.
+    if (activeRenameRef.current !== item.id) return;
+    activeRenameRef.current = null;
+    if (renameCancelledRef.current) {
+      renameCancelledRef.current = false;
+      return;
+    }
+    setRenamingId(null);
+    const next = renameValue.trim();
+    if (!next || next === item.docTitle) return;
+    const ok = await renameTitle(item.id, next);
+    if (!ok) {
+      toast.error(t("history.renameError"));
+      return;
+    }
+    // The renamed session may be the one open in the reading store — keep
+    // its title in sync or the next backup/auto-save writes the old title
+    // back over the rename.
+    if (useReadingStore.getState().id === item.id) {
+      useReadingStore.setState({ docTitle: next });
+    }
   }
 
   function handleSearch(value: string) {
@@ -328,13 +377,42 @@ function SessionsTab({ onClose, onChildDialogOpenChange }: SessionsTabProps) {
                 {historyList.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
-                      <p
-                        className="truncate w-48 max-lg:max-w-40 max-sm:w-28 cursor-pointer hover:text-blue-500"
-                        title={item.docTitle || item.extractedText?.slice(0, 100)}
-                        onClick={() => loadHistory(item.id)}
-                      >
-                        {item.docTitle || item.extractedText?.slice(0, 50) || "Untitled Session"}
-                      </p>
+                      {renamingId === item.id ? (
+                        <Input
+                          value={renameValue}
+                          maxLength={200}
+                          autoFocus
+                          onFocus={(e) => e.target.select()}
+                          onChange={(e) => setRenameValue(e.target.value)}
+                          onBlur={() => void commitRename(item)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") e.currentTarget.blur();
+                            else if (e.key === "Escape") cancelRename();
+                          }}
+                          aria-label={t("history.rename")}
+                          className="h-8 w-48 max-lg:max-w-40 max-sm:w-28"
+                        />
+                      ) : (
+                        <div className="flex items-center gap-0.5 w-48 max-lg:max-w-40 max-sm:w-28">
+                          <p
+                            className="truncate flex-1 min-w-0 cursor-pointer hover:text-blue-500"
+                            title={item.docTitle || item.extractedText?.slice(0, 100)}
+                            onClick={() => loadHistory(item.id)}
+                          >
+                            {item.docTitle || item.extractedText?.slice(0, 50) || "Untitled Session"}
+                          </p>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 shrink-0 text-muted-foreground"
+                            title={t("history.rename")}
+                            aria-label={t("history.rename")}
+                            onClick={() => startRename(item)}
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="text-center whitespace-nowrap">
                       <span className={calculateProgress(item) === 100 ? "text-green-600 dark:text-green-400" : ""}>

@@ -3457,6 +3457,8 @@
     "load": "Load",
     "export": "Export",
     "delete": "Delete",
+    "rename": "Rename",
+    "renameError": "Failed to rename the reading text.",
     "loadMore": "Load More History",
     "noHistory": "No history records",
     "restored": "Restored reading session: {{title}}",

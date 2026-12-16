@@ -3452,6 +3452,8 @@
     "load": "載入",
     "export": "匯出",
     "delete": "刪除",
+    "rename": "重新命名",
+    "renameError": "重新命名閱讀文本失敗",
     "loadMore": "載入更多記錄",
     "noHistory": "沒有記錄",
     "restored": "已恢復閱讀：{{title}}",

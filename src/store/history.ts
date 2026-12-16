@@ -19,6 +19,7 @@ interface HistoryActions {
   load: (id: string) => ReadingHistory | void;
   loadFull: (id: string) => Promise<ReadingHistory | void>;
   update: (id: string, readingStore: ReadingStore) => boolean;
+  renameTitle: (id: string, docTitle: string) => Promise<boolean>;
   hydrate: (id: string, data: ReadingHistory) => void;
   remove: (id: string) => Promise<boolean>;
   syncToHistory: (readingStore: ReadingStore) => void;
@@ -125,6 +126,36 @@ export const useHistoryStore = create(
         } as ReadingHistory;
         set(() => ({ history: newHistory }));
         hydratedSessionIds.add(id);
+        return true;
+      },
+      renameTitle: async (id, docTitle) => {
+        const history = get().history;
+        const index = history.findIndex((item) => item.id === id);
+        if (index === -1) return false;
+        // Optimistic in-place patch: keep createdAt/updatedAt so the visible
+        // row order does not change (the server bumps updated_at, so the row
+        // re-sorts on the next loadFromAPI), and leave hydratedSessionIds
+        // alone — a lightweight entry must stay lightweight so loadFull
+        // still fetches its media.
+        const newHistory = [...history];
+        newHistory[index] = { ...history[index], docTitle } as ReadingHistory;
+        set(() => ({ history: newHistory }));
+        if (isAuthenticated) {
+          try {
+            const response = await fetch(`/api/sessions/${id}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ docTitle }),
+            });
+            if (!response.ok) {
+              console.error("Failed to rename session on server");
+              return false;
+            }
+          } catch (error) {
+            console.error("Failed to rename session on server:", error);
+            return false;
+          }
+        }
         return true;
       },
       hydrate: (id, data) => {
