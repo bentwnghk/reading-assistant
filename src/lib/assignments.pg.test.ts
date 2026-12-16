@@ -48,6 +48,7 @@ import {
   syncSubmissionMetrics,
   updateAssignmentRoster,
 } from "@/lib/assignments";
+import { updateReadingSession } from "@/lib/sessions";
 import type { ReadingStore } from "@/store/reading";
 
 const TEACHER = "teacher-1";
@@ -114,7 +115,8 @@ const SCHEMA = `
     vocabulary_quiz JSONB, pre_reading JSONB, pre_reading_generated_at BIGINT,
     collocations JSONB, collocations_generated_at BIGINT,
     student_prediction TEXT, prediction_rating INT,
-    assignment_id TEXT, created_at TIMESTAMPTZ, visualization_language TEXT,
+    assignment_id TEXT, created_at TIMESTAMPTZ, updated_at TIMESTAMPTZ,
+    visualization_language TEXT,
     mind_map_language TEXT, summary_language TEXT
   );
   CREATE TABLE assignments (
@@ -552,5 +554,118 @@ describe.skipIf(pgliteMissing)("required activities (auto-submit / pending / com
     });
     const legacyListed = (await getAssignmentsForTeacher(TEACHER)).find((a) => a.id === legacy);
     expect(legacyListed?.completedCount).toBe(1);
+  });
+});
+
+describe.skipIf(pgliteMissing)("assignment title rename propagation", () => {
+  /** The teacher's source reading_sessions row (the Sessions-tab rename target). */
+  function insertSourceSession(id: string) {
+    return db.query(
+      `INSERT INTO reading_sessions (id, user_id, doc_title, extracted_text)
+       VALUES ($1, $2, 'Fix test', 'Source text')`,
+      [id, TEACHER],
+    );
+  }
+
+  function assignmentTitleState(assignmentId: string) {
+    return db.query(
+      `SELECT a.source_doc_title, a.source_session_snapshot->>'docTitle' AS snapshot_title,
+              s.student_id, r.doc_title AS copy_title
+       FROM assignments a
+       JOIN assignment_submissions s ON s.assignment_id = a.id
+       JOIN reading_sessions r ON r.id = s.student_session_id
+       WHERE a.id = $1`,
+      [assignmentId],
+    );
+  }
+
+  it("a teacher rename of the source flows into copies, the assignment and its snapshot", async () => {
+    await insertSourceSession("src-t1");
+    const assignment = await createAssignment({
+      teacherId: TEACHER,
+      title: "T",
+      sourceSessionId: "src-t1",
+      sourceSessionData: sourceSession(),
+      studentIds: [STUDENT],
+    });
+
+    // Baseline: every title surface carries the assignment-time title.
+    let state = await assignmentTitleState(assignment.id);
+    expect(state.rows[0].copy_title).toBe("Fix test");
+    expect(state.rows[0].snapshot_title).toBe("Fix test");
+
+    // The Sessions-tab rename PUTs { docTitle } for the teacher's source row.
+    await updateReadingSession(TEACHER, "src-t1", { docTitle: "Renamed source" });
+
+    state = await assignmentTitleState(assignment.id);
+    // Student's Learning Journey / teacher's Student Data (the copy row)…
+    expect(state.rows[0].copy_title).toBe("Renamed source");
+    // …and the snapshot used by later roster additions.
+    expect(state.rows[0].snapshot_title).toBe("Renamed source");
+    const { rows: srcRows } = await db.query(
+      `SELECT doc_title FROM reading_sessions WHERE id = 'src-t1'`,
+    );
+    expect(srcRows[0].doc_title).toBe("Renamed source");
+    const { rows: aRows } = await db.query(
+      `SELECT source_doc_title FROM assignments WHERE id = $1`,
+      [assignment.id],
+    );
+    expect(aRows[0].source_doc_title).toBe("Renamed source");
+
+    // Copies created later via "add students" build from the updated
+    // snapshot, so the new student's copy also carries the renamed title.
+    const { added } = await updateAssignmentRoster(assignment.id, [STUDENT, "student-2"]);
+    expect(added).toEqual(["student-2"]);
+    const { rows: copyTitles } = await db.query(
+      `SELECT doc_title FROM reading_sessions WHERE assignment_id = $1`,
+      [assignment.id],
+    );
+    expect(copyTitles.map((r: { doc_title: string }) => r.doc_title)).toEqual([
+      "Renamed source",
+      "Renamed source",
+    ]);
+  });
+
+  it("a student renaming their own copy leaves the source and other copies alone", async () => {
+    await insertSourceSession("src-t2");
+    const assignment = await createAssignment({
+      teacherId: TEACHER,
+      title: "T",
+      sourceSessionId: "src-t2",
+      sourceSessionData: sourceSession(),
+      studentIds: [STUDENT, "student-2"],
+    });
+
+    const { rows: mine } = await db.query(
+      `SELECT student_session_id FROM assignment_submissions
+       WHERE assignment_id = $1 AND student_id = $2`,
+      [assignment.id, STUDENT],
+    );
+    const copyId = mine[0].student_session_id as string;
+
+    // The student renames their own copy from their own Sessions tab — its
+    // row has no assignment listing it as a source, so propagation no-ops.
+    await updateReadingSession(STUDENT, copyId, { docTitle: "My own name" });
+
+    const state = await assignmentTitleState(assignment.id);
+    const byStudent = Object.fromEntries(
+      state.rows.map((r: { student_id: string; copy_title: string }) => [
+        r.student_id,
+        r.copy_title,
+      ]),
+    );
+    expect(byStudent[STUDENT]).toBe("My own name");
+    expect(byStudent["student-2"]).toBe("Fix test");
+    const { rows: aRows } = await db.query(
+      `SELECT source_doc_title, source_session_snapshot->>'docTitle' AS snapshot_title
+       FROM assignments WHERE id = $1`,
+      [assignment.id],
+    );
+    expect(aRows[0].source_doc_title).toBe("Fix test");
+    expect(aRows[0].snapshot_title).toBe("Fix test");
+    const { rows: srcRows } = await db.query(
+      `SELECT doc_title FROM reading_sessions WHERE id = 'src-t2'`,
+    );
+    expect(srcRows[0].doc_title).toBe("Fix test");
   });
 });

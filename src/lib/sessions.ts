@@ -726,6 +726,18 @@ export async function updateReadingSession(
       }
     }
     
+    // Capture the pre-update title so a rename can be detected (cheap PK
+    // lookup, only on saves that carry a title) — a teacher renaming an
+    // assignment SOURCE session must flow into its materialized copies.
+    let previousDocTitle: string | null = null
+    if ("docTitle" in sessionData) {
+      const currentRes = await client.query(
+        `SELECT doc_title FROM reading_sessions WHERE id = $1`,
+        [sessionId]
+      )
+      previousDocTitle = currentRes.rows[0]?.doc_title ?? null
+    }
+
     if (updateFields.length > 0) {
       updateFields.push(`updated_at = NOW()`)
       values.push(sessionId, userId)
@@ -734,6 +746,50 @@ export async function updateReadingSession(
          SET ${updateFields.join(", ")}
          WHERE id = $${paramIndex} AND user_id = $${paramIndex + 1}`,
         values
+      )
+    }
+
+    // Title renames on an assignment SOURCE flow into its materialized
+    // copies. Each roster student owns a reading_sessions row snapshotted at
+    // assignment time (their Learning Journey entry and the teacher's
+    // Student Data rows), and the assignment carries source_doc_title plus a
+    // frozen source_session_snapshot that later roster additions are built
+    // from. Sync all three so a teacher rename reaches already-assigned
+    // students. Runs in the same transaction as the save; the IS DISTINCT
+    // FROM guards make unchanged-title re-saves no-ops. A student renaming
+    // their own copy never matches source_session_id, so the direction stays
+    // strictly source → copies.
+    if (
+      "docTitle" in sessionData &&
+      previousDocTitle !== null &&
+      previousDocTitle !== sessionData.docTitle
+    ) {
+      const nextTitle = sessionData.docTitle as string
+      await client.query(
+        `UPDATE reading_sessions rs
+         SET doc_title = $1
+         FROM assignment_submissions sub
+         JOIN assignments a ON a.id = sub.assignment_id
+         WHERE sub.student_session_id = rs.id
+           AND a.source_session_id = $2
+           AND rs.doc_title IS DISTINCT FROM $1`,
+        [nextTitle, sessionId]
+      )
+      await client.query(
+        `UPDATE assignments
+         SET source_doc_title = $1
+         WHERE source_session_id = $2
+           AND source_doc_title IS DISTINCT FROM $1`,
+        [nextTitle, sessionId]
+      )
+      await client.query(
+        `UPDATE assignments
+         SET source_session_snapshot = jsonb_set(
+           source_session_snapshot, '{docTitle}', to_jsonb($1::text), true)
+         WHERE source_session_id = $2
+           AND source_session_snapshot IS NOT NULL
+           AND source_session_snapshot->>'docTitle' IS DISTINCT FROM $1`,
+        [nextTitle, sessionId]
       )
     }
     
