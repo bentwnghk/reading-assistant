@@ -1,9 +1,11 @@
 "use client";
-import { User, Maximize2 } from "lucide-react";
+import { Maximize2 } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/utils/style";
 import { openImageInNewTab } from "@/utils/file";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import View from "@/components/MagicDown/View";
 
 interface ChatMessageBubbleProps {
@@ -13,6 +15,7 @@ interface ChatMessageBubbleProps {
 
 function ChatMessageBubble({ message, isStreaming }: ChatMessageBubbleProps) {
   const { t } = useTranslation();
+  const { data: session } = useSession();
   const isUser = message.role === "user";
 
   return (
@@ -23,9 +26,14 @@ function ChatMessageBubble({ message, isStreaming }: ChatMessageBubbleProps) {
       )}
     >
       {isUser ? (
-        <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-blue-500 text-white dark:bg-blue-600">
-          <User className="w-4 h-4" />
-        </div>
+        /* Same avatar as the account dropdown in the top-right of the page:
+           the signed-in user's profile picture, with their initial as fallback. */
+        <Avatar className="h-8 w-8">
+          <AvatarImage src={session?.user?.image ?? undefined} alt={session?.user?.name ?? ""} />
+          <AvatarFallback className="text-xs">
+            {session?.user?.name?.charAt(0)?.toUpperCase() ?? "U"}
+          </AvatarFallback>
+        </Avatar>
       ) : (
         /* The tutor avatar is the 3D tutor icon (public/tutor/ai-tutor-icon.jpg)
             — the same sharp 320px head crop the floating AI Tutor button uses. */
