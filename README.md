@@ -25,7 +25,7 @@ Transform any English reading material into an interactive learning experience w
 
 | **Personalized** | **Gamified** | **Data Insights** | **Collaborative** |
 |:---:|:---:|:---:|:---:|
-| Adapts to your age & level (8-18) | 5 grammar games + spelling & vocab challenges | Rich dashboards & charts visualize progress, readability, and vocabulary mastery | Share sessions, assignments, vocab lists & texts |
+| Adapts to your age & level (8-18) | 6 grammar games + spelling & vocab challenges | Rich dashboards & charts visualize progress, readability, and vocabulary mastery | Share sessions, assignments, vocab lists & texts |
 
 ---
 
@@ -250,7 +250,7 @@ Test your understanding with a 10-question interactive quiz:
 - 🔘 **Toggle per topic**: Show/hide highlights for each grammar topic individually
 - 📊 **14 distinct categories** with unique color schemes
 
-#### Grammar Games (5 Gamified Exercises)
+#### Grammar Games (6 Gamified Exercises)
 Practice grammar through fun, interactive games — all generated from your reading material's grammar topics.
 
 | Game | Description |
@@ -260,6 +260,7 @@ Practice grammar through fun, interactive games — all generated from your read
 | 🔧 **Grammar Workshop** | Fill-in-the-blank with draggable word bank challenges |
 | ⚔️ **Grammar Duel** | Turn-based battle vs AI — earn power moves after streaks |
 | 🔀 **Word Scramble** | Reorder scrambled words into grammatically correct sentences |
+| 🚀 **Grammar Galaxy 3D** | Three.js space-runner: steer a neon starship into the answer gate and launch through it |
 
 **Game Modes:**
 | Mode | Description |
@@ -597,7 +598,7 @@ Unlock medals across **17 achievement types**. Each type generates 7 milestones 
 | 📋 **Vocabulary Quizzes** | Vocabulary quizzes completed |
 | 📐 **Grammar Analysis** | Grammar topics identified across sessions |
 | 🎓 **Grammar Quizzes** | Grammar quizzes completed |
-| 🎮 **Grammar Games** | Games played across all 5 game types |
+| 🎮 **Grammar Games** | Games played across all 6 game types |
 | ✨ **AI Tutor Questions** | Questions asked to the AI Tutor |
 
 ---

@@ -1,18 +1,21 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import dynamic from "next/dynamic";
 import {
   Shuffle,
   Wrench,
   Stethoscope,
   CircleDot,
   Swords,
+  Orbit,
   ArrowLeft,
   ChevronRight,
   Trophy,
   Star,
   Target,
   Gamepad2,
+  LoaderCircle,
 } from "lucide-react";
 import { useReadingStore } from "@/store/reading";
 import { cn } from "@/utils/style";
@@ -25,7 +28,18 @@ import GrammarErrorSurgery from "./GrammarErrorSurgery";
 import GrammarRoulette from "./GrammarRoulette";
 import GrammarDuel from "./GrammarDuel";
 
-type ActiveGame = "scramble" | "workshop" | "surgery" | "roulette" | "duel" | null;
+// The 3D game pulls in Three.js — load it on demand so the hub (and the rest of
+// the reading page) doesn't pay for the 3D engine until the student opens it.
+const GrammarGalaxy = dynamic(() => import("./GrammarGalaxy"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+      <LoaderCircle className="h-6 w-6 animate-spin text-primary" />
+    </div>
+  ),
+});
+
+type ActiveGame = "scramble" | "workshop" | "surgery" | "roulette" | "duel" | "galaxy" | null;
 
 const GAME_CONFIG = [
   {
@@ -88,6 +102,18 @@ const GAME_CONFIG = [
     scoreField: "grammarScrambleHighScore" as const,
     accuracyField: "grammarScrambleAccuracy" as const,
   },
+  {
+    id: "galaxy" as const,
+    icon: Orbit,
+    color: "text-indigo-500",
+    cardBorder: "hover:border-indigo-400 dark:hover:border-indigo-600",
+    iconBg: "bg-indigo-100 dark:bg-indigo-900/40",
+    nameKey: "reading.grammar.games.galaxy.name",
+    nameZhKey: "reading.grammar.games.galaxy.nameZh",
+    descKey: "reading.grammar.games.galaxy.description",
+    scoreField: "grammarGalaxyHighScore" as const,
+    accuracyField: "grammarGalaxyAccuracy" as const,
+  },
 ] as const;
 
 interface GrammarGamesProps {
@@ -107,6 +133,7 @@ export default function GrammarGames({ onBack: _onBack }: GrammarGamesProps) {
   if (activeGame === "surgery") return <GrammarErrorSurgery onBack={handleBack} />;
   if (activeGame === "roulette") return <GrammarRoulette onBack={handleBack} />;
   if (activeGame === "duel") return <GrammarDuel onBack={handleBack} />;
+  if (activeGame === "galaxy") return <GrammarGalaxy onBack={handleBack} />;
 
   return (
     <div className="space-y-4">
@@ -125,6 +152,7 @@ export default function GrammarGames({ onBack: _onBack }: GrammarGamesProps) {
             { key: "workshop", icon: Wrench, bgClass: "bg-green-100 dark:bg-green-900/40", iconClass: "text-green-500" },
             { key: "duel", icon: Swords, bgClass: "bg-orange-100 dark:bg-orange-900/40", iconClass: "text-orange-500" },
             { key: "scramble", icon: Shuffle, bgClass: "bg-blue-100 dark:bg-blue-900/40", iconClass: "text-blue-500" },
+            { key: "galaxy", icon: Orbit, bgClass: "bg-indigo-100 dark:bg-indigo-900/40", iconClass: "text-indigo-500" },
           ]}
           tipContentKey="reading.grammar.games.help.tip"
         />
@@ -147,7 +175,9 @@ export default function GrammarGames({ onBack: _onBack }: GrammarGamesProps) {
                 "relative flex flex-col gap-3 border rounded-xl p-4 cursor-pointer",
                 "transition-all duration-200 hover:shadow-md",
                 game.cardBorder,
-                "bg-card"
+                game.id === "galaxy"
+                  ? "border-indigo-400/50 bg-gradient-to-br from-indigo-500/10 via-fuchsia-500/5 to-cyan-400/10"
+                  : "bg-card"
               )}
               onClick={() => setActiveGame(game.id)}
             >
@@ -156,8 +186,13 @@ export default function GrammarGames({ onBack: _onBack }: GrammarGamesProps) {
                   <Icon className={cn("h-5 w-5", game.color)} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-semibold text-sm leading-tight">
+                  <h4 className="font-semibold text-sm leading-tight flex items-center gap-1.5">
                     {t(game.nameKey)}
+                    {game.id === "galaxy" && (
+                      <Badge className="bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white text-[9px] px-1.5 py-0 leading-4">
+                        3D
+                      </Badge>
+                    )}
                   </h4>
                   <p className="text-xs text-muted-foreground font-noto-sans-tc">
                     {t(game.nameZhKey)}

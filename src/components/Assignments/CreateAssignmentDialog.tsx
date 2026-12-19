@@ -294,7 +294,7 @@ export default function CreateAssignmentDialog({
   // ── Required-activity content check ───────────────────────────────────────
   // Ticking a required activity first verifies the selected source session
   // actually contains that activity's generated content (for grammar-game:
-  // all five games). If it doesn't, the reminder dialog opens and the box
+  // all six games). If it doesn't, the reminder dialog opens and the box
   // stays unticked until the teacher chooses to continue anyway.
   async function handleRequiredActivityCheck(activity: AssignmentActivity) {
     const session = selectedSession

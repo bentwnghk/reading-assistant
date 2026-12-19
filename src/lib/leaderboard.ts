@@ -222,9 +222,9 @@ export async function refreshWeeklyStatsForUser(
           AVG(CASE WHEN activity_type = 'spelling_complete' THEN accuracy END) AS avg_spelling_accuracy,
           COUNT(CASE WHEN activity_type = 'grammar_quiz_complete' THEN 1 END) AS grammar_quizzes,
           AVG(CASE WHEN activity_type = 'grammar_quiz_complete' THEN score END) AS avg_grammar_quiz_score,
-          COUNT(CASE WHEN activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete') THEN 1 END) AS grammar_games,
-           AVG(CASE WHEN activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete') THEN score END) AS avg_grammar_game_score,
-           AVG(CASE WHEN activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete') THEN accuracy END) AS avg_grammar_game_accuracy,
+          COUNT(CASE WHEN activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete','grammar_galaxy_complete') THEN 1 END) AS grammar_games,
+           AVG(CASE WHEN activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete','grammar_galaxy_complete') THEN score END) AS avg_grammar_game_score,
+           AVG(CASE WHEN activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete','grammar_galaxy_complete') THEN accuracy END) AS avg_grammar_game_accuracy,
           COALESCE(SUM(CASE WHEN activity_type = 'flashcard_review'
                            THEN (details->>'cardsReviewed')::int
                            ELSE 0 END), 0) AS total_flashcard_reviews
@@ -720,9 +720,9 @@ export async function refreshAllTimeStatsForUser(
          COUNT(CASE WHEN activity_type = 'spelling_complete' THEN 1 END)::int AS spelling_games,
          COALESCE(AVG(CASE WHEN activity_type = 'spelling_complete' THEN score END), 0) AS avg_spelling_score,
          COALESCE(AVG(CASE WHEN activity_type = 'spelling_complete' THEN accuracy END), 0) AS avg_spelling_accuracy,
-         COALESCE(AVG(CASE WHEN activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete') THEN score END), 0) AS avg_grammar_game_score,
-         COALESCE(AVG(CASE WHEN activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete') THEN accuracy END), 0) AS avg_grammar_game_accuracy,
-         COUNT(CASE WHEN activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete') THEN 1 END)::int AS grammar_games,
+         COALESCE(AVG(CASE WHEN activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete','grammar_galaxy_complete') THEN score END), 0) AS avg_grammar_game_score,
+         COALESCE(AVG(CASE WHEN activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete','grammar_galaxy_complete') THEN accuracy END), 0) AS avg_grammar_game_accuracy,
+         COUNT(CASE WHEN activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete','grammar_galaxy_complete') THEN 1 END)::int AS grammar_games,
          COALESCE(SUM(CASE WHEN activity_type = 'flashcard_review'
                           THEN (details->>'cardsReviewed')::int
                           ELSE 0 END), 0)::int AS total_flashcard_reviews
@@ -1120,7 +1120,7 @@ export async function getPersonalStats(
               COALESCE(AVG(accuracy), 0) AS avg_grammar_game_accuracy
        FROM activity_logs
        WHERE user_id = $1
-         AND activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete')`,
+         AND activity_type IN ('grammar_scramble_complete','grammar_workshop_complete','grammar_surgery_complete','grammar_roulette_complete','grammar_duel_complete','grammar_galaxy_complete')`,
       [userId]
     )
     const avgAllTimeGrammarGameScore = Math.round(parseFloat(grammarGameResult.rows[0]?.avg_grammar_game_score ?? "0") || 0)

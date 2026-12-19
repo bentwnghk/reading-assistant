@@ -16,3 +16,4 @@ export { default as GrammarWorkshop } from "./GrammarWorkshop";
 export { default as GrammarErrorSurgery } from "./GrammarErrorSurgery";
 export { default as GrammarRoulette } from "./GrammarRoulette";
 export { default as GrammarDuel } from "./GrammarDuel";
+export { default as GrammarGalaxy } from "./GrammarGalaxy";

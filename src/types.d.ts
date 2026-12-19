@@ -329,6 +329,15 @@ interface GrammarScrambleChallenge {
   hint: string;     // the topic's pattern formula shown as a guide
 }
 
+/** One fill-the-gap MCQ challenge for the Grammar Galaxy 3D game. */
+interface GrammarGalaxyChallenge {
+  topicId: string;
+  sentence: string;   // sentence with one gap written as ___ e.g. "She ___ to school every day."
+  options: string[];  // exactly 4 options
+  correctIndex: number;
+  explanation: string;
+}
+
 /** One slot-fill challenge for the Grammar Workshop game. */
 interface GrammarWorkshopChallenge {
   topicId: string;
@@ -409,9 +418,9 @@ interface SpellingResultEntry {
   overlap?: number;
 }
 
-/** Which of the five grammar games a result entry came from. Values match the
+/** Which of the six grammar games a result entry came from. Values match the
  *  `reading.grammar.games.<game>.name` i18n key segments. */
-type GrammarGameType = "roulette" | "surgery" | "workshop" | "duel" | "scramble";
+type GrammarGameType = "roulette" | "surgery" | "workshop" | "duel" | "scramble" | "galaxy";
 
 /** One round's outcome in a session's most recent grammar game — persisted on
  *  reading_sessions.grammar_results so teachers can drill into a session's

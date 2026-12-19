@@ -37,6 +37,7 @@ import {
   generateGrammarWorkshopPrompt,
   generateErrorSurgeryPrompt,
   generateGrammarQuestionsPrompt,
+  generateGrammarGalaxyPrompt,
   generateReadingTextPrompt,
   generateCollocationsPrompt,
   getAgeLevelMapping,
@@ -2000,6 +2001,61 @@ Guidelines:
     }
   }
 
+  /** Generates (or refreshes) Grammar Galaxy fill-the-gap challenges, persisted to store. */
+  async function generateGrammarGalaxyContent(): Promise<GrammarGalaxyChallenge[]> {
+    if (useReadingStore.getState().activeGenerations["grammar-galaxy"]) return [];
+    const isSameSession = createSessionGuard();
+    const ac = getAbortController("grammar-galaxy");
+    const { grammarTopics, studentAge, setGrammarGalaxyChallenges } = readingStore;
+
+    if (grammarTopics.length === 0) return [];
+
+    setGenerating("grammar-galaxy", true);
+    try {
+      const text = await grammarGenerateText(
+        generateGrammarGalaxyPrompt(grammarTopics, studentAge),
+        getSystemPrompt(),
+        ac.signal,
+      );
+
+      if (!isSameSession() || ac.signal.aborted) {
+        notifyGenerationCancelled();
+        setGenerating("grammar-galaxy", false);
+        return [];
+      }
+
+      // Shuffle each question's options (the prompt gives exactly 4) so the
+      // correct answer never sits at a predictable index, and clamp
+      // correctIndex to a valid option.
+      const raw = JSON.parse(text) as GrammarGalaxyChallenge[];
+      const challenges = raw
+        .filter((c) => Array.isArray(c.options) && c.options.length === 4 && typeof c.sentence === "string")
+        .map((c) => {
+          const correctOpt = c.options[c.correctIndex] ?? c.options[0];
+          const shuffled = [...c.options];
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          return { ...c, options: shuffled, correctIndex: Math.max(0, shuffled.indexOf(correctOpt)) };
+        });
+      setGrammarGalaxyChallenges(challenges);
+      setGenerating("grammar-galaxy", false);
+      return challenges;
+    } catch (error) {
+      if (!isSameSession() || isAbortError(error)) {
+        notifyGenerationCancelled();
+        setGenerating("grammar-galaxy", false);
+        return [];
+      }
+      handleError(error);
+      setGenerating("grammar-galaxy", false);
+      return [];
+    } finally {
+      removeAbortController("grammar-galaxy");
+    }
+  }
+
   /** Generates (or refreshes) MCQ questions for Grammar Roulette + Duel, persisted to store. */
   async function generateGrammarQuestions(): Promise<GrammarGameQuestion[]> {
     if (useReadingStore.getState().activeGenerations["grammar-questions"]) return [];
@@ -2234,6 +2290,7 @@ Guidelines:
     generateGrammarScrambleContent,
     generateGrammarWorkshopContent,
     generateGrammarQuestions,
+    generateGrammarGalaxyContent,
     calculateTestScore,
     evaluateShortAnswer,
     evaluateProofreadingAnswers,

@@ -6,13 +6,13 @@
  * Unlike `calculateProgress` (a 15-step algorithm), most columns are direct
  * field reads that already agree across views. Only two pieces of logic are
  * genuinely duplicated and worth centralizing:
- *   - `grammarGameBestScore`: the max-of-5 derivation (client Math.max vs the
+ *   - `grammarGameBestScore`: the max-of-6 derivation (client Math.max vs the
  *     server's precomputed `grammarGameBestScore` field).
  *   - `formatScore`: the "value > 0 ? show : dash" display rule, which had
  *     drifted (History rendered `0`/`0%`, the other tables rendered `-`).
  */
 
-/** Shape carrying either a precomputed grammar-game best score or the 5 raw per-game scores. */
+/** Shape carrying either a precomputed grammar-game best score or the 6 raw per-game scores. */
 export interface GrammarGameScoreInput {
   /** Server-precomputed best score (StudentSessionData / TeacherSessionData). */
   grammarGameBestScore?: number;
@@ -21,12 +21,13 @@ export interface GrammarGameScoreInput {
   grammarSurgeryHighScore?: number;
   grammarRouletteHighScore?: number;
   grammarDuelHighScore?: number;
+  grammarGalaxyHighScore?: number;
 }
 
 /**
- * Best score across the 5 grammar games. Returns the precomputed
+ * Best score across the 6 grammar games. Returns the precomputed
  * `grammarGameBestScore` when present (server-resolved), otherwise derives it
- * from the 5 raw per-game high scores. Returns 0 when none are set.
+ * from the 6 raw per-game high scores. Returns 0 when none are set.
  */
 export function grammarGameBestScore(session: GrammarGameScoreInput): number {
   if (typeof session.grammarGameBestScore === "number") {
@@ -38,6 +39,7 @@ export function grammarGameBestScore(session: GrammarGameScoreInput): number {
     session.grammarSurgeryHighScore || 0,
     session.grammarRouletteHighScore || 0,
     session.grammarDuelHighScore || 0,
+    session.grammarGalaxyHighScore || 0,
   );
 }
 

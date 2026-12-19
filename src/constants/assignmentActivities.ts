@@ -10,13 +10,14 @@ export const ASSIGNMENT_ACTIVITIES = [
 
 export type AssignmentActivity = (typeof ASSIGNMENT_ACTIVITIES)[number]
 
-/** The five grammar games, in hub order (mirrors GrammarGames.tsx GAMES). */
+/** The six grammar games, in hub order (mirrors GrammarGames.tsx GAMES). */
 export const GRAMMAR_GAME_IDS = [
   "roulette",
   "surgery",
   "workshop",
   "duel",
   "scramble",
+  "galaxy",
 ] as const
 
 export type GrammarGameId = (typeof GRAMMAR_GAME_IDS)[number]
@@ -57,6 +58,7 @@ export interface ActivityContentSnapshot {
   grammarErrorChallenges: unknown[]
   grammarWorkshopChallenges: unknown[]
   grammarScrambleChallenges: unknown[]
+  grammarGalaxyChallenges: unknown[]
 }
 
 /** Submission-shaped input: cached scores are NULL until the activity is completed. */
@@ -123,9 +125,9 @@ export function isSubmissionComplete(
  * - spelling     → glossary generated with at least MIN_GAME_WORDS words
  *                  (the solo game refuses to start below that)
  * - grammar-quiz → quiz questions generated (implies topics were analysed)
- * - grammar-game → ALL five games have their AI content cached. Roulette and
- *                  Duel share the MCQ pool (`grammarGameQuestions`), so four
- *                  caches cover five games.
+ * - grammar-game → ALL six games have their AI content cached. Roulette and
+ *                  Duel share the MCQ pool (`grammarGameQuestions`), so five
+ *                  caches cover six games.
  *
  * Pass a FULL session (history store `loadFull`): the lightweight list entry
  * carries empty arrays for every checked field, which would read as
@@ -150,13 +152,14 @@ export function isAssignmentActivityGenerated(
         s.grammarGameQuestions.length > 0 &&
         s.grammarErrorChallenges.length > 0 &&
         s.grammarWorkshopChallenges.length > 0 &&
-        s.grammarScrambleChallenges.length > 0
+        s.grammarScrambleChallenges.length > 0 &&
+        s.grammarGalaxyChallenges.length > 0
       )
   }
 }
 
 /**
- * Which of the five grammar games are still missing their AI content in the
+ * Which of the six grammar games are still missing their AI content in the
  * session snapshot (grammar-game only — the reminder dialog lists them).
  */
 export function getMissingGrammarGames(
@@ -170,5 +173,6 @@ export function getMissingGrammarGames(
   if (s.grammarErrorChallenges.length === 0) missing.push("surgery")
   if (s.grammarWorkshopChallenges.length === 0) missing.push("workshop")
   if (s.grammarScrambleChallenges.length === 0) missing.push("scramble")
+  if (s.grammarGalaxyChallenges.length === 0) missing.push("galaxy")
   return missing
 }

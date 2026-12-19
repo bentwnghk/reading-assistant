@@ -91,6 +91,7 @@ const readingSessionSchema = z.object({
   grammarSurgeryHighScore: z.number().optional(),
   grammarRouletteHighScore: z.number().optional(),
   grammarDuelHighScore: z.number().optional(),
+  grammarGalaxyHighScore: z.number().optional(),
   grammarGameAccuracy: z.number().optional(),
   grammarGamesCompleted: z.number().optional(),
   grammarGameCompletedAt: z.number().optional(),

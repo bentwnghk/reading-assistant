@@ -1628,6 +1628,45 @@ Guidelines:
 - Respond with ONLY the JSON array, no markdown, no code blocks`;
 }
 
+/**
+ * Generates fill-the-gap MCQ challenges for the Grammar Galaxy 3D game.
+ * Each challenge is one sentence with a single ___ gap and exactly 4 options.
+ * Returns: GrammarGalaxyChallenge[]
+ */
+export function generateGrammarGalaxyPrompt(topics: GrammarTopic[], age: number): string {
+  const topicList = topics
+    .map(t => `- id: "${t.id}", name: "${t.name}", pattern: "${t.pattern}", commonMistakes: "${t.commonMistakes}"`)
+    .join("\n");
+
+  return `Generate fill-the-gap grammar challenges for Grammar Galaxy, a 3D space-runner game for a ${age}-year-old Hong Kong student learning English.
+
+Grammar topics:
+${topicList}
+
+For each topic, create 4 challenges. Each challenge is ONE sentence with a single gap written as three underscores (___), plus 4 answer options and the index of the correct option. The player flies a spaceship through the gate labelled with the right answer.
+
+Respond with ONLY a valid JSON array. No markdown, no code blocks.
+
+[
+  {
+    "topicId": "<topic id from the list above>",
+    "sentence": "<a complete, natural sentence with ONE gap written as ___ e.g. 'She ___ to school by bus every day.'>",
+    "options": ["<option A>", "<option B>", "<option C>", "<option D>"],
+    "correctIndex": <0-3>,
+    "explanation": "<one short sentence explaining why the answer is right>"
+  }
+]
+
+Guidelines:
+- The sentence MUST contain exactly one gap, written as ___ (three underscores), and must be grammatically complete and natural once the gap is filled
+- Exactly 4 options, exactly one correct; the correct option must fit the gap so the whole sentence reads naturally
+- Distractors must be the same kind of word/phrase as the answer and target typical Hong Kong student errors from commonMistakes
+- Keep options short (1–5 words) so they are readable on floating hologram cards
+- Use vocabulary appropriate for age ${age}; vary subjects, tenses and contexts
+- Generate exactly 4 challenges per topic
+- Respond with ONLY the JSON array, no markdown, no code blocks`;
+}
+
 export function generateVisualizationPrompt(age: number, text: string, useChinese: boolean = false): string {
   const schoolLevel = age <= 11 ? "primary" : "secondary";
   const languageInstruction = useChinese

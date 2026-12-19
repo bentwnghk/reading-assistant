@@ -1657,13 +1657,33 @@
           "opponentHp": "Opponent HP",
           "aiAnswered": "The AI answered first!"
         },
+        "galaxy": {
+          "name": "Grammar Galaxy 3D",
+          "nameZh": "語法星河 3D",
+          "description": "Pilot a neon starship through floating answer gates — steer into the gate with the right word and launch through!",
+          "generating": "Generating Grammar Galaxy challenges…",
+          "prompt": "Complete the sentence",
+          "controls": "← → steer · 1–4 pick · Enter launch · or tap a gate",
+          "touchControls": "Tap ◀ ▶ to steer, then Launch — or tap a gate directly",
+          "lockIn": "Launch!",
+          "left": "Steer left",
+          "right": "Steer right",
+          "scanner": "Scanner",
+          "scannerHint": "Eliminates one wrong gate (−30 pts)",
+          "eliminated": "Eliminated",
+          "timeUp": "Time's up!",
+          "correctAnswer": "Correct answer",
+          "webglUnavailable": "3D view unavailable on this device — you can still answer with the buttons below.",
+          "questionTimer": "{{n}}s"
+        },
         "aboutTitle": "How It Works",
-        "aboutDesc": "Strengthen your grammar skills through 5 interactive games, each focusing on a different aspect of grammar. Play in Practice, Arcade, or Mastery mode for increasing challenge.",
+        "aboutDesc": "Strengthen your grammar skills through 6 interactive games, each focusing on a different aspect of grammar. Play in Practice, Arcade, or Mastery mode for increasing challenge.",
         "aboutScramble": "Rearrange jumbled words to form a grammatically correct sentence. Tap word chips in the right order to build proper sentence structure.",
         "aboutWorkshop": "Fill in the blank slots with correct words from the word bank. Each slot targets a specific part of speech or grammar pattern.",
         "aboutSurgery": "Find and fix grammar errors in sentences. Tap the incorrect word, then select the right correction to improve grammatical accuracy.",
         "aboutRoulette": "Spin the wheel to land on a grammar topic, then answer questions correctly to earn coins. Hot topics give bonus multipliers!",
         "aboutDuel": "Face off against an AI opponent in a turn-based battle. Answer grammar questions correctly to deal damage and win the duel.",
+        "aboutGalaxy": "Pilot a starship through a glowing 3D galaxy: read the gapped sentence, steer left or right into the gate bearing the correct word, then launch through it. Correct gates explode in a burst of light; wrong ones break your streak.",
         "aboutModes": "Practice mode is untimed with hints. Arcade mode adds time pressure and streak bonuses. Mastery mode has no hints for the ultimate challenge.",
         "aboutResultTiers": "Your result screen features performance tiers: Mastery (90%+), Great (70-89%), Good (50-69%), and Keep Practicing (<50%), each with unique visual effects.",
         "help": {
@@ -1687,6 +1707,10 @@
             "scramble": {
               "name": "Word Order Scramble",
               "desc": "Rearrange jumbled words to form a grammatically correct sentence. Tap word chips in the right order to build proper sentence structure."
+            },
+            "galaxy": {
+              "name": "Grammar Galaxy 3D",
+              "desc": "Fly a starship through glowing answer gates — read the gapped sentence, steer into the gate with the correct option and launch through it for a burst of light."
             }
           },
           "tip": "Practice mode: untimed with hints. Arcade mode: timed with streak bonuses. Mastery mode: no hints for the ultimate challenge. Results show performance tiers: Master (90%+), Great (70-89%), Good (50-69%), Keep Practicing (<50%)."

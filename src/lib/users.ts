@@ -301,7 +301,8 @@ const TEACHER_DASHBOARD_SELECT = `
   COALESCE(rs.grammar_quizzes_completed, 0) AS grammar_quizzes_completed,
   rs.grammar_scramble_high_score, rs.grammar_workshop_high_score,
   rs.grammar_surgery_high_score, rs.grammar_roulette_high_score, rs.grammar_duel_high_score,
-  GREATEST(COALESCE(rs.grammar_scramble_high_score,0), COALESCE(rs.grammar_workshop_high_score,0), COALESCE(rs.grammar_surgery_high_score,0), COALESCE(rs.grammar_roulette_high_score,0), COALESCE(rs.grammar_duel_high_score,0)) AS grammar_game_best_score,
+  rs.grammar_galaxy_high_score,
+  GREATEST(COALESCE(rs.grammar_scramble_high_score,0), COALESCE(rs.grammar_workshop_high_score,0), COALESCE(rs.grammar_surgery_high_score,0), COALESCE(rs.grammar_roulette_high_score,0), COALESCE(rs.grammar_duel_high_score,0), COALESCE(rs.grammar_galaxy_high_score,0)) AS grammar_game_best_score,
   COALESCE(rs.grammar_game_accuracy, 0) AS grammar_game_accuracy,
   COALESCE(rs.grammar_games_completed, 0) AS grammar_games_completed,
   rs.grammar_game_completed_at,
@@ -1461,6 +1462,7 @@ const STUDENT_SESSION_SELECT = `
   COALESCE(rs.grammar_quizzes_completed, 0) as grammar_quizzes_completed,
   rs.grammar_scramble_high_score, rs.grammar_workshop_high_score,
   rs.grammar_surgery_high_score, rs.grammar_roulette_high_score, rs.grammar_duel_high_score,
+  rs.grammar_galaxy_high_score,
   COALESCE(rs.grammar_game_accuracy, 0) as grammar_game_accuracy,
   COALESCE(rs.spelling_game_accuracy, 0) as spelling_game_accuracy,
   rs.summary IS NOT NULL AND rs.summary != '' AS has_summary,
@@ -1507,6 +1509,7 @@ function calculateProgressFromFlags(row: {
   grammar_surgery_high_score?: number
   grammar_roulette_high_score?: number
   grammar_duel_high_score?: number
+  grammar_galaxy_high_score?: number
 }): number {
   return sharedCalculateProgress({
     extractedText: !!row.has_extracted_text,
@@ -1528,6 +1531,7 @@ function calculateProgressFromFlags(row: {
     grammarSurgeryHighScore: row.grammar_surgery_high_score,
     grammarRouletteHighScore: row.grammar_roulette_high_score,
     grammarDuelHighScore: row.grammar_duel_high_score,
+    grammarGalaxyHighScore: row.grammar_galaxy_high_score,
     grammarQuizCompleted: row.grammar_quiz_completed,
     grammarQuizScore: row.grammar_quiz_score,
   })
@@ -1555,6 +1559,7 @@ function mapStudentSessionRow(row: any): StudentSessionData {
       row.grammar_surgery_high_score || 0,
       row.grammar_roulette_high_score || 0,
       row.grammar_duel_high_score || 0,
+      row.grammar_galaxy_high_score || 0,
     ),
     grammarGameAccuracy: row.grammar_game_accuracy || 0,
     glossaryCount: row.glossary_count ?? 0,
@@ -1920,6 +1925,7 @@ export async function getStudentSessionDetail(sessionId: string): Promise<Studen
         rs.grammar_quiz_score, rs.grammar_quiz_completed,
         rs.grammar_scramble_high_score, rs.grammar_workshop_high_score,
         rs.grammar_surgery_high_score, rs.grammar_roulette_high_score, rs.grammar_duel_high_score,
+        rs.grammar_galaxy_high_score,
         rs.grammar_game_accuracy,
         rs.glossary, rs.highlighted_words, rs.analyzed_sentences, rs.adapted_text, rs.simplified_text,
         rs.mind_map, rs.visualization_generated_at,
@@ -1959,6 +1965,7 @@ export async function getStudentSessionDetail(sessionId: string): Promise<Studen
         row.grammar_surgery_high_score || 0,
         row.grammar_roulette_high_score || 0,
         row.grammar_duel_high_score || 0,
+        row.grammar_galaxy_high_score || 0,
       ),
       grammarGameAccuracy: row.grammar_game_accuracy || 0,
       glossaryCount: Array.isArray(row.glossary) ? row.glossary.length : 0,

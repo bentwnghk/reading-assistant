@@ -274,6 +274,7 @@ const sections: SectionItem[] = [
             grammarSurgeryHighScore: store.grammarSurgeryHighScore,
             grammarRouletteHighScore: store.grammarRouletteHighScore,
             grammarDuelHighScore: store.grammarDuelHighScore,
+            grammarGalaxyHighScore: store.grammarGalaxyHighScore,
           }) > 0,
       },
     ],
