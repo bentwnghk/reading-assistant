@@ -339,6 +339,7 @@ CREATE TABLE activity_logs (
       'grammar_surgery_complete',
       'grammar_roulette_complete',
       'grammar_duel_complete',
+      'grammar_galaxy_complete',
       'grammar_hot_streak',
       'ai_tutor_question',
       'visualization_generate',
