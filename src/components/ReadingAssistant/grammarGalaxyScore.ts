@@ -1,19 +1,55 @@
 /**
- * Grammar Galaxy 3D — pure scoring helpers (no React / Three.js imports so
- * the maths can be unit-tested in isolation).
+ * Grammar Galaxy 3D — pure pacing & scoring helpers (no React / Three.js
+ * imports so they can be unit-tested and shared with the 3D scene).
+ *
+ * The game is a continuous runner: each question's gate wall flies toward the
+ * ship, and the lane the ship is in when the wall reaches it is the answer.
+ * Speed (and therefore how long the player has to steer) is driven by these
+ * constants.
  */
 
-/** Seconds per question in Arcade / Mastery mode. */
-export const QUESTION_TIME = 20;
+export type GalaxyMode = "practice" | "arcade" | "mastery";
+
+/** World units a gate wall travels from spawn to the ship plane (mirrors the scene). */
+export const GALAXY_APPROACH_DISTANCE = 44;
+
+/** Seconds for a gate wall to reach the ship at base (1×) speed, per mode. */
+export const GALAXY_APPROACH_SECONDS: Record<GalaxyMode, number> = {
+  practice: 14,
+  arcade: 9,
+  mastery: 7,
+};
+
+/** Each streak point adds 3.5% wall speed (Arcade/Mastery only)... */
+export const GALAXY_SPEED_RAMP_PER_STREAK = 0.035;
+/** ...capped at a 10-streak. */
+export const GALAXY_SPEED_RAMP_MAX_STREAK = 10;
+/** ×1.35 at the cap. */
+export const GALAXY_MAX_SPEED_MULTIPLIER = 1 + GALAXY_SPEED_RAMP_PER_STREAK * GALAXY_SPEED_RAMP_MAX_STREAK;
 
 /** Points deducted per Scanner use (each Scanner use removes one wrong gate). */
 export const HINT_PENALTY = 30;
 
+/**
+ * Speed multiplier for the wall speed. Practice never speeds up; Arcade and
+ * Mastery ramp with the current streak so a hot run feels faster and a
+ * mistake lets the player catch their breath.
+ */
+export function galaxySpeedMultiplier(mode: GalaxyMode, streak: number): number {
+  if (mode === "practice") return 1;
+  return 1 + Math.min(Math.max(streak, 0), GALAXY_SPEED_RAMP_MAX_STREAK) * GALAXY_SPEED_RAMP_PER_STREAK;
+}
+
+/** World units per second for a gate wall at the given mode & streak. */
+export function galaxyWallSpeed(mode: GalaxyMode, streak: number): number {
+  return (GALAXY_APPROACH_DISTANCE / GALAXY_APPROACH_SECONDS[mode]) * galaxySpeedMultiplier(mode, streak);
+}
+
 export interface GalaxyScoreOptions {
-  /** Arcade mode adds a speed bonus (Mastery/Practice do not). */
+  /** Arcade mode adds a speed bonus (Practice/Mastery do not). */
   arcade: boolean;
-  /** Seconds remaining when the answer was locked in. */
-  timeLeft: number;
+  /** Speed multiplier the wall was travelling at when it was caught (1 → 1.35). */
+  speedMultiplier: number;
   /** Streak AFTER this correct answer (streak + 1). */
   newStreak: number;
   /** Scanner uses in this round. */
@@ -22,6 +58,7 @@ export interface GalaxyScoreOptions {
 
 export interface GalaxyScoreBreakdown {
   base: number;
+  /** Speed bonus (Arcade only) — same slot as the other games' time bonus. */
   timeBonus: number;
   streakBonus: number;
   hintPenalty: number;
@@ -30,15 +67,17 @@ export interface GalaxyScoreBreakdown {
 
 /**
  * Scoring for Grammar Galaxy 3D — same shape as the other grammar games:
- * 100 base, up to +50 speed bonus (Arcade only), streak bonus from a 3-streak
- * (+10% per streak beyond 2, capped at +50%), minus the Scanner penalty,
- * floored at 10 points.
+ * 100 base, up to +50 speed bonus (Arcade only, scaled by the streak-driven
+ * speed ramp), streak bonus from a 3-streak (+10% per streak beyond 2, capped
+ * at +50%), minus the Scanner penalty, floored at 10 points.
  */
 export function computeGalaxyPoints(opts: GalaxyScoreOptions): GalaxyScoreBreakdown {
   let pts = 100;
   let timeBonus = 0;
   if (opts.arcade) {
-    timeBonus = Math.round((Math.max(0, opts.timeLeft) / QUESTION_TIME) * 50);
+    const span = GALAXY_MAX_SPEED_MULTIPLIER - 1;
+    const ramp = span > 0 ? Math.min(1, Math.max(0, (opts.speedMultiplier - 1) / span)) : 0;
+    timeBonus = Math.round(ramp * 50);
     pts += timeBonus;
   }
   let streakBonus = 0;

@@ -260,7 +260,7 @@ Practice grammar through fun, interactive games — all generated from your read
 | 🔧 **Grammar Workshop** | Fill-in-the-blank with draggable word bank challenges |
 | ⚔️ **Grammar Duel** | Turn-based battle vs AI — earn power moves after streaks |
 | 🔀 **Word Scramble** | Reorder scrambled words into grammatically correct sentences |
-| 🚀 **Grammar Galaxy 3D** | Three.js space-runner: steer a neon starship into the answer gate and launch through it |
+| 🚀 **Grammar Galaxy 3D** | Three.js endless space-runner: gate walls stream at your neon starship — steer into the right lane before the wall arrives |
 
 **Game Modes:**
 | Mode | Description |

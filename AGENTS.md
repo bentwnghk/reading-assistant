@@ -425,7 +425,7 @@ All games are launched from `GrammarGames.tsx` hub. Each game stores high scores
 | Grammar Workshop | `GrammarWorkshop.tsx` | Fill-in-the-blank sentences with word bank (slot-fill challenges). |
 | Grammar Duel | `GrammarDuel.tsx` | Turn-based battle vs AI (easy/medium/hard). Power moves after streak. |
 | Word Scramble | `GrammarWordScramble.tsx` | Reorder scrambled words to form a grammatically correct sentence. |
-| Grammar Galaxy 3D | `GrammarGalaxy.tsx` (+ `grammarGalaxyScene.ts`) | Three.js 3D space-runner: steer a neon starship across 4 lanes and launch through the holographic gate bearing the right word. Raycast click/tap or keyboard/HTML controls. Scanner hint (Practice/Arcade) removes wrong gates; Arcade/Mastery get a 20s per-question timer. Three.js is loaded on demand (`next/dynamic`, `ssr: false`) so the hub bundle is unaffected. |
+| Grammar Galaxy 3D | `GrammarGalaxy.tsx` (+ `grammarGalaxyScene.ts`, `grammarGalaxyScore.ts`) | Three.js 3D continuous space-runner: gate walls (4 holographic answer gates each) stream at the ship non-stop — the lane the ship is in when a wall reaches the ship plane is the answer (no Launch/Continue step; next wall is pre-spawned while the current one approaches). Steer with ← → / 1–4 / click a gate / tap an answer chip. Wall speed ramps with the streak in Arcade/Mastery; Scanner hint (Practice/Arcade) removes wrong gates. Three.js is loaded on demand (`next/dynamic`, `ssr: false`) so the hub bundle is unaffected. |
 
 - **Shared UI**: `GameResultScreen.tsx` provides celebration animations (canvas-confetti), performance tiers, and replay for all games.
 - **Game modes**: Practice (no timer), Arcade (timed), Mastery (target score).
