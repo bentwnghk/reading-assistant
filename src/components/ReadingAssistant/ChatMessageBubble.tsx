@@ -1,5 +1,5 @@
 "use client";
-import { User, Bot, Maximize2 } from "lucide-react";
+import { User, Maximize2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/utils/style";
 import { openImageInNewTab } from "@/utils/file";
@@ -22,20 +22,20 @@ function ChatMessageBubble({ message, isStreaming }: ChatMessageBubbleProps) {
         isUser ? "flex-row-reverse" : "flex-row"
       )}
     >
-      <div
-        className={cn(
-          "flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center",
-          isUser
-            ? "bg-blue-500 text-white dark:bg-blue-600"
-            : "bg-muted border border-border"
-        )}
-      >
-        {isUser ? (
+      {isUser ? (
+        <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-blue-500 text-white dark:bg-blue-600">
           <User className="w-4 h-4" />
-        ) : (
-          <Bot className="w-4 h-4" />
-        )}
-      </div>
+        </div>
+      ) : (
+        /* The tutor avatar is the same 3D tutor still used for the dialog's
+            welcome clip (public/tutor/), cropped to the head. */
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src="/tutor/ai-tutor-avatar.jpg"
+          alt=""
+          className="flex-shrink-0 w-8 h-8 rounded-full object-cover border border-border bg-muted"
+        />
+      )}
 
       <div
         className={cn(
