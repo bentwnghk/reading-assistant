@@ -1,44 +1,53 @@
 /**
- * Grammar Galaxy 3D — Three.js scene controller.
+ * Grammar Galaxy 3D — Three.js scene controller (continuous-runner edition).
+ *
+ * The game never stops: gate walls are spawned far ahead and stream toward
+ * the ship; the lane the ship is in when a wall reaches it is the answer.
  *
  * A self-contained neon space scene used by `GrammarGalaxy.tsx`:
  *   - a glowing starship the player steers across 4 lanes,
- *   - four holographic answer gates (ring + disc + billboard answer card),
+ *   - gate walls made of 4 holographic gates (ring + disc + billboard answer card),
  *   - a warp starfield, nebula sprites, synthwave grid floor, drifting crystals,
  *     a ringed planet and a small moon,
- *   - particle bursts / shockwaves / beacon beam for answer feedback.
+ *   - particle bursts / shockwaves for answer feedback.
  *
- * The React component owns all game rules (questions, score, timer, AI cache);
+ * The React component owns all game rules (questions, score, pacing, AI cache);
  * this class only renders and reports events:
- *   - `callbacks.onGatePick(index)` when a gate is clicked/tapped,
- *   - `launch(index, onPass)` animates the ship through the gate and calls
- *     `onPass` at the moment it crosses the ring.
+ *   - `onWallPass(wallId, lane)` when a wall reaches the ship plane,
+ *   - `onApproach(wallId, progress)` throttled progress (0..1) of the nearest wall,
+ *   - `onGatePick(wallId, index)` when a gate is clicked/tapped.
  *
  * All geometry/textures are procedural (no network assets) and every GPU
  * resource is released in `dispose()`.
  */
 import * as THREE from "three";
+import { GALAXY_APPROACH_DISTANCE } from "./grammarGalaxyScore";
 
 export interface GalaxySceneCallbacks {
-  /** A gate was clicked/tapped (only fires while ready for an answer). */
-  onGatePick?: (index: number) => void;
+  /** The nearest gate wall reached the ship plane — `lane` is the ship's lane. */
+  onWallPass?: (wallId: number, lane: number) => void;
+  /** Progress (0..1) of the nearest unpassed wall — invoked on ~1% steps. */
+  onApproach?: (wallId: number, progress: number) => void;
+  /** A gate was clicked/tapped while its wall is still approaching. */
+  onGatePick?: (wallId: number, index: number) => void;
 }
 
 const LANE_X = [-4.55, -1.52, 1.52, 4.55] as const;
-const GATE_Z = -9.5;
 const GATE_Y = 0.85;
 const GATE_CARD_Y = 2.5;
 const SHIP_Y = 0.55;
 const SHIP_Z = 2.1;
+const SPAWN_Z = SHIP_Z - GALAXY_APPROACH_DISTANCE;
+const PASS_Z = SHIP_Z;
+const REMOVE_AGE_AFTER_PASS = 0.6;
 const START_LANE = 1;
 
-const START_FOV = 46;
-const MAX_FOV = 84;
-/** World half-width that must stay visible at the gate plane when fitting portrait screens. */
-const FIT_HALF_WIDTH = 7.35;
-const CAM_POS = new THREE.Vector3(0, 2.95, 8.1);
-const CAM_LOOK = new THREE.Vector3(0, 1.05, -5.6);
-const LAUNCH_DURATION = 0.52;
+const START_FOV = 50;
+const MAX_FOV = 82;
+/** World half-width that must stay in frame at the ship plane (portrait fit). */
+const FIT_HALF_WIDTH = 5.6;
+const CAM_POS = new THREE.Vector3(0, 3.05, 10.0);
+const CAM_LOOK = new THREE.Vector3(0, 1.0, -6.0);
 
 const GATE_COLORS = [0x22d3ee, 0xf472b6, 0xfbbf24, 0xa3e635] as const;
 const GATE_HEX = ["#22d3ee", "#f472b6", "#fbbf24", "#a3e635"] as const;
@@ -48,9 +57,8 @@ const WRONG_HEX = "#ef4444";
 const ELIMINATED_HEX = "#94a3b8";
 
 type GateState = "idle" | "selected" | "eliminated" | "correct" | "wrong" | "dim";
-type Phase = "idle" | "ready" | "launch" | "resolved";
 
-interface GateRuntime {
+interface WallGate {
   group: THREE.Group;
   ring: THREE.Mesh;
   ringMat: THREE.MeshStandardMaterial;
@@ -63,14 +71,24 @@ interface GateRuntime {
   cardCanvas: HTMLCanvasElement;
   cardTexture: THREE.CanvasTexture;
   hitDisc: THREE.Mesh;
+  hitDiscMat: THREE.MeshBasicMaterial;
   baseColor: THREE.Color;
   baseHex: string;
+  index: number;
   state: GateState;
-  /** Seconds since this gate started entering (negative = staggered delay). */
-  enter: number;
-  delay: number;
   emissive: number;
-  shown: boolean;
+  text: string;
+}
+
+interface Wall {
+  id: number;
+  gates: WallGate[];
+  z: number;
+  age: number;
+  passed: boolean;
+  passedAge: number;
+  passedLane: number;
+  resolved: boolean;
 }
 
 interface StarLayer {
@@ -97,8 +115,6 @@ interface Shockwave {
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-const easeInOutCubic = (t: number) =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const easeOutBack = (t: number) => {
   const c1 = 1.70158;
   const c3 = c1 + 1;
@@ -213,9 +229,21 @@ export class GalaxyScene {
   private fontFamily = "Inter, ui-sans-serif, system-ui, sans-serif";
   private sparkTexture: THREE.CanvasTexture | null = null;
 
-  private gates: GateRuntime[] = [];
-  private gateHitMeshes: THREE.Object3D[] = [];
-  private options: string[] = [];
+  // ── Gate walls (continuous runner) ────────────────────────────────────────
+  private walls: Wall[] = [];
+  private sharedGeos: THREE.BufferGeometry[] = [];
+  private ringGeo!: THREE.TorusGeometry;
+  private ring2Geo!: THREE.TorusGeometry;
+  private discGeo!: THREE.CircleGeometry;
+  private cardGeo!: THREE.PlaneGeometry;
+  private hitGeo!: THREE.CircleGeometry;
+  private orbitGeo!: THREE.BufferGeometry;
+  private selectedLane: number = START_LANE;
+
+  private targetSpeed = 0;
+  private currentSpeed = 0;
+  private lastApproachWallId = -1;
+  private lastApproachProgress = -1;
 
   private ship!: THREE.Group;
   private shipGlow!: THREE.Sprite;
@@ -230,18 +258,9 @@ export class GalaxyScene {
   private moon!: THREE.Mesh;
   private moonOrbit!: THREE.Group;
 
-  private phase: Phase = "idle";
-  private selectedLane: number = START_LANE;
-  private launchLane = 0;
-  private launchT = 0;
-  private launchFired = false;
-  private resolvedT = 0;
-  private onLaunchPass: (() => void) | null = null;
-  private launchFrom = new THREE.Vector3();
-  private launchTo = new THREE.Vector3();
-
   private warp = 0;
   private shake = 0;
+  private fovPunch = 0;
 
   // ── Particle burst pool ────────────────────────────────────────────────────
   private static readonly BURST_MAX = 640;
@@ -267,11 +286,6 @@ export class GalaxyScene {
 
   // ── Shockwave pool ────────────────────────────────────────────────────────
   private shockwaves: Shockwave[] = [];
-
-  // ── Wrong-answer beacon on the correct gate ───────────────────────────────
-  private beacon!: THREE.Group;
-  private beaconBeamMat!: THREE.MeshBasicMaterial;
-  private beaconRingMat!: THREE.MeshBasicMaterial;
 
   constructor(container: HTMLElement, callbacks: GalaxySceneCallbacks = {}) {
     this.container = container;
@@ -313,8 +327,7 @@ export class GalaxyScene {
     this.buildPlanets();
     this.buildCrystals();
     this.buildShip();
-    this.buildGates();
-    this.buildBeacon();
+    this.buildGateSharedGeos();
     this.sparkTexture = makeGlowTexture();
     this.buildBursts();
     this.buildTrail();
@@ -335,152 +348,120 @@ export class GalaxyScene {
 
   // ── Public API ────────────────────────────────────────────────────────────
 
-  /** Show four new answer gates and reset the ship for a fresh question. */
-  setOptions(options: string[]): void {
-    this.options = [...options];
-    this.phase = "ready";
-    this.launchT = 0;
-    this.resolvedT = 0;
-    this.launchFired = false;
-    this.onLaunchPass = null;
-    this.warp = 0;
-    this.shake = 0;
-    this.hideBeacon();
-    for (const sw of this.shockwaves) {
-      sw.active = false;
-      sw.mesh.visible = false;
-    }
-    this.selectedLane = START_LANE;
-    this.ship.position.set(LANE_X[START_LANE], SHIP_Y, SHIP_Z);
-    this.ship.rotation.set(0, 0, 0);
-    this.ship.scale.setScalar(0.01);
-    this.ship.visible = true;
-
-    this.gates.forEach((gate, i) => {
-      gate.state = "idle";
-      gate.emissive = 0.7;
-      gate.enter = -(i * 0.07);
-      gate.delay = 0;
-      gate.shown = true;
-      gate.group.visible = true;
-      gate.group.position.set(LANE_X[i], GATE_Y, GATE_Z);
-      gate.group.scale.setScalar(0.001);
-      gate.group.rotation.set(0, 0, 0);
-      this.drawGateCard(i);
-      this.applyGateMaterials(gate);
-    });
+  /** Target wall speed in world units per second (smoothed toward in update). */
+  setSpeed(speed: number): void {
+    this.targetSpeed = Math.max(0, speed);
+    if (this.currentSpeed === 0) this.currentSpeed = this.targetSpeed;
   }
 
-  /** Move the ship to a lane (0–3) and highlight that gate. */
-  setSelected(index: number): void {
+  /**
+   * Spawn a new 4-gate answer wall far ahead of the ship. `offset` pushes it
+   * further back (world units) so the next wall can be queued in the distance.
+   */
+  spawnWall(id: number, options: string[], offset = 0): void {
+    const wall: Wall = {
+      id,
+      gates: [],
+      z: SPAWN_Z - Math.max(0, offset),
+      age: 0,
+      passed: false,
+      passedAge: 0,
+      passedLane: this.selectedLane,
+      resolved: false,
+    };
+    for (let i = 0; i < 4; i++) {
+      wall.gates.push(this.createGate(wall.id, i, options[i] ?? ""));
+    }
+    this.walls.push(wall);
+    // Restart approach reporting for the new wall
+    if (this.lastApproachWallId === id) {
+      this.lastApproachWallId = -1;
+      this.lastApproachProgress = -1;
+    }
+  }
+
+  /** Move the ship to a lane (0–3) and highlight that gate on approaching walls. */
+  setSelectedLane(index: number): void {
     const clamped = Math.max(0, Math.min(3, Math.round(index)));
     this.selectedLane = clamped;
-    this.gates.forEach((gate, i) => {
-      if (gate.state === "idle" || gate.state === "selected") {
-        const next: GateState = i === clamped ? "selected" : "idle";
-        if (gate.state !== next) {
-          gate.state = next;
-          this.drawGateCard(i);
-          this.applyGateMaterials(gate);
+    for (const wall of this.walls) {
+      if (wall.passed) continue;
+      wall.gates.forEach((gate, i) => {
+        if (gate.state === "idle" || gate.state === "selected") {
+          const next: GateState = i === clamped ? "selected" : "idle";
+          if (gate.state !== next) {
+            gate.state = next;
+            this.drawGateCard(gate);
+            this.applyGateMaterials(gate);
+          }
         }
-      }
-    });
+      });
+    }
   }
 
-  /** Grey out eliminated gates (scanner hint). */
-  setEliminated(indices: number[]): void {
-    const set = new Set(indices);
-    this.gates.forEach((gate, i) => {
-      if (set.has(i) && gate.state !== "correct" && gate.state !== "wrong") {
-        gate.state = "eliminated";
-        this.drawGateCard(i);
-        this.applyGateMaterials(gate);
-      }
-    });
-  }
-
-  /** Launch the ship through a gate; `onPass` fires as it crosses the ring. */
-  launch(index: number, onPass: () => void): void {
-    if (this.phase === "launch" || this.phase === "resolved") return;
-    this.launchLane = Math.max(0, Math.min(3, index));
-    this.selectedLane = this.launchLane;
-    this.phase = "launch";
-    this.launchT = 0;
-    this.launchFired = false;
-    this.onLaunchPass = onPass;
-    this.launchFrom.copy(this.ship.position);
-    this.launchTo.set(LANE_X[this.launchLane], GATE_Y + 0.05, GATE_Z - 1.4);
-    const gate = this.gates[this.launchLane];
-    gate.state = "selected";
+  /** Grey out one gate on the approaching wall (Scanner hint). */
+  eliminateGate(wallId: number, index: number): void {
+    const wall = this.walls.find((w) => w.id === wallId);
+    if (!wall || wall.passed) return;
+    const gate = wall.gates[index];
+    if (!gate || gate.state === "eliminated" || gate.state === "correct" || gate.state === "wrong") return;
+    gate.state = "eliminated";
+    this.drawGateCard(gate);
     this.applyGateMaterials(gate);
   }
 
-  /** Answer feedback: explode the gate (correct) or flash red + light the right gate. */
-  showResult(correct: boolean, correctIndex: number): void {
-    const idx = this.launchLane;
-    const gate = this.gates[idx];
-    const pos = gate.group.position.clone();
-    pos.y += 0.45;
+  /** Answer feedback for a wall that just reached the ship. */
+  resolveWall(wallId: number, correct: boolean, correctIndex: number): void {
+    const wall = this.walls.find((w) => w.id === wallId);
+    if (!wall || wall.resolved) return;
+    wall.resolved = true;
+    const lane = wall.passedLane;
+    const passedGate = wall.gates[lane];
+    const pos = new THREE.Vector3(LANE_X[lane], GATE_Y + 0.3, wall.z);
 
     if (correct) {
-      this.spawnBurst(pos, [GATE_COLORS[idx], 0xffffff, 0xfde047], 170, 11);
-      this.spawnShockwave(pos, GATE_COLORS[idx]);
-      // Explode: the passed gate vanishes
-      gate.shown = false;
-      gate.group.visible = false;
-      gate.state = "dim";
-      this.gates.forEach((g, i) => {
-        if (i !== idx && g.state !== "dim") {
+      this.spawnBurst(pos, [GATE_COLORS[lane], 0xffffff, 0xfde047], 170, 11);
+      this.spawnShockwave(pos, GATE_COLORS[lane]);
+      if (passedGate) {
+        passedGate.group.visible = false;
+        passedGate.state = "dim";
+      }
+      wall.gates.forEach((g, i) => {
+        if (i !== lane && g.state !== "dim") {
           g.state = "dim";
-          this.drawGateCard(i);
+          this.drawGateCard(g);
           this.applyGateMaterials(g);
         }
       });
-      this.warp = 1.7;
-      this.shake = 0.09;
+      this.warp = Math.max(this.warp, 1.6);
+      this.fovPunch = 8;
+      this.shake = Math.max(this.shake, 0.08);
     } else {
-      gate.state = "wrong";
-      this.drawGateCard(idx);
-      this.applyGateMaterials(gate);
-      this.spawnBurst(pos, [0xef4444, 0xf97316, 0x7f1d1d], 46, 5.5);
-      this.shake = 0.24;
+      if (passedGate) {
+        passedGate.state = "wrong";
+        this.drawGateCard(passedGate);
+        this.applyGateMaterials(passedGate);
+      }
+      this.spawnBurst(pos, [0xef4444, 0xf97316, 0x7f1d1d], 70, 6.5);
+      this.shake = Math.max(this.shake, 0.24);
 
-      const rightGate = this.gates[correctIndex];
+      const rightGate = wall.gates[correctIndex];
       if (rightGate) {
         rightGate.state = "correct";
-        this.drawGateCard(correctIndex);
+        this.drawGateCard(rightGate);
         this.applyGateMaterials(rightGate);
-        this.showBeacon(correctIndex);
+        const rightPos = new THREE.Vector3(LANE_X[correctIndex], GATE_Y + 0.3, wall.z);
+        this.spawnBurst(rightPos, [0x4ade80, 0x86efac, 0xffffff], 90, 8.5);
+        this.spawnShockwave(rightPos, 0x4ade80);
       }
-      this.gates.forEach((g, i) => {
-        if (i !== idx && i !== correctIndex && g.state !== "dim") {
+      wall.gates.forEach((g, i) => {
+        if (i !== lane && i !== correctIndex && g.state !== "dim") {
           g.state = "dim";
-          this.drawGateCard(i);
+          this.drawGateCard(g);
           this.applyGateMaterials(g);
         }
       });
     }
-  }
-
-  /** Timer ran out: no launch, but reveal the correct gate. */
-  showTimeout(correctIndex: number): void {
-    if (this.phase === "resolved") return;
-    this.onLaunchPass = null;
-    this.phase = "resolved";
-    this.resolvedT = 0;
-    this.shake = 0.16;
-    this.gates.forEach((g, i) => {
-      if (i === correctIndex) {
-        g.state = "correct";
-        this.drawGateCard(i);
-        this.applyGateMaterials(g);
-      } else if (g.state !== "dim" && g.state !== "wrong") {
-        g.state = "dim";
-        this.drawGateCard(i);
-        this.applyGateMaterials(g);
-      }
-    });
-    this.showBeacon(correctIndex);
   }
 
   dispose(): void {
@@ -492,6 +473,9 @@ export class GalaxyScene {
     window.removeEventListener("resize", this.onWindowResize);
     this.resizeObserver?.disconnect();
 
+    for (const wall of [...this.walls]) this.disposeWall(wall);
+    this.walls = [];
+
     this.scene.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (mesh.geometry) mesh.geometry.dispose();
@@ -499,7 +483,8 @@ export class GalaxyScene {
       if (Array.isArray(mat)) mat.forEach((m) => this.disposeMaterial(m));
       else if (mat) this.disposeMaterial(mat);
     });
-    for (const gate of this.gates) gate.cardTexture.dispose();
+    for (const geo of this.sharedGeos) geo.dispose();
+    this.sharedGeos = [];
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement === this.container) {
       this.container.removeChild(this.renderer.domElement);
@@ -512,6 +497,19 @@ export class GalaxyScene {
     const anyMat = mat as THREE.Material & { map?: THREE.Texture | null };
     anyMat.map?.dispose();
     mat.dispose();
+  }
+
+  private disposeWall(wall: Wall) {
+    for (const gate of wall.gates) {
+      this.scene.remove(gate.group);
+      gate.cardTexture.dispose();
+      gate.ringMat.dispose();
+      gate.ring2Mat.dispose();
+      gate.discMat.dispose();
+      gate.orbitMat.dispose();
+      gate.cardMat.dispose();
+      gate.hitDiscMat.dispose();
+    }
   }
 
   private buildLights() {
@@ -890,161 +888,133 @@ export class GalaxyScene {
     this.ship = ship;
   }
 
-  private buildGates() {
-    const ringGeo = new THREE.TorusGeometry(1.16, 0.085, 14, 56);
-    const ring2Geo = new THREE.TorusGeometry(1.4, 0.018, 8, 56);
-    const discGeo = new THREE.CircleGeometry(1.1, 40);
-    const cardGeo = new THREE.PlaneGeometry(2.9, 1.33);
-    const hitGeo = new THREE.CircleGeometry(1.5, 20);
+  /** Shared geometries for every gate of every wall (materials/textures are per-gate). */
+  private buildGateSharedGeos() {
+    this.ringGeo = new THREE.TorusGeometry(1.16, 0.085, 14, 56);
+    this.ring2Geo = new THREE.TorusGeometry(1.4, 0.018, 8, 56);
+    this.discGeo = new THREE.CircleGeometry(1.1, 40);
+    this.cardGeo = new THREE.PlaneGeometry(2.9, 1.33);
+    this.hitGeo = new THREE.CircleGeometry(1.5, 20);
 
-    for (let i = 0; i < 4; i++) {
-      const color = new THREE.Color(GATE_COLORS[i]);
-      const group = new THREE.Group();
-      group.position.set(LANE_X[i], GATE_Y, GATE_Z);
-
-      const ringMat = new THREE.MeshStandardMaterial({
-        color,
-        emissive: color,
-        emissiveIntensity: 0.9,
-        metalness: 0.45,
-        roughness: 0.25,
-      });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      group.add(ring);
-
-      const ring2Mat = new THREE.MeshBasicMaterial({
-        color,
-        transparent: true,
-        opacity: 0.7,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        fog: false,
-      });
-      group.add(new THREE.Mesh(ring2Geo, ring2Mat));
-
-      const discMat = new THREE.MeshBasicMaterial({
-        color,
-        transparent: true,
-        opacity: 0.14,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        fog: false,
-      });
-      group.add(new THREE.Mesh(discGeo, discMat));
-
-      // Orbiting energy dots
-      const orbitGeo = new THREE.BufferGeometry();
-      const orbitPos = new Float32Array(5 * 3);
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * Math.PI * 2;
-        orbitPos[k * 3] = Math.cos(a) * 1.32;
-        orbitPos[k * 3 + 1] = Math.sin(a) * 1.32;
-        orbitPos[k * 3 + 2] = 0.02;
-      }
-      orbitGeo.setAttribute("position", new THREE.BufferAttribute(orbitPos, 3));
-      const orbitMat = new THREE.PointsMaterial({
-        color,
-        size: 0.15,
-        sizeAttenuation: true,
-        transparent: true,
-        opacity: 0.95,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        fog: false,
-      });
-      const orbit = new THREE.Points(orbitGeo, orbitMat);
-      group.add(orbit);
-
-      // Invisible bigger hit target over the ring
-      const hitDisc = new THREE.Mesh(
-        hitGeo,
-        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
-      );
-      hitDisc.userData.gateIndex = i;
-      group.add(hitDisc);
-
-      // Answer hologram card
-      const cardCanvas = document.createElement("canvas");
-      cardCanvas.width = 768;
-      cardCanvas.height = 352;
-      const cardTexture = new THREE.CanvasTexture(cardCanvas);
-      cardTexture.colorSpace = THREE.SRGBColorSpace;
-      cardTexture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-      const cardMat = new THREE.MeshBasicMaterial({
-        map: cardTexture,
-        transparent: true,
-        depthWrite: false,
-        fog: false,
-        side: THREE.FrontSide,
-      });
-      const card = new THREE.Mesh(cardGeo, cardMat);
-      card.userData.gateIndex = i;
-      const cardGroup = new THREE.Group();
-      cardGroup.position.set(0, GATE_CARD_Y, 0.05);
-      cardGroup.add(card);
-      group.add(cardGroup);
-
-      group.visible = false;
-      this.scene.add(group);
-
-      this.gates.push({
-        group,
-        ring,
-        ringMat,
-        ring2Mat,
-        discMat,
-        orbit,
-        orbitMat,
-        cardGroup,
-        cardMat,
-        cardCanvas,
-        cardTexture,
-        hitDisc,
-        baseColor: color,
-        baseHex: GATE_HEX[i],
-        state: "idle",
-        enter: -1,
-        delay: 0,
-        emissive: 0.7,
-        shown: false,
-      });
-      this.gateHitMeshes.push(card, hitDisc, ring);
+    const orbitPos = new Float32Array(5 * 3);
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      orbitPos[k * 3] = Math.cos(a) * 1.32;
+      orbitPos[k * 3 + 1] = Math.sin(a) * 1.32;
+      orbitPos[k * 3 + 2] = 0.02;
     }
+    this.orbitGeo = new THREE.BufferGeometry();
+    this.orbitGeo.setAttribute("position", new THREE.BufferAttribute(orbitPos, 3));
+    this.sharedGeos = [this.ringGeo, this.ring2Geo, this.discGeo, this.cardGeo, this.hitGeo, this.orbitGeo];
   }
 
-  private buildBeacon() {
+  private createGate(wallId: number, i: number, text: string): WallGate {
+    const color = new THREE.Color(GATE_COLORS[i]);
     const group = new THREE.Group();
-    this.beaconBeamMat = new THREE.MeshBasicMaterial({
-      color: 0x4ade80,
-      transparent: true,
-      opacity: 0.45,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      fog: false,
-    });
-    const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.09, 0.42, 11, 14, 1, true),
-      this.beaconBeamMat,
-    );
-    beam.position.y = 5.2;
-    group.add(beam);
+    group.position.set(LANE_X[i], GATE_Y, SPAWN_Z);
+    group.userData.wallId = wallId;
+    group.userData.gateIndex = i;
 
-    this.beaconRingMat = new THREE.MeshBasicMaterial({
-      color: 0x4ade80,
-      transparent: true,
-      opacity: 0.9,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      fog: false,
+    const ringMat = new THREE.MeshStandardMaterial({
+      color,
+      emissive: color,
+      emissiveIntensity: 0.9,
+      metalness: 0.45,
+      roughness: 0.25,
     });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.06, 10, 48), this.beaconRingMat);
+    const ring = new THREE.Mesh(this.ringGeo, ringMat);
+    ring.userData.wallId = wallId;
+    ring.userData.gateIndex = i;
     group.add(ring);
 
-    group.visible = false;
+    const ring2Mat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.7,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    group.add(new THREE.Mesh(this.ring2Geo, ring2Mat));
+
+    const discMat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    group.add(new THREE.Mesh(this.discGeo, discMat));
+
+    const orbitMat = new THREE.PointsMaterial({
+      color,
+      size: 0.15,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const orbit = new THREE.Points(this.orbitGeo, orbitMat);
+    group.add(orbit);
+
+    const hitDiscMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    const hitDisc = new THREE.Mesh(this.hitGeo, hitDiscMat);
+    hitDisc.userData.wallId = wallId;
+    hitDisc.userData.gateIndex = i;
+    group.add(hitDisc);
+
+    // Answer hologram card
+    const cardCanvas = document.createElement("canvas");
+    cardCanvas.width = 768;
+    cardCanvas.height = 352;
+    const cardTexture = new THREE.CanvasTexture(cardCanvas);
+    cardTexture.colorSpace = THREE.SRGBColorSpace;
+    cardTexture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    const cardMat = new THREE.MeshBasicMaterial({
+      map: cardTexture,
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+      side: THREE.FrontSide,
+    });
+    const card = new THREE.Mesh(this.cardGeo, cardMat);
+    card.userData.wallId = wallId;
+    card.userData.gateIndex = i;
+    const cardGroup = new THREE.Group();
+    cardGroup.position.set(0, GATE_CARD_Y, 0.05);
+    cardGroup.add(card);
+    group.add(cardGroup);
+
     this.scene.add(group);
-    this.beacon = group;
+
+    const gate: WallGate = {
+      group,
+      ring,
+      ringMat,
+      ring2Mat,
+      discMat,
+      orbit,
+      orbitMat,
+      cardGroup,
+      cardMat,
+      cardCanvas,
+      cardTexture,
+      hitDisc,
+      hitDiscMat,
+      baseColor: color,
+      baseHex: GATE_HEX[i],
+      index: i,
+      state: i === this.selectedLane ? "selected" : "idle",
+      emissive: 0.8,
+      text,
+    };
+    this.drawGateCard(gate);
+    this.applyGateMaterials(gate);
+    return gate;
   }
 
   private buildBursts() {
@@ -1125,15 +1095,13 @@ export class GalaxyScene {
 
   // ── Gate card texture ─────────────────────────────────────────────────────
 
-  private drawGateCard(index: number) {
-    const gate = this.gates[index];
-    if (!gate) return;
+  private drawGateCard(gate: WallGate) {
     const canvas = gate.cardCanvas;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const W = canvas.width;
     const H = canvas.height;
-    const text = this.options[index] ?? "";
+    const text = gate.text;
     ctx.clearRect(0, 0, W, H);
 
     let borderHex = gate.baseHex;
@@ -1167,7 +1135,7 @@ export class GalaxyScene {
     ctx.font = `900 48px ${this.fontFamily}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(GATE_LETTERS[index] ?? "?", 76, 83);
+    ctx.fillText(GATE_LETTERS[gate.index] ?? "?", 76, 83);
 
     // Fit the option text
     const maxW = W - 178;
@@ -1209,7 +1177,7 @@ export class GalaxyScene {
     gate.cardTexture.needsUpdate = true;
   }
 
-  private applyGateMaterials(gate: GateRuntime) {
+  private applyGateMaterials(gate: WallGate) {
     const { state } = gate;
     if (state === "correct") {
       gate.ringMat.color.setHex(0x4ade80);
@@ -1318,34 +1286,35 @@ export class GalaxyScene {
     sw.mat.opacity = 0.95;
   }
 
-  private showBeacon(index: number) {
-    const gate = this.gates[index];
-    if (!gate) return;
-    this.beacon.position.copy(gate.group.position);
-    this.beacon.position.y = GATE_Y;
-    this.beacon.visible = true;
-  }
-
-  private hideBeacon() {
-    this.beacon.visible = false;
-  }
-
   // ── Events ────────────────────────────────────────────────────────────────
 
   private onPointerDown = (ev: PointerEvent) => {
-    if (this.phase !== "ready") return;
+    if (this.walls.length === 0) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
     this.pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hits = this.raycaster.intersectObjects(this.gateHitMeshes, false);
-    if (hits.length === 0) return;
-    const idx = hits[0].object.userData.gateIndex;
-    if (typeof idx !== "number") return;
-    const gate = this.gates[idx];
-    if (!gate || gate.state === "eliminated" || gate.state === "dim") return;
-    this.callbacks.onGatePick?.(idx);
+
+    const roots: THREE.Object3D[] = [];
+    for (const wall of this.walls) {
+      if (wall.passed) continue;
+      for (const gate of wall.gates) roots.push(gate.group);
+    }
+    if (roots.length === 0) return;
+
+    const hits = this.raycaster.intersectObjects(roots, true);
+    for (const hit of hits) {
+      const gateIndex = hit.object.userData.gateIndex;
+      const wallId = hit.object.userData.wallId;
+      if (typeof gateIndex !== "number" || typeof wallId !== "number") continue;
+      const wall = this.walls.find((w) => w.id === wallId);
+      const gate = wall?.gates[gateIndex];
+      if (!wall || wall.passed || !gate) return;
+      if (gate.state === "eliminated" || gate.state === "dim") return;
+      this.callbacks.onGatePick?.(wallId, gateIndex);
+      return;
+    }
   };
 
   private onVisibility = () => {
@@ -1362,9 +1331,9 @@ export class GalaxyScene {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
 
-    // Fit the 4 lanes horizontally: widen the vertical FOV on portrait screens.
-    const gateDist = Math.abs(CAM_POS.z - GATE_Z);
-    const tanHalfH = FIT_HALF_WIDTH / (gateDist * Math.max(this.camera.aspect, 0.25));
+    // Fit the lanes horizontally at the ship plane: widen the FOV on narrow screens.
+    const shipDist = Math.abs(CAM_POS.z - SHIP_Z);
+    const tanHalfH = FIT_HALF_WIDTH / (shipDist * Math.max(this.camera.aspect, 0.25));
     const neededFov = THREE.MathUtils.radToDeg(2 * Math.atan(tanHalfH));
     this.baseFov = THREE.MathUtils.clamp(neededFov, START_FOV, MAX_FOV);
     this.camera.fov = this.baseFov;
@@ -1388,14 +1357,17 @@ export class GalaxyScene {
     const t = this.time;
     this.warp = Math.max(0, this.warp - dt * 1.5);
     this.shake = Math.max(0, this.shake - dt * 1.1);
+    this.fovPunch = damp(this.fovPunch, 0, 5, dt);
+    this.currentSpeed = damp(this.currentSpeed, this.targetSpeed, 2.2, dt);
+    const speed = this.currentSpeed;
 
-    // Stars streaking toward the viewer
+    // Stars streaking toward the viewer (cruise speed + warp boost)
     for (const layer of this.starLayers) {
       const attr = layer.points.geometry.getAttribute("position") as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
       const n = layer.speeds.length;
       for (let i = 0; i < n; i++) {
-        arr[i * 3 + 2] += (layer.speeds[i] + this.warp * 78) * dt;
+        arr[i * 3 + 2] += (layer.speeds[i] + speed * 1.4 + this.warp * 78) * dt;
         if (arr[i * 3 + 2] > 16) {
           arr[i * 3 + 2] = -150 - Math.random() * 20;
           arr[i * 3] = (Math.random() - 0.5) * 130;
@@ -1417,14 +1389,14 @@ export class GalaxyScene {
         (sprite.userData.baseOpacity as number) * (0.8 + 0.2 * Math.sin(t * 0.5 + phase));
     }
 
-    // Grid scroll (lines fly toward the camera)
+    // Grid scroll (lines fly toward the camera with the cruise speed)
     if (this.gridMat.map) {
-      this.gridMat.map.offset.y -= dt * (0.45 + this.warp * 2.6);
+      this.gridMat.map.offset.y -= dt * (0.25 + speed * 0.085 + this.warp * 2.6);
     }
 
     // Crystals
     for (const c of this.crystals) {
-      c.mesh.position.z += (c.speed + this.warp * 8) * dt;
+      c.mesh.position.z += (c.speed + speed * 0.35 + this.warp * 8) * dt;
       c.mesh.rotation.x += c.spinX * dt;
       c.mesh.rotation.y += c.spinY * dt;
       if (c.mesh.position.z > 7.5) {
@@ -1439,51 +1411,18 @@ export class GalaxyScene {
     if (this.planetGroup) this.planetGroup.rotation.y += dt * 0.05;
     if (this.moonOrbit) this.moonOrbit.rotation.y += dt * 0.35;
 
-    // ── Ship ────────────────────────────────────────────────────────────────
+    // ── Ship (always cruising — no stopping) ────────────────────────────────
     const ship = this.ship;
     if (ship) {
-      if (this.phase === "launch") {
-        this.launchT += dt;
-        const p = Math.min(1, this.launchT / LAUNCH_DURATION);
-        const e = easeInOutCubic(p);
-        ship.position.lerpVectors(this.launchFrom, this.launchTo, e);
-        ship.rotation.x = -0.4 * Math.sin(p * Math.PI);
-        ship.rotation.z = damp(ship.rotation.z, 0, 10, dt);
-        this.warp = Math.max(this.warp, Math.sin(p * Math.PI) * 1.5);
-        if (p >= 0.9 && !this.launchFired) {
-          this.launchFired = true;
-          const cb = this.onLaunchPass;
-          this.onLaunchPass = null;
-          cb?.();
-        }
-        if (p >= 1) {
-          this.phase = "resolved";
-          this.resolvedT = 0;
-        }
-      } else if (this.phase === "resolved") {
-        this.resolvedT += dt;
-        if (this.resolvedT > 0.1) ship.visible = false;
-        if (this.resolvedT > 0.42) {
-          ship.position.set(LANE_X[this.selectedLane], SHIP_Y, SHIP_Z);
-          ship.rotation.set(0, 0, 0);
-          ship.scale.setScalar(0.01);
-          ship.visible = true;
-          this.phase = "ready";
-        }
-      } else if (this.phase === "ready" || this.phase === "idle") {
-        const targetX = LANE_X[this.selectedLane];
-        const dx = targetX - ship.position.x;
-        ship.position.x = damp(ship.position.x, targetX, 7.5, dt);
-        ship.position.y = SHIP_Y + Math.sin(t * 2.1) * 0.07;
-        ship.position.z = SHIP_Z + Math.sin(t * 1.4) * 0.04;
-        ship.rotation.z = damp(ship.rotation.z, THREE.MathUtils.clamp(-dx * 0.75, -0.5, 0.5), 9, dt);
-        ship.rotation.x = damp(ship.rotation.x, 0, 8, dt);
-        const s = Math.min(1.12, ship.scale.x + dt * 4.5);
-        ship.scale.setScalar(s);
-        ship.visible = true;
-      }
+      const targetX = LANE_X[this.selectedLane];
+      const dx = targetX - ship.position.x;
+      ship.position.x = damp(ship.position.x, targetX, 7.5, dt);
+      ship.position.y = SHIP_Y + Math.sin(t * 2.1) * 0.07;
+      ship.position.z = SHIP_Z + Math.sin(t * 1.4) * 0.04;
+      ship.rotation.z = damp(ship.rotation.z, THREE.MathUtils.clamp(-dx * 0.75, -0.5, 0.5), 9, dt);
+      ship.rotation.x = damp(ship.rotation.x, 0.02, 8, dt);
+      ship.visible = true;
 
-      // Engine flame flicker + glow pulse
       if (this.engineFlame) {
         this.engineFlame.scale.set(1, 0.85 + 0.35 * Math.abs(Math.sin(t * 23)), 1);
         this.engineFlameMat.opacity = 0.7 + 0.25 * Math.sin(t * 17);
@@ -1495,63 +1434,93 @@ export class GalaxyScene {
           0.7 + 0.2 * Math.sin(t * 13);
       }
       // Emit trail particles
-      if (ship.visible) {
-        this.trailEmitAcc += dt * (55 + this.warp * 60);
-        while (this.trailEmitAcc >= 1) {
-          this.trailEmitAcc -= 1;
-          this.emitTrail(ship.position.x, ship.position.y, ship.position.z + 0.95);
-        }
+      this.trailEmitAcc += dt * (55 + this.warp * 60);
+      while (this.trailEmitAcc >= 1) {
+        this.trailEmitAcc -= 1;
+        this.emitTrail(ship.position.x, ship.position.y, ship.position.z + 0.95);
       }
     }
 
-    // ── Gates ───────────────────────────────────────────────────────────────
-    for (let i = 0; i < this.gates.length; i++) {
-      const gate = this.gates[i];
-      if (!gate.shown) continue;
-      gate.enter += dt;
-      const p = clamp01((gate.enter - gate.delay) / 0.48);
-      if (p <= 0) {
-        gate.group.visible = false;
-        continue;
+    // ── Gate walls streaming toward the ship ────────────────────────────────
+    for (const wall of [...this.walls]) {
+      wall.z += speed * dt;
+      wall.age += dt;
+      if (wall.passed) wall.passedAge += dt;
+
+      for (let i = 0; i < wall.gates.length; i++) {
+        const gate = wall.gates[i];
+        if (!gate.group.visible) continue;
+        gate.group.position.set(
+          LANE_X[i],
+          GATE_Y + Math.sin(t * 1.2 + i * 0.9) * 0.09,
+          wall.z,
+        );
+        let scale = easeOutBack(clamp01((wall.age - i * 0.045) / 0.45));
+        if (wall.passed) scale *= clamp01(1 - wall.passedAge / 0.45);
+        const pulse =
+          gate.state === "selected"
+            ? 1 + Math.sin(t * 6.2 + i * 0.8) * 0.035
+            : gate.state === "correct"
+              ? 1.05 + Math.sin(t * 8) * 0.04
+              : 1;
+        gate.group.scale.setScalar(Math.max(0.001, scale * pulse));
+        gate.ring.rotation.z += dt * (0.55 + i * 0.12 + (gate.state === "selected" ? 0.9 : 0));
+        gate.orbit.rotation.z -= dt * (0.85 + i * 0.07);
+        gate.emissive = damp(
+          gate.emissive,
+          gate.state === "selected"
+            ? 1.7 + Math.sin(t * 6) * 0.35
+            : gate.state === "correct"
+              ? 2.1 + Math.sin(t * 8) * 0.4
+              : gate.state === "wrong"
+                ? 1.5
+                : gate.state === "dim"
+                  ? 0.22
+                  : gate.state === "eliminated"
+                    ? 0.1
+                    : 0.8,
+          8,
+          dt,
+        );
+        gate.ringMat.emissiveIntensity = gate.emissive;
+        gate.cardGroup.quaternion.copy(this.camera.quaternion);
       }
-      gate.group.visible = true;
-      const scaleIn = easeOutBack(p);
-      const z = GATE_Z - (1 - easeOutCubic(p)) * 11;
-      const pulse =
-        gate.state === "selected"
-          ? 1 + Math.sin(t * 6.2 + i * 0.8) * 0.035
-          : gate.state === "correct"
-            ? 1.05 + Math.sin(t * 8) * 0.04
-            : 1;
-      gate.group.position.set(LANE_X[i], GATE_Y + Math.sin(t * 1.2 + i * 0.9) * 0.09, z);
-      gate.group.scale.setScalar(Math.max(0.001, scaleIn * pulse));
-      gate.ring.rotation.z += dt * (0.55 + i * 0.12 + (gate.state === "selected" ? 0.9 : 0));
-      gate.orbit.rotation.z -= dt * (0.85 + i * 0.07);
-      gate.emissive = damp(
-        gate.emissive,
-        gate.state === "selected"
-          ? 1.7 + Math.sin(t * 6) * 0.35
-          : gate.state === "correct"
-            ? 2.1 + Math.sin(t * 8) * 0.4
-            : gate.state === "wrong"
-              ? 1.5
-              : gate.state === "dim"
-                ? 0.22
-                : gate.state === "eliminated"
-                  ? 0.1
-                  : 0.8,
-        8,
-        dt,
-      );
-      gate.ringMat.emissiveIntensity = gate.emissive;
-      gate.cardGroup.quaternion.copy(this.camera.quaternion);
+
+      if (!wall.passed && wall.z >= PASS_Z) {
+        wall.passed = true;
+        wall.passedAge = 0;
+        wall.passedLane = this.selectedLane;
+        this.callbacks.onWallPass?.(wall.id, this.selectedLane);
+      }
     }
 
-    // Beacon pulse
-    if (this.beacon.visible) {
-      const s = 1 + Math.sin(t * 9) * 0.08;
-      this.beacon.children[1]?.scale.set(s, s, s);
-      this.beaconBeamMat.opacity = 0.35 + 0.2 * Math.sin(t * 7);
+    // Report progress of the nearest unpassed wall (~1% steps)
+    let nearestUnpassed: Wall | null = null;
+    for (const wall of this.walls) {
+      if (!wall.passed) {
+        nearestUnpassed = wall;
+        break;
+      }
+    }
+    if (nearestUnpassed) {
+      const progress = clamp01((nearestUnpassed.z - SPAWN_Z) / (PASS_Z - SPAWN_Z));
+      if (
+        nearestUnpassed.id !== this.lastApproachWallId ||
+        progress - this.lastApproachProgress >= 0.01
+      ) {
+        this.lastApproachWallId = nearestUnpassed.id;
+        this.lastApproachProgress = progress;
+        this.callbacks.onApproach?.(nearestUnpassed.id, progress);
+      }
+    }
+
+    // Drop walls that have flown past the camera (or finished dissolving)
+    for (let i = this.walls.length - 1; i >= 0; i--) {
+      const wall = this.walls[i];
+      if ((wall.passed && wall.passedAge > REMOVE_AGE_AFTER_PASS) || wall.z > 30) {
+        this.disposeWall(wall);
+        this.walls.splice(i, 1);
+      }
     }
 
     // ── Shockwaves ──────────────────────────────────────────────────────────
@@ -1632,8 +1601,7 @@ export class GalaxyScene {
 
     // ── Camera ──────────────────────────────────────────────────────────────
     const shipX = ship ? ship.position.x : 0;
-    const punch = this.phase === "launch" ? Math.sin(Math.min(1, this.launchT / LAUNCH_DURATION) * Math.PI) * 9 : 0;
-    const targetFov = this.baseFov + punch;
+    const targetFov = this.baseFov + this.fovPunch;
     if (Math.abs(this.camera.fov - targetFov) > 0.01) {
       this.camera.fov = damp(this.camera.fov, targetFov, 16, dt);
       this.camera.updateProjectionMatrix();
@@ -1641,7 +1609,7 @@ export class GalaxyScene {
     const shX = (Math.random() - 0.5) * 2 * this.shake;
     const shY = (Math.random() - 0.5) * 2 * this.shake;
     this.camera.position.set(
-      shipX * 0.24 + shX,
+      shipX * 0.22 + shX,
       CAM_POS.y + Math.sin(t * 0.7) * 0.08 + shY,
       CAM_POS.z,
     );
