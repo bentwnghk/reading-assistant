@@ -45,11 +45,28 @@ export function galaxyWallSpeed(mode: GalaxyMode, streak: number): number {
   return (GALAXY_APPROACH_DISTANCE / GALAXY_APPROACH_SECONDS[mode]) * galaxySpeedMultiplier(mode, streak);
 }
 
+/** Maximum speed bonus for launching through the gate at the earliest moment. */
+export const LAUNCH_BONUS_MAX = 50;
+
+/**
+ * Speed bonus for launching through the gate. `progress` is the approaching
+ * wall's progress (0 = just spawned, 1 = at the ship plane) at the moment the
+ * player pressed Launch: launching early earns the full bonus, launching at
+ * the last instant earns nothing.
+ */
+export function computeLaunchBonus(progress: number): number {
+  const p = Math.min(1, Math.max(0, progress));
+  return Math.round(LAUNCH_BONUS_MAX * (1 - p));
+}
+
 export interface GalaxyScoreOptions {
-  /** Arcade mode adds a speed bonus (Practice/Mastery do not). */
+  /** Arcade mode pays the launch speed bonus (Practice/Mastery do not). */
   arcade: boolean;
-  /** Speed multiplier the wall was travelling at when it was caught (1 → 1.35). */
-  speedMultiplier: number;
+  /**
+   * Approach progress (0..1) when Launch was pressed, or null/undefined when
+   * the player let the wall arrive on its own.
+   */
+  launchProgress?: number | null;
   /** Streak AFTER this correct answer (streak + 1). */
   newStreak: number;
   /** Scanner uses in this round. */
@@ -58,7 +75,7 @@ export interface GalaxyScoreOptions {
 
 export interface GalaxyScoreBreakdown {
   base: number;
-  /** Speed bonus (Arcade only) — same slot as the other games' time bonus. */
+  /** Speed bonus for launching through the gate (Arcade only) — same slot as the other games' time bonus. */
   timeBonus: number;
   streakBonus: number;
   hintPenalty: number;
@@ -67,19 +84,15 @@ export interface GalaxyScoreBreakdown {
 
 /**
  * Scoring for Grammar Galaxy 3D — same shape as the other grammar games:
- * 100 base, up to +50 speed bonus (Arcade only, scaled by the streak-driven
- * speed ramp), streak bonus from a 3-streak (+10% per streak beyond 2, capped
- * at +50%), minus the Scanner penalty, floored at 10 points.
+ * 100 base, up to +50 launch speed bonus (Arcade only: launch through the gate
+ * before the wall arrives), streak bonus from a 3-streak (+10% per streak
+ * beyond 2, capped at +50%), minus the Scanner penalty, floored at 10 points.
  */
 export function computeGalaxyPoints(opts: GalaxyScoreOptions): GalaxyScoreBreakdown {
   let pts = 100;
-  let timeBonus = 0;
-  if (opts.arcade) {
-    const span = GALAXY_MAX_SPEED_MULTIPLIER - 1;
-    const ramp = span > 0 ? Math.min(1, Math.max(0, (opts.speedMultiplier - 1) / span)) : 0;
-    timeBonus = Math.round(ramp * 50);
-    pts += timeBonus;
-  }
+  const timeBonus =
+    opts.arcade && opts.launchProgress != null ? computeLaunchBonus(opts.launchProgress) : 0;
+  pts += timeBonus;
   let streakBonus = 0;
   if (opts.newStreak >= 3) {
     streakBonus = Math.floor(pts * 0.1 * Math.min(opts.newStreak - 2, 5));
