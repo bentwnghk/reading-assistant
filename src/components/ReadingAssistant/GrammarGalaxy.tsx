@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ScanSearch,
+  Rocket,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useReadingStore } from "@/store/reading";
@@ -105,6 +106,7 @@ export default function GrammarGalaxy({ onBack }: Props) {
   const [maxStreak, setMaxStreak] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [lastResult, setLastResult] = useState<PassResult | null>(null);
+  const [launched, setLaunched] = useState(false);
   const [sceneFailed, setSceneFailed] = useState(false);
 
   // Game-juice state (see GameFx.tsx).
@@ -163,6 +165,13 @@ export default function GrammarGalaxy({ onBack }: Props) {
   speedMultRef.current = speedMult;
   const bestBeforeRef = useRef(bestBefore);
   bestBeforeRef.current = bestBefore;
+  const approachProgressRef = useRef(approachProgress);
+  approachProgressRef.current = approachProgress;
+  // Launch! is one-shot per wall — these track whether the current wall was launched
+  // through (and at what approach progress, which sets the speed bonus).
+  const launchedRef = useRef(false);
+  const launchedWallIdRef = useRef<number | null>(null);
+  const launchProgressRef = useRef<number | null>(null);
 
   const displayIndex = Math.min(activeIndex, Math.max(0, challenges.length - 1));
   const currentChallenge = challenges[displayIndex] ?? null;
@@ -268,6 +277,10 @@ export default function GrammarGalaxy({ onBack }: Props) {
     // Burst / beacon / shake on the wall that just passed.
     scene?.resolveWall(wallId, correct, ch.correctIndex);
 
+    // Did the player Launch through this wall? Then the launch progress sets
+    // the speed bonus (earlier launch → bigger bonus, Arcade only).
+    const launchProgress = launchedWallIdRef.current === wallId ? launchProgressRef.current : null;
+
     fxSeqRef.current += 1;
     const currentMode = modeRef.current;
 
@@ -275,7 +288,7 @@ export default function GrammarGalaxy({ onBack }: Props) {
       const newStreak = streakRef.current + 1;
       const breakdown = computeGalaxyPoints({
         arcade: currentMode === "arcade",
-        speedMultiplier: speedMultRef.current,
+        launchProgress,
         newStreak,
         hintsUsedThisRound: hintsRef.current,
       });
@@ -334,6 +347,12 @@ export default function GrammarGalaxy({ onBack }: Props) {
       resultClearTimerRef.current = null;
       setLastResult(null);
     }, RESULT_TOAST_MS);
+
+    // Launch is a one-shot per wall — re-arm it for the next wall.
+    launchedRef.current = false;
+    launchedWallIdRef.current = null;
+    launchProgressRef.current = null;
+    setLaunched(false);
 
     const nextIndex = idx + 1;
     if (nextIndex >= challengesRef.current.length) {
@@ -424,9 +443,28 @@ export default function GrammarGalaxy({ onBack }: Props) {
     playSfx("tick");
   }, []);
 
+  // ── Launch! — warp through the approaching gate for a speed bonus ────────
+  const handleLaunch = useCallback(() => {
+    if (launchedRef.current) return;
+    const idx = activeIndexRef.current;
+    if (idx >= challengesRef.current.length) return;
+    let wallId: number | null = null;
+    for (const [wid, ci] of wallToChallengeRef.current.entries()) {
+      if (ci === idx) wallId = wid;
+    }
+    if (wallId == null) return;
+    const scene = sceneRef.current;
+    if (!scene || !scene.launchWall(wallId)) return;
+    launchedRef.current = true;
+    launchedWallIdRef.current = wallId;
+    launchProgressRef.current = approachProgressRef.current;
+    setLaunched(true);
+    playSfx("tick");
+  }, []);
+
   // ── Keyboard controls ────────────────────────────────────────────────────
-  const keyHandlersRef = useRef({ steer: handleSteer, select: selectLane, scan: handleScan });
-  keyHandlersRef.current = { steer: handleSteer, select: selectLane, scan: handleScan };
+  const keyHandlersRef = useRef({ steer: handleSteer, select: selectLane, scan: handleScan, launch: handleLaunch });
+  keyHandlersRef.current = { steer: handleSteer, select: selectLane, scan: handleScan, launch: handleLaunch };
 
   useEffect(() => {
     if (gameStatus !== "playing") return;
@@ -441,6 +479,9 @@ export default function GrammarGalaxy({ onBack }: Props) {
       } else if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
         e.preventDefault();
         keyHandlersRef.current.steer(1);
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        keyHandlersRef.current.launch();
       } else if (["1", "2", "3", "4"].includes(e.key)) {
         e.preventDefault();
         keyHandlersRef.current.select(Number(e.key) - 1);
@@ -479,6 +520,10 @@ export default function GrammarGalaxy({ onBack }: Props) {
     setEliminated([]);
     hintsRef.current = 0;
     setHintsThisRound(0);
+    launchedRef.current = false;
+    launchedWallIdRef.current = null;
+    launchProgressRef.current = null;
+    setLaunched(false);
     scoreRef.current = 0;
     setScore(0);
     streakRef.current = 0;
@@ -756,9 +801,16 @@ export default function GrammarGalaxy({ onBack }: Props) {
               </button>
             )}
           </div>
-          <span className="hidden rounded-full border border-white/10 bg-slate-950/60 px-3 py-1 text-[11px] font-medium text-cyan-100/70 backdrop-blur sm:inline-block">
-            {t("reading.grammar.games.galaxy.controls")}
-          </span>
+          <button
+            type="button"
+            onClick={handleLaunch}
+            disabled={!canInteract || launched}
+            title={t("reading.grammar.games.galaxy.launchHint")}
+            className="flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-indigo-500 via-fuchsia-500 to-amber-400 px-4 text-sm font-bold text-white shadow-[0_0_25px_rgba(217,70,239,0.55)] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Rocket className="h-4 w-4" />
+            {t("reading.grammar.games.galaxy.lockIn")}
+          </button>
         </div>
       </div>
 
@@ -837,6 +889,9 @@ export default function GrammarGalaxy({ onBack }: Props) {
 
       <p className="text-center text-[11px] text-muted-foreground sm:hidden">
         {t("reading.grammar.games.galaxy.touchControls")}
+      </p>
+      <p className="hidden text-center text-[11px] text-muted-foreground sm:block">
+        {t("reading.grammar.games.galaxy.controls")}
       </p>
     </div>
   );

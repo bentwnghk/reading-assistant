@@ -40,6 +40,8 @@ const SHIP_Z = 2.1;
 const SPAWN_Z = SHIP_Z - GALAXY_APPROACH_DISTANCE;
 const PASS_Z = SHIP_Z;
 const REMOVE_AGE_AFTER_PASS = 0.6;
+/** Extra world units/s a wall closes once the player hits Launch. */
+const LAUNCH_DASH_SPEED = 42;
 const START_LANE = 1;
 
 const START_FOV = 50;
@@ -89,6 +91,8 @@ interface Wall {
   passedAge: number;
   passedLane: number;
   resolved: boolean;
+  /** True once the player pressed Launch — the wall dashes at the ship. */
+  launching: boolean;
 }
 
 interface StarLayer {
@@ -368,6 +372,7 @@ export class GalaxyScene {
       passedAge: 0,
       passedLane: this.selectedLane,
       resolved: false,
+      launching: false,
     };
     for (let i = 0; i < 4; i++) {
       wall.gates.push(this.createGate(wall.id, i, options[i] ?? ""));
@@ -397,6 +402,36 @@ export class GalaxyScene {
         }
       });
     }
+  }
+
+  /**
+   * Player pressed Launch — warp the wall through the ship: an engine burst,
+   * a shockwave on the selected gate and a dash so the remaining distance
+   * closes in a fraction of a second. Returns false if the wall already
+   * passed or is already dashing.
+   */
+  launchWall(wallId: number): boolean {
+    const wall = this.walls.find((w) => w.id === wallId && !w.passed && !w.launching);
+    if (!wall) return false;
+    wall.launching = true;
+    this.warp = Math.max(this.warp, 2.6);
+    this.fovPunch = Math.max(this.fovPunch, 14);
+    this.shake = Math.max(this.shake, 0.07);
+    if (this.ship) {
+      this.spawnBurst(
+        new THREE.Vector3(this.ship.position.x, this.ship.position.y, this.ship.position.z + 0.9),
+        [0x38bdf8, 0xa5f3fc, 0xffffff],
+        70,
+        5.5,
+      );
+    }
+    if (wall.gates[this.selectedLane]) {
+      this.spawnShockwave(
+        new THREE.Vector3(LANE_X[this.selectedLane], GATE_Y + 0.3, wall.z),
+        GATE_COLORS[this.selectedLane],
+      );
+    }
+    return true;
   }
 
   /** Grey out one gate on the approaching wall (Scanner hint). */
@@ -1443,7 +1478,7 @@ export class GalaxyScene {
 
     // ── Gate walls streaming toward the ship ────────────────────────────────
     for (const wall of [...this.walls]) {
-      wall.z += speed * dt;
+      wall.z += (speed + (wall.launching ? LAUNCH_DASH_SPEED : 0)) * dt;
       wall.age += dt;
       if (wall.passed) wall.passedAge += dt;
 
