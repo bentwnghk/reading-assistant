@@ -335,6 +335,15 @@ function ReadingTutorChat({ onClose }: ReadingTutorChatProps) {
     return null;
   }
 
+  // The 3D tutor greeting clip in the empty state: a 14rem square in the
+  // expanded (near-full-screen) dialog; in the compact dialog it tracks the
+  // viewport height — 9rem cap, shrinking (down to 3rem) on short windows so
+  // the greeting text and hint below it still fit without scrolling. The dvh
+  // variants mirror the dialog's own h-[70vh]/h-[70dvh] height switch.
+  const tutorGreetingSize = isExpanded
+    ? "h-56 w-56"
+    : "h-[clamp(3rem,calc(70vh_-_25rem),9rem)] w-[clamp(3rem,calc(70vh_-_25rem),9rem)] supports-[height:100dvh]:h-[clamp(3rem,calc(70dvh_-_25rem),9rem)] supports-[height:100dvh]:w-[clamp(3rem,calc(70dvh_-_25rem),9rem)]";
+
   return (
     <div
       className={cn(
@@ -429,7 +438,35 @@ function ReadingTutorChat({ onClose }: ReadingTutorChatProps) {
       >
         {chatHistory.length === 0 && !isLoading ? (
           <div className="flex flex-col items-center justify-center h-full p-6 text-center">
-            <MessageCircle className="w-12 h-12 text-muted-foreground/50 mb-3" />
+            {/* 3D AI tutor greeting: a muted, looping clip of the tutor waving,
+                shown in the place of the old placeholder icon. Reduced-motion
+                users get the still poster frame instead. */}
+            <video
+              src="/tutor/ai-tutor-greeting.mp4"
+              poster="/tutor/ai-tutor-greeting.jpg"
+              width={160}
+              height={160}
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-hidden="true"
+              tabIndex={-1}
+              className={cn(
+                "mb-3 rounded-2xl object-cover shadow-md ring-1 ring-border motion-reduce:hidden",
+                tutorGreetingSize
+              )}
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/tutor/ai-tutor-greeting.jpg"
+              alt=""
+              aria-hidden="true"
+              className={cn(
+                "mb-3 hidden rounded-2xl object-cover shadow-md ring-1 ring-border motion-reduce:block",
+                tutorGreetingSize
+              )}
+            />
             <p className="text-sm text-muted-foreground">
               {t("reading.tutor.welcome")}
             </p>
