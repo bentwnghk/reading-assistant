@@ -27,11 +27,11 @@ function ChatMessageBubble({ message, isStreaming }: ChatMessageBubbleProps) {
           <User className="w-4 h-4" />
         </div>
       ) : (
-        /* The tutor avatar is the same 3D tutor still used for the dialog's
-            welcome clip (public/tutor/), cropped to the head. */
+        /* The tutor avatar is the 3D tutor icon (public/tutor/ai-tutor-icon.jpg)
+            — the same sharp 320px head crop the floating AI Tutor button uses. */
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
-          src="/tutor/ai-tutor-avatar.jpg"
+          src="/tutor/ai-tutor-icon.jpg"
           alt=""
           className="flex-shrink-0 w-8 h-8 rounded-full object-cover border border-border bg-muted"
         />

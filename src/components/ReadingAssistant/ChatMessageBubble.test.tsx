@@ -3,10 +3,10 @@ import { describe, it, expect, vi } from "vitest";
 import { render } from "@testing-library/react";
 
 /**
- * Tutor messages in the AI Tutor dialog use the same 3D tutor still as their
- * avatar (public/tutor/ai-tutor-avatar.jpg, a head crop of the greeting
- * poster) instead of the old robot (Bot) icon. The user bubble keeps its
- * blue user avatar.
+ * Tutor messages in the AI Tutor dialog use the 3D tutor icon
+ * (public/tutor/ai-tutor-icon.jpg — the sharp 320px head crop the floating
+ * AI Tutor button also uses) as their avatar instead of the old robot (Bot)
+ * icon. The user bubble keeps its blue user avatar.
  */
 
 vi.mock("react-i18next", () => ({
@@ -26,7 +26,7 @@ describe("ChatMessageBubble avatar", () => {
       />
     );
 
-    const avatar = container.querySelector('img[src="/tutor/ai-tutor-avatar.jpg"]');
+    const avatar = container.querySelector('img[src="/tutor/ai-tutor-icon.jpg"]');
     expect(avatar).not.toBeNull();
     expect(avatar?.className).toContain("w-8");
     expect(avatar?.className).toContain("h-8");
@@ -44,7 +44,7 @@ describe("ChatMessageBubble avatar", () => {
       />
     );
 
-    expect(container.querySelector('img[src="/tutor/ai-tutor-avatar.jpg"]')).toBeNull();
+    expect(container.querySelector('img[src="/tutor/ai-tutor-icon.jpg"]')).toBeNull();
     expect(container.querySelector("svg")).not.toBeNull();
   });
 });
