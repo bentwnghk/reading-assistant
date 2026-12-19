@@ -456,7 +456,7 @@ Grammar data is stored on the `reading_sessions` table:
 10. `scripts/add-grammar-games-achievements.sql` — Grammar games achievement type
 11. `scripts/add-grammar-activities.sql` — Grammar activity types
 12. `scripts/add-grammar-quiz-mode.sql` — Quiz navigation mode
-13. `scripts/add-grammar-galaxy-game.sql` — Grammar Galaxy 3D high score, accuracy, completion count + challenge cache
+13. `scripts/add-grammar-galaxy-game.sql` — Grammar Galaxy 3D high score, accuracy, completion count + challenge cache, and rebuilds the `activity_logs` activity-type CHECK so `grammar_galaxy_complete` reaches weekly_stats / leaderboard / achievements
 
 ### Other Key ReadingAssistant Components
 
