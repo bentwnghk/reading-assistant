@@ -1660,7 +1660,7 @@
         "galaxy": {
           "name": "Grammar Galaxy 3D",
           "nameZh": "語法星河 3D",
-          "description": "Pilot a neon starship through an endless stream of answer gates — steer into the right lane, then Launch through the gate for a speed bonus!",
+          "description": "Pilot a starship through an endless stream of answer gates — steer into the right lane, then Launch through the gate for a speed bonus!",
           "generating": "Generating Grammar Galaxy challenges…",
           "prompt": "Complete the sentence",
           "controls": "← → steer · 1–4 pick a lane · Enter launch · S scanner · or tap a gate",
