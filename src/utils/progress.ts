@@ -48,6 +48,7 @@ export interface ProgressInput {
   grammarSurgeryHighScore?: number;
   grammarRouletteHighScore?: number;
   grammarDuelHighScore?: number;
+  grammarGalaxyHighScore?: number;
   grammarQuizCompleted?: boolean;
   grammarQuizScore?: number;
 }

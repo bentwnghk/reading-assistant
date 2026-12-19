@@ -150,7 +150,7 @@ const ACHIEVEMENT_CONFIG: Record<AchievementType, {
   grammar_games: {
     icon: "Gamepad2",
     color: "amber",
-    activityTypes: ["grammar_scramble_complete", "grammar_workshop_complete", "grammar_surgery_complete", "grammar_roulette_complete", "grammar_duel_complete"],
+    activityTypes: ["grammar_scramble_complete", "grammar_workshop_complete", "grammar_surgery_complete", "grammar_roulette_complete", "grammar_duel_complete", "grammar_galaxy_complete"],
     initialMilestone: 5,
   },
   grammar_hot_streak: {

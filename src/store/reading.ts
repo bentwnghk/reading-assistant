@@ -180,6 +180,7 @@ export type GenerationType =
   | "grammar-workshop"
   | "grammar-surgery"
   | "grammar-questions"
+  | "grammar-galaxy"
   | "grammar-lesson"
   | "sentence-analysis"
   | "sentence-worksheet"
@@ -247,16 +248,19 @@ export interface ReadingStore {
   grammarSurgeryHighScore: number;
   grammarRouletteHighScore: number;
   grammarDuelHighScore: number;
+  grammarGalaxyHighScore: number;
   grammarScrambleAccuracy: number;
   grammarWorkshopAccuracy: number;
   grammarSurgeryAccuracy: number;
   grammarRouletteAccuracy: number;
   grammarDuelAccuracy: number;
+  grammarGalaxyAccuracy: number;
   grammarScrambleCompleted: number;
   grammarWorkshopCompleted: number;
   grammarSurgeryCompleted: number;
   grammarRouletteCompleted: number;
   grammarDuelCompleted: number;
+  grammarGalaxyCompleted: number;
   grammarGameAccuracy: number;
   grammarGamesCompleted: number;
   grammarGameCompletedAt: number;
@@ -266,6 +270,7 @@ export interface ReadingStore {
   grammarScrambleChallenges: GrammarScrambleChallenge[];
   grammarWorkshopChallenges: GrammarWorkshopChallenge[];
   grammarGameQuestions: GrammarGameQuestion[];
+  grammarGalaxyChallenges: GrammarGalaxyChallenge[];
   testScore: number;
   testCompleted: boolean;
   testEarnedPoints: number;
@@ -355,6 +360,7 @@ interface ReadingActions {
   setGrammarSurgeryHighScore: (score: number, accuracy: number) => void;
   setGrammarRouletteHighScore: (score: number, accuracy: number) => void;
   setGrammarDuelHighScore: (score: number, accuracy: number) => void;
+  setGrammarGalaxyHighScore: (score: number, accuracy: number) => void;
   setGrammarGameAccuracy: (accuracy: number) => void;
   setGrammarResults: (results: GrammarResultEntry[]) => void;
   // Grammar Games setters — cached AI content
@@ -362,6 +368,7 @@ interface ReadingActions {
   setGrammarScrambleChallenges: (challenges: GrammarScrambleChallenge[]) => void;
   setGrammarWorkshopChallenges: (challenges: GrammarWorkshopChallenge[]) => void;
   setGrammarGameQuestions: (questions: GrammarGameQuestion[]) => void;
+  setGrammarGalaxyChallenges: (challenges: GrammarGalaxyChallenge[]) => void;
   setTestScore: (score: number) => void;
   setTestCompleted: (completed: boolean) => void;
   setTestPoints: (earned: number, total: number) => void;
@@ -448,16 +455,19 @@ const defaultValues: ReadingStore = {
   grammarSurgeryHighScore: 0,
   grammarRouletteHighScore: 0,
   grammarDuelHighScore: 0,
+  grammarGalaxyHighScore: 0,
   grammarScrambleAccuracy: 0,
   grammarWorkshopAccuracy: 0,
   grammarSurgeryAccuracy: 0,
   grammarRouletteAccuracy: 0,
   grammarDuelAccuracy: 0,
+  grammarGalaxyAccuracy: 0,
   grammarScrambleCompleted: 0,
   grammarWorkshopCompleted: 0,
   grammarSurgeryCompleted: 0,
   grammarRouletteCompleted: 0,
   grammarDuelCompleted: 0,
+  grammarGalaxyCompleted: 0,
   grammarGameAccuracy: 0,
   grammarGamesCompleted: 0,
   grammarGameCompletedAt: 0,
@@ -466,6 +476,7 @@ const defaultValues: ReadingStore = {
   grammarScrambleChallenges: [],
   grammarWorkshopChallenges: [],
   grammarGameQuestions: [],
+  grammarGalaxyChallenges: [],
   testScore: 0,
   testCompleted: false,
   testEarnedPoints: 0,
@@ -1174,6 +1185,23 @@ export const useReadingStore = create(
           }
           return newState;
         }),
+      setGrammarGalaxyHighScore: (score, accuracy) =>
+        set((state) => {
+          const count = state.grammarGalaxyCompleted + 1;
+          const newState = {
+            grammarGalaxyHighScore: Math.max(state.grammarGalaxyHighScore, score),
+            grammarGalaxyAccuracy: Math.round(
+              (state.grammarGalaxyAccuracy * state.grammarGalaxyCompleted + accuracy) / count
+            ),
+            grammarGalaxyCompleted: count,
+            updatedAt: Date.now(),
+          };
+          syncToHistoryIfNeeded({ ...state, ...newState });
+          if (currentUserId && state.id) {
+            syncToAPI(state.id, newState);
+          }
+          return newState;
+        }),
       setGrammarGameAccuracy: (accuracy) =>
         set((state) => {
           const count = state.grammarGamesCompleted + 1;
@@ -1229,6 +1257,13 @@ export const useReadingStore = create(
       setGrammarGameQuestions: (questions) =>
         set((state) => {
           const newState = { grammarGameQuestions: questions, updatedAt: Date.now() };
+          syncToHistoryIfNeeded({ ...state, ...newState });
+          if (currentUserId && state.id) syncToAPI(state.id, newState);
+          return newState;
+        }),
+      setGrammarGalaxyChallenges: (challenges) =>
+        set((state) => {
+          const newState = { grammarGalaxyChallenges: challenges, updatedAt: Date.now() };
           syncToHistoryIfNeeded({ ...state, ...newState });
           if (currentUserId && state.id) syncToAPI(state.id, newState);
           return newState;

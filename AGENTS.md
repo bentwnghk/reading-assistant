@@ -404,7 +404,7 @@ The main reading page (`src/app/page.tsx`) is a multi-step workflow driven by `u
 | Glossary | `Glossary.tsx` | Extracted vocabulary with definitions, syllabification, examples, and SRS rating |
 | Collocations | `Collocations.tsx` | AI-extracted chunk-level collocations (pattern, meaning, contrast note, example) stored per-session |
 | Grammar | `Grammar.tsx` | AI grammar topic extraction, interactive quiz, Word export, grammar-specific text highlighting |
-| Grammar Games | `GrammarGames.tsx` | Hub for 5 gamified grammar exercises (see Grammar Games below) |
+| Grammar Games | `GrammarGames.tsx` | Hub for 6 gamified grammar exercises (see Grammar Games below) |
 | Vocabulary Flashcard | `VocabularyFlashcard.tsx` | In-session flashcard review with SRS integration |
 | Vocabulary Quiz | `VocabularyQuiz.tsx` | In-session quiz — word-to-definition / definition-to-word / fill-blank (multiple choice) plus ~1/3 typed `type-blank` questions (graded by `isQuizAnswerCorrect` in `utils/vocabulary.ts`) |
 | Vocabulary Spelling | `VocabularySpelling.tsx` | Spelling game with listen-type, scramble, and fill-blanks modes |
@@ -414,7 +414,7 @@ The main reading page (`src/app/page.tsx`) is a multi-step workflow driven by `u
 | Spelling Battle Results | `SpellingBattleResults.tsx` | Final ranking, tier badges, accuracy, rematch button |
 | Reading Tutor | `ReadingTutorChat.tsx` | AI-powered reading comprehension tutor (accessed via `TutorChatFab.tsx`) |
 
-### Grammar Games (5 games)
+### Grammar Games (6 games)
 
 All games are launched from `GrammarGames.tsx` hub. Each game stores high scores and per-game accuracy in the reading store and persists to `reading_sessions` DB table.
 
@@ -425,6 +425,7 @@ All games are launched from `GrammarGames.tsx` hub. Each game stores high scores
 | Grammar Workshop | `GrammarWorkshop.tsx` | Fill-in-the-blank sentences with word bank (slot-fill challenges). |
 | Grammar Duel | `GrammarDuel.tsx` | Turn-based battle vs AI (easy/medium/hard). Power moves after streak. |
 | Word Scramble | `GrammarWordScramble.tsx` | Reorder scrambled words to form a grammatically correct sentence. |
+| Grammar Galaxy 3D | `GrammarGalaxy.tsx` (+ `grammarGalaxyScene.ts`) | Three.js 3D space-runner: steer a neon starship across 4 lanes and launch through the holographic gate bearing the right word. Raycast click/tap or keyboard/HTML controls. Scanner hint (Practice/Arcade) removes wrong gates; Arcade/Mastery get a 20s per-question timer. Three.js is loaded on demand (`next/dynamic`, `ssr: false`) so the hub bundle is unaffected. |
 
 - **Shared UI**: `GameResultScreen.tsx` provides celebration animations (canvas-confetti), performance tiers, and replay for all games.
 - **Game modes**: Practice (no timer), Arcade (timed), Mastery (target score).
@@ -436,10 +437,10 @@ Grammar data is stored on the `reading_sessions` table:
 - `grammar_quiz` (JSONB) — Quiz questions
 - `grammar_quiz_score`, `grammar_quiz_completed`, `grammar_quiz_earned_points`, `grammar_quiz_total_points`
 - `grammar_highlight_enabled`, `grammar_highlight_topic_id` — Text highlight state
-- Per-game high scores: `grammar_scramble_high_score`, `grammar_workshop_high_score`, `grammar_surgery_high_score`, `grammar_roulette_high_score`, `grammar_duel_high_score`
+- Per-game high scores: `grammar_scramble_high_score`, `grammar_workshop_high_score`, `grammar_surgery_high_score`, `grammar_roulette_high_score`, `grammar_duel_high_score`, `grammar_galaxy_high_score`
 - Per-game accuracy: `grammar_scramble_accuracy`, etc.
 - Per-game completion count: `grammar_scramble_completed`, etc.
-- Challenge caches: `grammar_scramble_challenges`, `grammar_workshop_challenges`, `grammar_game_questions`, `grammar_error_challenges`
+- Challenge caches: `grammar_scramble_challenges`, `grammar_workshop_challenges`, `grammar_game_questions`, `grammar_error_challenges`, `grammar_galaxy_challenges`
 
 ### Grammar Migrations (apply in order)
 
@@ -455,6 +456,7 @@ Grammar data is stored on the `reading_sessions` table:
 10. `scripts/add-grammar-games-achievements.sql` — Grammar games achievement type
 11. `scripts/add-grammar-activities.sql` — Grammar activity types
 12. `scripts/add-grammar-quiz-mode.sql` — Quiz navigation mode
+13. `scripts/add-grammar-galaxy-game.sql` — Grammar Galaxy 3D high score, accuracy, completion count + challenge cache
 
 ### Other Key ReadingAssistant Components
 

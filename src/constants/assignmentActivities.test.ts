@@ -21,6 +21,7 @@ const EMPTY: ActivityContentSnapshot = {
   grammarErrorChallenges: [],
   grammarWorkshopChallenges: [],
   grammarScrambleChallenges: [],
+  grammarGalaxyChallenges: [],
 };
 
 function withOverrides(
@@ -103,12 +104,13 @@ describe("isAssignmentActivityGenerated", () => {
     ).toBe(true);
   });
 
-  it("grammar-game needs ALL five games: one cache per missing game fails the whole activity", () => {
+  it("grammar-game needs ALL six games: one cache per missing game fails the whole activity", () => {
     const allCaches = withOverrides({
       grammarGameQuestions: [{ topicId: "t1" }], // Roulette + Duel share this
       grammarErrorChallenges: [{ topicId: "t1" }],
       grammarWorkshopChallenges: [{ topicId: "t1" }],
       grammarScrambleChallenges: [{ topicId: "t1" }],
+      grammarGalaxyChallenges: [{ topicId: "t1" }],
     });
     expect(isAssignmentActivityGenerated("grammar-game", allCaches)).toBe(true);
 
@@ -117,6 +119,7 @@ describe("isAssignmentActivityGenerated", () => {
       "grammarErrorChallenges",
       "grammarWorkshopChallenges",
       "grammarScrambleChallenges",
+      "grammarGalaxyChallenges",
     ] as const) {
       const caches = { ...allCaches, [missing]: [] };
       expect(isAssignmentActivityGenerated("grammar-game", caches)).toBe(false);
@@ -125,13 +128,14 @@ describe("isAssignmentActivityGenerated", () => {
 });
 
 describe("getMissingGrammarGames", () => {
-  it("lists all five games when nothing was generated", () => {
+  it("lists all six games when nothing was generated", () => {
     expect(getMissingGrammarGames(EMPTY)).toEqual([
       "roulette",
       "duel",
       "surgery",
       "workshop",
       "scramble",
+      "galaxy",
     ]);
   });
 
@@ -143,6 +147,7 @@ describe("getMissingGrammarGames", () => {
       "surgery",
       "workshop",
       "scramble",
+      "galaxy",
     ]);
   });
 
@@ -152,6 +157,7 @@ describe("getMissingGrammarGames", () => {
       grammarErrorChallenges: [{ topicId: "t1" }],
       grammarWorkshopChallenges: [{ topicId: "t1" }],
       grammarScrambleChallenges: [{ topicId: "t1" }],
+      grammarGalaxyChallenges: [{ topicId: "t1" }],
     });
     expect(getMissingGrammarGames(all)).toEqual([]);
   });

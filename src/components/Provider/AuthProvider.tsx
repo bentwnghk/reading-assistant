@@ -326,6 +326,9 @@ function AuthStateManager() {
                   grammarGameQuestions: current.grammarGameQuestions.length
                     ? current.grammarGameQuestions
                     : fullData.grammarGameQuestions ?? [],
+                  grammarGalaxyChallenges: current.grammarGalaxyChallenges.length
+                    ? current.grammarGalaxyChallenges
+                    : fullData.grammarGalaxyChallenges ?? [],
                 })
                 clearPendingFullHydration(sessionToRestore.id)
                 useHistoryStore.getState().hydrate(sessionToRestore.id, fullData)
