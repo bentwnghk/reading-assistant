@@ -89,6 +89,9 @@ const GAME_CONFIG = [
     scoreField: "grammarDuelHighScore" as const,
     accuracyField: "grammarDuelAccuracy" as const,
     badge3d: "bg-gradient-to-r from-orange-500 to-amber-500",
+    // 3D featured-card treatment: a permanent tinted border + a diagonal
+    // gradient in the game's own palette (fire, for the boss-battle arena).
+    cardBg: "border-orange-400/50 bg-gradient-to-br from-orange-500/10 via-amber-500/5 to-red-400/10",
   },
   {
     id: "scramble" as const,
@@ -114,6 +117,7 @@ const GAME_CONFIG = [
     scoreField: "grammarGalaxyHighScore" as const,
     accuracyField: "grammarGalaxyAccuracy" as const,
     badge3d: "bg-gradient-to-r from-indigo-500 to-fuchsia-500",
+    cardBg: "border-indigo-400/50 bg-gradient-to-br from-indigo-500/10 via-fuchsia-500/5 to-cyan-400/10",
   },
 ] as const;
 
@@ -176,9 +180,7 @@ export default function GrammarGames({ onBack: _onBack }: GrammarGamesProps) {
                 "relative flex flex-col gap-3 border rounded-xl p-4 cursor-pointer",
                 "transition-all duration-200 hover:shadow-md",
                 game.cardBorder,
-                game.id === "galaxy"
-                  ? "border-indigo-400/50 bg-gradient-to-br from-indigo-500/10 via-fuchsia-500/5 to-cyan-400/10"
-                  : "bg-card"
+                "cardBg" in game && game.cardBg ? game.cardBg : "bg-card"
               )}
               onClick={() => setActiveGame(game.id)}
             >
