@@ -300,7 +300,7 @@
         },
         "grammarGames": {
           "title": "Grammar Games",
-          "desc": "Reinforce grammar skills through 5 interactive games: Roulette, Surgery, Workshop, Duel, and Scramble. Earn points, track accuracy, and compete on the leaderboard!"
+          "desc": "Reinforce grammar skills through 6 interactive games: Roulette, Surgery, Workshop, Duel 3D, Galaxy 3D, and Scramble. Earn points, track accuracy, and compete on the leaderboard!"
         },
         "vocabularyPage": {
           "title": "My Vocabulary Hub",
@@ -494,7 +494,7 @@
         "bullets": [
           "Flashcards with spaced repetition",
           "4 spelling & vocabulary games",
-          "5 grammar games",
+          "6 grammar games",
           "Multiplayer spelling battles against classmates"
         ],
         "carousel": {
@@ -1458,7 +1458,7 @@
           },
           "games": {
             "name": "Grammar Games",
-            "desc": "Five interactive games: Word Scramble, Grammar Workshop, Error Surgery, Grammar Roulette and Grammar Duel."
+            "desc": "Six interactive games: Word Scramble, Grammar Workshop, Error Surgery, Grammar Roulette, Grammar Duel 3D and Grammar Galaxy 3D."
           },
           "quiz": {
             "name": "Grammar Quiz",
@@ -1641,8 +1641,8 @@
           "streakBonus": "×{{multiplier}}"
         },
         "duel": {
-          "name": "Grammar Duel",
-          "nameZh": "語法對決",
+          "name": "Grammar Duel 3D",
+          "nameZh": "語法對決 3D",
           "description": "Battle a 3D boss — cast the right spell before its charge completes",
           "you": "You",
           "opponent": "Opponent",
@@ -1717,7 +1717,7 @@
               "desc": "Fill in the blank slots with correct words from the word bank. Each slot targets a specific part of speech or grammar pattern."
             },
             "duel": {
-              "name": "Grammar Duel",
+              "name": "Grammar Duel 3D",
               "desc": "Duel a 3D boss in a torch-lit arena. Each answer is a spell tablet: cast the right one to damage the boss before its charge bar fills. Three correct in a row unleashes a Power Move."
             },
             "scramble": {
@@ -4496,7 +4496,7 @@
           },
           "grammarGame": {
             "title": "Grammar Game",
-            "desc": "Average grammar game score. Play Scramble, Workshop, Surgery, Roulette, and Duel to boost your grammar through interactive games!"
+            "desc": "Average grammar game score. Play Scramble, Workshop, Surgery, Roulette, Duel 3D, and Galaxy 3D to boost your grammar through interactive games!"
           }
         },
         "tip": {
@@ -4569,11 +4569,11 @@
           },
           "grammar_games": {
             "name": "Grammar Gamer",
-            "desc": "Play grammar games like Roulette, Surgery, Workshop, Duel, and Scramble to master grammar through fun challenges!"
+            "desc": "Play grammar games like Roulette, Surgery, Workshop, Duel 3D, Galaxy 3D, and Scramble to master grammar through fun challenges!"
           },
           "grammar_hot_streak": {
             "name": "Grammar on Fire",
-            "desc": "Get 5 correct answers in a row within a single grammar game — Roulette, Surgery, Workshop, Duel, or Scramble. Keep the streak alive to unlock higher milestones!"
+            "desc": "Get 5 correct answers in a row within a single grammar game — Roulette, Surgery, Workshop, Duel 3D, Galaxy 3D, or Scramble. Keep the streak alive to unlock higher milestones!"
           },
           "ai_tutor_questions": {
             "name": "Curious Learner",
@@ -4686,7 +4686,7 @@
       "grammar_games": {
         "name": "Grammar Gamer",
         "description": "Play {{count}} grammar games",
-        "hint": "Play grammar games like Roulette, Surgery, Workshop, Duel, and Scramble"
+        "hint": "Play grammar games like Roulette, Surgery, Workshop, Duel 3D, Galaxy 3D, and Scramble"
       },
       "grammar_hot_streak": {
         "name": "Grammar on Fire",

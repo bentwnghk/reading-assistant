@@ -258,7 +258,7 @@ Practice grammar through fun, interactive games — all generated from your read
 | 🎡 **Grammar Roulette** | Spinning wheel selects a grammar topic; answer MCQs to score |
 | 🏥 **Error Surgery** | Identify and fix the grammar error in AI-generated sentences |
 | 🔧 **Grammar Workshop** | Fill-in-the-blank with draggable word bank challenges |
-| ⚔️ **Grammar Duel** | Turn-based battle vs AI — earn power moves after streaks |
+| ⚔️ **Grammar Duel 3D** | 3D boss battle vs AI — answer with spell tablets, earn power moves after streaks |
 | 🔀 **Word Scramble** | Reorder scrambled words into grammatically correct sentences |
 | 🚀 **Grammar Galaxy 3D** | Three.js endless space-runner: gate walls stream at your neon starship — steer into the right lane and hit Launch! for a speed bonus |
 
