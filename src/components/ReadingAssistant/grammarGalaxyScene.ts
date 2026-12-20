@@ -22,6 +22,15 @@
  */
 import * as THREE from "three";
 import { GALAXY_APPROACH_DISTANCE } from "./grammarGalaxyScore";
+import {
+  clamp01,
+  damp,
+  easeOutBack,
+  easeOutCubic,
+  makeGlowTexture,
+  roundRectPath,
+  wrapLines,
+} from "./grammar3dShared";
 
 export interface GalaxySceneCallbacks {
   /** The nearest gate wall reached the ship plane — `lane` is the ship's lane. */
@@ -117,68 +126,6 @@ interface Shockwave {
   active: boolean;
 }
 
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-const easeOutBack = (t: number) => {
-  const c1 = 1.70158;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-};
-const damp = (current: number, target: number, lambda: number, dt: number) =>
-  THREE.MathUtils.lerp(current, target, 1 - Math.exp(-lambda * dt));
-
-function roundRectPath(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
-}
-
-function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let line = "";
-  for (const word of words) {
-    const test = line ? `${line} ${word}` : word;
-    if (!line || ctx.measureText(test).width <= maxWidth) {
-      line = test;
-    } else {
-      lines.push(line);
-      line = word;
-    }
-  }
-  if (line) lines.push(line);
-  return lines.length > 0 ? lines : [text];
-}
-
-/** Procedural soft radial glow used for nebula sprites, engine glow and shine. */
-function makeGlowTexture(): THREE.CanvasTexture {
-  const size = 128;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, "rgba(255,255,255,1)");
-  g.addColorStop(0.28, "rgba(255,255,255,0.55)");
-  g.addColorStop(0.62, "rgba(255,255,255,0.14)");
-  g.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
 
 /** Procedural synthwave grid tile (transparent background, glowing lines). */
 function makeGridTexture(): THREE.CanvasTexture {

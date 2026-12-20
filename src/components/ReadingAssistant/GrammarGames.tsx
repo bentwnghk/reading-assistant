@@ -26,18 +26,17 @@ import GrammarWordScramble from "./GrammarWordScramble";
 import GrammarWorkshop from "./GrammarWorkshop";
 import GrammarErrorSurgery from "./GrammarErrorSurgery";
 import GrammarRoulette from "./GrammarRoulette";
-import GrammarDuel from "./GrammarDuel";
 
-// The 3D game pulls in Three.js — load it on demand so the hub (and the rest of
-// the reading page) doesn't pay for the 3D engine until the student opens it.
-const GrammarGalaxy = dynamic(() => import("./GrammarGalaxy"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
-      <LoaderCircle className="h-6 w-6 animate-spin text-primary" />
-    </div>
-  ),
-});
+// The two 3D games pull in Three.js — load them on demand so the hub (and the
+// rest of the reading page) doesn't pay for the 3D engine until the student
+// opens one.
+const GameLoader = () => (
+  <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+    <LoaderCircle className="h-6 w-6 animate-spin text-primary" />
+  </div>
+);
+const GrammarGalaxy = dynamic(() => import("./GrammarGalaxy"), { ssr: false, loading: GameLoader });
+const GrammarDuel = dynamic(() => import("./GrammarDuel"), { ssr: false, loading: GameLoader });
 
 type ActiveGame = "scramble" | "workshop" | "surgery" | "roulette" | "duel" | "galaxy" | null;
 
@@ -89,6 +88,7 @@ const GAME_CONFIG = [
     descKey: "reading.grammar.games.duel.description",
     scoreField: "grammarDuelHighScore" as const,
     accuracyField: "grammarDuelAccuracy" as const,
+    badge3d: "bg-gradient-to-r from-orange-500 to-amber-500",
   },
   {
     id: "scramble" as const,
@@ -113,6 +113,7 @@ const GAME_CONFIG = [
     descKey: "reading.grammar.games.galaxy.description",
     scoreField: "grammarGalaxyHighScore" as const,
     accuracyField: "grammarGalaxyAccuracy" as const,
+    badge3d: "bg-gradient-to-r from-indigo-500 to-fuchsia-500",
   },
 ] as const;
 
@@ -188,8 +189,8 @@ export default function GrammarGames({ onBack: _onBack }: GrammarGamesProps) {
                 <div className="flex-1 min-w-0">
                   <h4 className="font-semibold text-sm leading-tight flex items-center gap-1.5">
                     {t(game.nameKey)}
-                    {game.id === "galaxy" && (
-                      <Badge className="bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white text-[9px] px-1.5 py-0 leading-4">
+                    {"badge3d" in game && game.badge3d && (
+                      <Badge className={cn("text-white text-[9px] px-1.5 py-0 leading-4", game.badge3d)}>
                         3D
                       </Badge>
                     )}
