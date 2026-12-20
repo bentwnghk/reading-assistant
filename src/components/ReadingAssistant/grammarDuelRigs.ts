@@ -4,30 +4,13 @@
  * Every model is built from primitives facing local +x with its feet on
  * y = 0, so the hero and the boss only differ by where the scene places them
  * and how it turns them toward the camera. Materials are registered on the
- * rig so the scene can flash them white on a hit; named parts (sword arm,
- * club arm, neck, jaw, wings, tail) are the joints the scene animates.
+ * rig (`Rig` in grammar3dShared) so the scene can flash them white on a hit;
+ * named parts (sword arm, club arm, neck, jaw, wings, tail) are the joints the
+ * scene animates.
  */
 import * as THREE from "three";
+import { Rig, type ActorRig } from "./grammar3dShared";
 import type { BossTier } from "./grammarDuelBoss";
-
-interface MatOptions {
-  emissive?: number;
-  emissiveIntensity?: number;
-  roughness?: number;
-  metalness?: number;
-  flatShading?: boolean;
-  transparent?: boolean;
-  opacity?: number;
-  side?: THREE.Side;
-}
-
-export interface ActorRig {
-  root: THREE.Group;
-  /** Every lit material of the rig, with its resting emissive kept alongside. */
-  mats: THREE.MeshStandardMaterial[];
-  baseEmissive: THREE.Color[];
-  baseIntensity: number[];
-}
 
 export interface HeroRig extends ActorRig {
   swordArm: THREE.Group;
@@ -47,43 +30,6 @@ export interface BossRig extends ActorRig {
   tail: THREE.Group[];
   /** Eyes: always emissive, glow harder while charging. */
   eyeMats: THREE.MeshStandardMaterial[];
-}
-
-/** Accumulates parts and materials so nothing leaks when the rig is disposed. */
-class Rig {
-  root = new THREE.Group();
-  mats: THREE.MeshStandardMaterial[] = [];
-  baseEmissive: THREE.Color[] = [];
-  baseIntensity: number[] = [];
-
-  mat(color: number, opts: MatOptions = {}): THREE.MeshStandardMaterial {
-    const m = new THREE.MeshStandardMaterial({
-      color,
-      roughness: 0.75,
-      metalness: 0.05,
-      ...opts,
-    });
-    this.mats.push(m);
-    this.baseEmissive.push(m.emissive.clone());
-    this.baseIntensity.push(m.emissiveIntensity);
-    return m;
-  }
-
-  add<T extends THREE.Object3D>(obj: T, parent: THREE.Object3D = this.root, x = 0, y = 0, z = 0): T {
-    obj.position.set(x, y, z);
-    parent.add(obj);
-    return obj;
-  }
-
-  /** An unregistered material (eyes are driven directly, never flash-white). */
-  eyeMat(color: number, intensity: number): THREE.MeshStandardMaterial {
-    return new THREE.MeshStandardMaterial({
-      color,
-      emissive: color,
-      emissiveIntensity: intensity,
-      roughness: 0.3,
-    });
-  }
 }
 
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
@@ -393,15 +339,4 @@ export function buildBoss(tier: BossTier): BossRig {
     tail: parts.tail,
     eyeMats: parts.eyes,
   };
-}
-
-/** Releases every geometry / material the rig created (the scene removes it from the graph). */
-export function disposeRig(rig: ActorRig): void {
-  rig.root.traverse((obj) => {
-    const mesh = obj as THREE.Mesh;
-    mesh.geometry?.dispose();
-    const mat = (mesh as unknown as { material?: THREE.Material | THREE.Material[] }).material;
-    if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-    else mat?.dispose();
-  });
 }

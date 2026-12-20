@@ -1,10 +1,11 @@
 /**
  * Shared procedural helpers for the Three.js grammar games (Grammar Galaxy,
- * Grammar Duel boss battle).
+ * Grammar Duel boss battle, Error Surgery operating theatre).
  *
- * Pure canvas / math utilities with no game state, so every 3D grammar scene
- * draws its text cards and glows the same way. Anything game-specific (scene
- * layout, pacing, scoring) stays in the game's own modules.
+ * Pure canvas / math / rig utilities with no game state, so every 3D grammar
+ * scene draws its text cards and glows the same way and builds its characters
+ * from the same material-tracking base. Anything game-specific (scene layout,
+ * pacing, scoring) stays in the game's own modules.
  */
 import * as THREE from "three";
 
@@ -106,4 +107,118 @@ export function fitText(
   lines = wrapLines(ctx, text, maxWidth).slice(0, maxLines);
   lineH = size * 1.12;
   return { size, lines, lineH };
+}
+
+/** A rounded rectangle centred on the origin, ready for `ExtrudeGeometry`. */
+export function roundedRect(w: number, h: number, r: number): THREE.Shape {
+  const s = new THREE.Shape();
+  const x = -w / 2;
+  const y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r);
+  s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+// ── WebGL availability ───────────────────────────────────────────────────────
+
+let webglSupport: boolean | null = null;
+
+/**
+ * Whether this device can render the 3D grammar scenes (cached). False in
+ * jsdom, on servers and on devices without WebGL — the caller then keeps its
+ * 2D layout.
+ */
+export function canUseWebGL(): boolean {
+  if (webglSupport !== null) return webglSupport;
+  try {
+    if (typeof document === "undefined") return false;
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    if (!gl) {
+      webglSupport = false;
+      return false;
+    }
+    // Release the probe context — browsers cap live WebGL contexts per page.
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    webglSupport = true;
+  } catch {
+    webglSupport = false;
+  }
+  return webglSupport;
+}
+
+// ── Procedural character rigs ────────────────────────────────────────────────
+
+interface MatOptions {
+  emissive?: number;
+  emissiveIntensity?: number;
+  roughness?: number;
+  metalness?: number;
+  flatShading?: boolean;
+  transparent?: boolean;
+  opacity?: number;
+  side?: THREE.Side;
+}
+
+export interface ActorRig {
+  root: THREE.Group;
+  /** Every lit material of the rig, with its resting emissive kept alongside. */
+  mats: THREE.MeshStandardMaterial[];
+  baseEmissive: THREE.Color[];
+  baseIntensity: number[];
+}
+
+/** Accumulates parts and materials so nothing leaks when the rig is disposed. */
+export class Rig {
+  root = new THREE.Group();
+  mats: THREE.MeshStandardMaterial[] = [];
+  baseEmissive: THREE.Color[] = [];
+  baseIntensity: number[] = [];
+
+  mat(color: number, opts: MatOptions = {}): THREE.MeshStandardMaterial {
+    const m = new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.75,
+      metalness: 0.05,
+      ...opts,
+    });
+    this.mats.push(m);
+    this.baseEmissive.push(m.emissive.clone());
+    this.baseIntensity.push(m.emissiveIntensity);
+    return m;
+  }
+
+  add<T extends THREE.Object3D>(obj: T, parent: THREE.Object3D = this.root, x = 0, y = 0, z = 0): T {
+    obj.position.set(x, y, z);
+    parent.add(obj);
+    return obj;
+  }
+
+  /** An unregistered material (eyes are driven directly, never flash-white). */
+  eyeMat(color: number, intensity: number): THREE.MeshStandardMaterial {
+    return new THREE.MeshStandardMaterial({
+      color,
+      emissive: color,
+      emissiveIntensity: intensity,
+      roughness: 0.3,
+    });
+  }
+}
+
+/** Releases every geometry / material the rig created (the scene removes it from the graph). */
+export function disposeRig(rig: ActorRig): void {
+  rig.root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    mesh.geometry?.dispose();
+    const mat = (mesh as unknown as { material?: THREE.Material | THREE.Material[] }).material;
+    if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+    else mat?.dispose();
+  });
 }

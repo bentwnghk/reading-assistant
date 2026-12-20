@@ -57,8 +57,12 @@ const sceneMock = vi.hoisted(() => ({
   instances: [] as SceneMock[],
 }));
 
-vi.mock("./grammarDuelScene", () => ({
+vi.mock("./grammar3dShared", () => ({
+  // Loading the real module would pull Three.js into jsdom for one probe.
   canUseWebGL: () => sceneMock.webgl,
+}));
+
+vi.mock("./grammarDuelScene", () => ({
   DuelScene: class {
     setBossTier = vi.fn();
     showRunes = vi.fn();

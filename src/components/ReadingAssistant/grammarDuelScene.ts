@@ -25,40 +25,24 @@
  */
 import * as THREE from "three";
 import { BOSS_TIERS, type BossTier, type BossTierSpec, type DuelOutcome } from "./grammarDuelBoss";
-import { clamp01, damp, easeOutBack, easeOutCubic, fitText, makeGlowTexture, roundRectPath } from "./grammar3dShared";
+import {
+  clamp01,
+  damp,
+  disposeRig,
+  easeOutBack,
+  easeOutCubic,
+  fitText,
+  makeGlowTexture,
+  roundRectPath,
+  roundedRect,
+  type ActorRig,
+} from "./grammar3dShared";
 import { buildArena, STAGE_Y, updateArena, type Arena } from "./grammarDuelArena";
-import { buildBoss, buildHero, disposeRig, type ActorRig, type BossRig, type HeroRig } from "./grammarDuelRigs";
+import { buildBoss, buildHero, type BossRig, type HeroRig } from "./grammarDuelRigs";
 
 export interface DuelSceneCallbacks {
   /** A spell tablet was tapped/clicked while the round is still open. */
   onRunePick?: (index: number) => void;
-}
-
-// ── WebGL availability ───────────────────────────────────────────────────────
-
-let webglSupport: boolean | null = null;
-
-/**
- * Whether this device can render the 3D arena (cached). False in jsdom, on
- * servers and on devices without WebGL — the caller then keeps the 2D duel.
- */
-export function canUseWebGL(): boolean {
-  if (webglSupport !== null) return webglSupport;
-  try {
-    if (typeof document === "undefined") return false;
-    const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
-    if (!gl) {
-      webglSupport = false;
-      return false;
-    }
-    // Release the probe context — browsers cap live WebGL contexts per page.
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    webglSupport = true;
-  } catch {
-    webglSupport = false;
-  }
-  return webglSupport;
 }
 
 // ── Layout ───────────────────────────────────────────────────────────────────
@@ -216,22 +200,6 @@ interface Action {
   kind: "cast" | "hit" | "guard" | "ko" | "windup" | "release" | "stagger";
   t: number;
   power: number;
-}
-
-function roundedRect(w: number, h: number, r: number): THREE.Shape {
-  const s = new THREE.Shape();
-  const x = -w / 2;
-  const y = -h / 2;
-  s.moveTo(x + r, y);
-  s.lineTo(x + w - r, y);
-  s.quadraticCurveTo(x + w, y, x + w, y + r);
-  s.lineTo(x + w, y + h - r);
-  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  s.lineTo(x + r, y + h);
-  s.quadraticCurveTo(x, y + h, x, y + h - r);
-  s.lineTo(x, y + r);
-  s.quadraticCurveTo(x, y, x + r, y);
-  return s;
 }
 
 // ── Scene ────────────────────────────────────────────────────────────────────

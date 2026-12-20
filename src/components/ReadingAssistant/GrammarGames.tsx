@@ -24,12 +24,11 @@ import { Button } from "@/components/ui/button";
 import GuideDialog from "@/components/Internal/GuideDialog";
 import GrammarWordScramble from "./GrammarWordScramble";
 import GrammarWorkshop from "./GrammarWorkshop";
-import GrammarErrorSurgery from "./GrammarErrorSurgery";
 import GrammarRoulette from "./GrammarRoulette";
 
-// The two 3D games pull in Three.js — load them on demand so the hub (and the
-// rest of the reading page) doesn't pay for the 3D engine until the student
-// opens one.
+// The three 3D games pull in Three.js — load them on demand so the hub (and
+// the rest of the reading page) doesn't pay for the 3D engine until the
+// student opens one.
 const GameLoader = () => (
   <div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
     <LoaderCircle className="h-6 w-6 animate-spin text-primary" />
@@ -37,6 +36,7 @@ const GameLoader = () => (
 );
 const GrammarGalaxy = dynamic(() => import("./GrammarGalaxy"), { ssr: false, loading: GameLoader });
 const GrammarDuel = dynamic(() => import("./GrammarDuel"), { ssr: false, loading: GameLoader });
+const GrammarErrorSurgery = dynamic(() => import("./GrammarErrorSurgery"), { ssr: false, loading: GameLoader });
 
 type ActiveGame = "scramble" | "workshop" | "surgery" | "roulette" | "duel" | "galaxy" | null;
 
@@ -64,6 +64,10 @@ const GAME_CONFIG = [
     descKey: "reading.grammar.games.surgery.description",
     scoreField: "grammarSurgeryHighScore" as const,
     accuracyField: "grammarSurgeryAccuracy" as const,
+    badge3d: "bg-gradient-to-r from-red-500 to-teal-500",
+    // 3D featured-card treatment (same as Duel / Galaxy): a permanent tinted
+    // border + a diagonal gradient in the game's palette (red theatre, teal hologram).
+    cardBg: "border-red-400/50 bg-gradient-to-br from-red-500/10 via-rose-500/5 to-teal-400/10",
   },
   {
     id: "workshop" as const,

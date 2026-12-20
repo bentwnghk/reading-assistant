@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshCw, Stethoscope, LoaderCircle } from "lucide-react";
+import { RefreshCw, Stethoscope, ScanLine, Syringe, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useReadingStore } from "@/store/reading";
 import useReadingAssistant from "@/hooks/useReadingAssistant";
@@ -24,6 +24,20 @@ import {
 import { logActivity } from "@/utils/activityLogger";
 import { playSfx } from "@/utils/sfx";
 import GameResultScreen from "./GameResultScreen";
+import { SurgeryScene } from "./grammarSurgeryScene";
+import { canUseWebGL } from "./grammar3dShared";
+import { moveScanCursor, splitSentenceTokens } from "./grammarSurgeryLayout";
+
+/** Seconds per round in Arcade / Mastery — also the denominator of the Arcade time bonus. */
+const ROUND_SECONDS = 20;
+
+/** Neon accent per answer (A–D) for the HTML chips — matches the 3D implant rims. */
+const ANSWER_STYLES = [
+  { border: "border-cyan-400/70", dot: "bg-cyan-400" },
+  { border: "border-fuchsia-400/70", dot: "bg-fuchsia-400" },
+  { border: "border-amber-400/70", dot: "bg-amber-400" },
+  { border: "border-lime-400/70", dot: "bg-lime-400" },
+] as const;
 
 function shuffleArray<T>(arr: T[]): T[] {
   const a = [...arr];
@@ -108,7 +122,7 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
   const [streak, setStreak] = useState(0);
   const [maxStreak, setMaxStreak] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(20);
+  const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS);
   const isGenerating = !!activeGenerations["grammar-surgery"];
   const isAutoGenerating = isGenerating && challenges.length === 0;
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -124,14 +138,34 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
   // banner components remount (replaying their one-shot animations) per answer.
   const [lastBreakdown, setLastBreakdown] = useState<(PointBreakdown & { seq: number }) | null>(null);
   const [milestone, setMilestone] = useState<{ streak: number; seq: number } | null>(null);
-  // `bestBefore` snapshots the store best at game start (the store only keeps
-  // a max); the ref makes the in-game banner a one-shot per game, and the
+  // `bestBefore` snapshots the store best at game start (the store only keeps a
+  // max); the ref makes the in-game banner a one-shot per game, and the
   // snapshot freezes `isNewHigh` for the result screen (recomputing it from
   // the store would self-cancel once the completion effect raises the best).
   const [bestBefore, setBestBefore] = useState(0);
   const [newBestSeq, setNewBestSeq] = useState(0);
   const newBestFiredRef = useRef(false);
   const fxSeqRef = useRef(0);
+
+  // 3D operating theatre. `use3D` is decided when a game starts (WebGL probe)
+  // and drops to false if the scene cannot be created — the 2D layout below is
+  // a complete fallback, so play is never blocked by a missing GPU.
+  const [use3D, setUse3D] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const sceneRef = useRef<SurgeryScene | null>(null);
+  const [sceneEpoch, setSceneEpoch] = useState(0);
+  // The round the sentence cards / the outcome were last staged for (-1 = none yet).
+  const sentenceSpawnedForRef = useRef(-1);
+  const resolvedForRoundRef = useRef(-1);
+  // Scene callbacks → latest handlers (assigned every render).
+  const wordHandlerRef = useRef<(tokenIndex: number) => void>(() => {});
+  const trayHandlerRef = useRef<(optionIndex: number) => void>(() => {});
+  // The fix the player picked this round (index into correctionOptions; null = none / timed out).
+  const [pickedIndex, setPickedIndex] = useState<number | null>(null);
+  // Keyboard scanner cursor (token index) — mirrored into the scene as a hover.
+  const [cursor, setCursor] = useState<number | null>(null);
+  // Replayed per wrong answer / timeout: the one-shot red hurt flash over the theatre.
+  const [hurt, setHurt] = useState<{ seq: number } | null>(null);
 
   // ── Sync store cache → local challenges ──────────────────────────────────
   useEffect(() => {
@@ -149,9 +183,18 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Bound the hurt flash's lifetime (also covers reduced-motion, where the
+  // CSS animation that normally fades it out is disabled).
+  useEffect(() => {
+    if (!hurt) return;
+    const tm = setTimeout(() => setHurt(null), 700);
+    return () => clearTimeout(tm);
+  }, [hurt]);
+
   const currentChallenge = challenges[roundIndex] ?? null;
   currentChallengeRef.current = currentChallenge;
   const topicName = grammarTopics.find((t) => t.id === currentChallenge?.topicId)?.name ?? "";
+  const words = currentChallenge ? splitSentenceTokens(currentChallenge.sentence) : [];
 
   // ── Build correction options for the selected error word ─────────────────
   const buildCorrectionOptions = useCallback((challenge: ErrorSurgeryChallenge): string[] => {
@@ -192,6 +235,9 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
       correct: isCorrect,
     });
 
+    // Which implant was picked — the scene stages it, the chips colour it.
+    setPickedIndex(correctionOptions.indexOf(correction));
+
     if (isCorrect) {
       const newStreak = streak + 1;
       const breakdown = computeSurgeryPoints({ arcade: mode === "arcade", timeLeft, newStreak });
@@ -229,10 +275,11 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
     setResult(isCorrect ? "correct" : "incorrect");
     setShowOptions(false);
     // Auto-advance + Continue button handled by useFeedbackAdvance.
-  }, [currentChallenge, selectedWord, streak, score, bestBefore, roundIndex, mode, timeLeft]);
+  }, [currentChallenge, selectedWord, streak, score, bestBefore, roundIndex, mode, timeLeft, correctionOptions]);
 
   const startGame = useCallback(() => {
     if (challenges.length === 0) return;
+    setUse3D(canUseWebGL());
     setRoundIndex(0);
     setScore(0);
     setStreak(0);
@@ -242,9 +289,13 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
     setSelectedSpan(null);
     setResult("pending");
     setShowOptions(false);
-    setTimeLeft(20);
+    setPickedIndex(null);
+    setCursor(null);
+    setHurt(null);
+    setTimeLeft(ROUND_SECONDS);
     setLastBreakdown(null);
     setMilestone(null);
+    resolvedForRoundRef.current = -1;
     // Snapshot via getState() — startGame's closure would otherwise capture a
     // stale best across consecutive games.
     setBestBefore(useReadingStore.getState().grammarSurgeryHighScore);
@@ -263,7 +314,9 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
       setSelectedWord(null);
       setSelectedSpan(null);
       setResult("pending");
-      setTimeLeft(20);
+      setPickedIndex(null);
+      setCursor(null);
+      setTimeLeft(ROUND_SECONDS);
     }
   }, [roundIndex, challenges.length]);
 
@@ -350,6 +403,168 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameStatus]);
 
+  // ══ 3D operating theatre ═════════════════════════════════════════════════
+  // Every effect below is a no-op without a scene (`sceneRef.current` is null
+  // in the 2D layout), so the rules above never branch on the layout.
+
+  // ── Scene lifecycle (only while playing in 3D — disposed on results) ──
+  useEffect(() => {
+    if (gameStatus !== "playing" || !use3D) return;
+    const el = containerRef.current;
+    if (!el) return;
+    let scene: SurgeryScene | null = null;
+    try {
+      scene = new SurgeryScene(el, {
+        onWordPick: (index) => wordHandlerRef.current(index),
+        onTrayPick: (index) => trayHandlerRef.current(index),
+      });
+    } catch (err) {
+      console.error("Error Surgery: WebGL initialisation failed", err);
+      scene?.dispose();
+      setUse3D(false);
+      return;
+    }
+    sceneRef.current = scene;
+    sentenceSpawnedForRef.current = -1;
+    setSceneEpoch((n) => n + 1);
+    return () => {
+      sceneRef.current = null;
+      scene?.dispose();
+    };
+  }, [gameStatus, use3D]);
+
+  // Spawn the round's word cards once per round (also after a scene
+  // re-creation, via sceneEpoch).
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene || gameStatus !== "playing" || !currentChallenge) return;
+    if (sentenceSpawnedForRef.current === roundIndex) return;
+    sentenceSpawnedForRef.current = roundIndex;
+    scene.showSentence(splitSentenceTokens(currentChallenge.sentence));
+  }, [roundIndex, gameStatus, currentChallenge, sceneEpoch]);
+
+  // Mirror the diagnosis into the hologram.
+  useEffect(() => {
+    sceneRef.current?.setSelectedSpan(selectedSpan);
+  }, [selectedSpan, sceneEpoch]);
+
+  // Mirror the instrument tray. Once the round is decided, `resolveRound`
+  // owns the implants (the component hides its own panel at that moment).
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene || result !== "pending") return;
+    if (showOptions && correctionOptions.length > 0) scene.showTray(correctionOptions);
+    else scene.hideTray();
+  }, [showOptions, correctionOptions, result, sceneEpoch]);
+
+  // Mirror the clock into the vitals monitor (1 = full time, 0 = none; null = untimed).
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const timed = gameStatus === "playing" && mode !== "practice" && result === "pending";
+    scene.setVitals(timed ? timeLeft / ROUND_SECONDS : null);
+  }, [timeLeft, mode, result, gameStatus, sceneEpoch]);
+
+  // ── Stage the resolved round — exactly once per round ────────────────────
+  // Driven by an effect on `result`, never from inside the timeout path's
+  // `setTimeLeft` updater (StrictMode double-invokes that). Both ways a round
+  // can end — a picked fix or a timeout — flip `result`, so this is the one
+  // site; `pickedIndex` tells them apart.
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene || gameStatus !== "playing" || result === "pending") return;
+    if (resolvedForRoundRef.current === roundIndex) return;
+    resolvedForRoundRef.current = roundIndex;
+    if (!currentChallenge) return;
+    const tokens = splitSentenceTokens(currentChallenge.sentence);
+    const correctSpan = computeErrorSpan(tokens, currentChallenge.errorWord);
+    const correctIndex = correctionOptions.indexOf(currentChallenge.correction);
+    const outcome = result === "correct" ? "correct" : pickedIndex != null ? "wrong" : "timeout";
+    if (outcome !== "correct") setHurt((h) => ({ seq: (h?.seq ?? 0) + 1 }));
+    scene.resolveRound(outcome, correctSpan, pickedIndex, correctIndex >= 0 ? correctIndex : null);
+  }, [result, gameStatus, roundIndex, currentChallenge, correctionOptions, pickedIndex]);
+
+  // The keyboard scanner's cursor is shown as a hover on the card.
+  useEffect(() => {
+    sceneRef.current?.setHover(cursor);
+  }, [cursor, sceneEpoch]);
+
+  // ── Scene callbacks (read the live state through render-synced mirrors) ──
+  const resultRef = useRef(result);
+  resultRef.current = result;
+  const showOptionsRef = useRef(showOptions);
+  showOptionsRef.current = showOptions;
+  const correctionOptionsRef = useRef(correctionOptions);
+  correctionOptionsRef.current = correctionOptions;
+  const wordsRef = useRef(words);
+  wordsRef.current = words;
+  const cursorRef = useRef(cursor);
+  cursorRef.current = cursor;
+
+  wordHandlerRef.current = (tokenIndex) => {
+    const tokens = wordsRef.current;
+    const word = tokens[tokenIndex];
+    if (word == null || resultRef.current !== "pending") return;
+    playSfx("tick");
+    handleWordClick(word, tokenIndex, tokens);
+  };
+  trayHandlerRef.current = (optionIndex) => {
+    const option = correctionOptionsRef.current[optionIndex];
+    if (option == null || resultRef.current !== "pending" || !showOptionsRef.current) return;
+    handleCorrectionSelect(option);
+  };
+
+  // ── Keyboard: ← → move the scanner, Enter / Space scan it, 1–4 pick the fix ──
+  const moveCursor = useCallback((dir: -1 | 1) => {
+    const next = moveScanCursor(cursorRef.current, dir, wordsRef.current.length);
+    cursorRef.current = next;
+    setCursor(next);
+    playSfx("tick");
+  }, []);
+
+  const scanCursorWord = useCallback(() => {
+    const tokens = wordsRef.current;
+    if (tokens.length === 0) return;
+    let index = cursorRef.current;
+    if (index == null) {
+      index = 0;
+      cursorRef.current = 0;
+      setCursor(0);
+    }
+    handleWordClick(tokens[index], index, tokens);
+  }, [handleWordClick]);
+
+  const keyHandlersRef = useRef({ move: moveCursor, scan: scanCursorWord });
+  keyHandlersRef.current = { move: moveCursor, scan: scanCursorWord };
+
+  useEffect(() => {
+    if (gameStatus !== "playing" || !use3D) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      // A focused button (a chip, Continue) handles its own Enter / Space.
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON" || target?.isContentEditable) return;
+      if (["1", "2", "3", "4"].includes(e.key)) {
+        const index = Number(e.key) - 1;
+        if (!showOptionsRef.current || resultRef.current !== "pending" || correctionOptionsRef.current[index] == null) return;
+        e.preventDefault();
+        trayHandlerRef.current(index);
+        return;
+      }
+      if (resultRef.current !== "pending") return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        keyHandlersRef.current.move(e.key === "ArrowLeft" ? -1 : 1);
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        keyHandlersRef.current.scan();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [gameStatus, use3D]);
+
   const handleGenerateNew = async () => {
     const tid = toast.info(t("reading.grammar.games.generatingWait"), { duration: Infinity, position: "bottom-right" });
     try {
@@ -433,9 +648,159 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
 
   // ── Playing ───────────────────────────────────────────────────────────────
   if (!currentChallenge) return null;
-  const words = currentChallenge.sentence.split(/\s+/).filter(Boolean);
   const errorSpan = computeErrorSpan(words, currentChallenge.errorWord);
+  const feedback = result !== "pending" ? (
+    <AnswerFeedback
+      isCorrect={result === "correct"}
+      explanation={`${currentChallenge.errorWord} → ${currentChallenge.correction}. ${currentChallenge.explanation}`}
+      canContinue={canContinue}
+      onContinue={continueNow}
+    />
+  ) : null;
 
+  // ── Playing: 3D operating theatre ────────────────────────────────────────
+  if (use3D) {
+    const trayOpen = showOptions && result === "pending";
+    // The chips stay during the feedback so the player sees which fix was right.
+    const showChips = correctionOptions.length > 0 && (showOptions || result !== "pending");
+    return (
+      <div className="relative space-y-3">
+        {milestone && (
+          <MilestoneBanner
+            key={`mb-${milestone.seq}`}
+            message={t("reading.grammar.games.fx.milestone", { count: milestone.streak })}
+          />
+        )}
+        {newBestSeq > 0 && (
+          <MilestoneBanner
+            key={`nb-${newBestSeq}`}
+            message={t("reading.grammar.games.fx.newBest")}
+            className="top-12"
+          />
+        )}
+        <div className="flex items-center justify-between">
+          <GameBackButton onBack={onBack} />
+          <div className="flex items-center gap-3">
+            {mode !== "practice" && (
+              <span className={cn(
+                "text-lg font-bold tabular-nums",
+                timeLeft <= 3
+                  ? "text-red-500 animate-urgent-pulse"
+                  : timeLeft <= 7
+                    ? "text-red-500 animate-pulse"
+                    : "text-muted-foreground"
+              )}>
+                {timeLeft}s
+              </span>
+            )}
+            <StreakFlame streak={streak} fxPrefix={GRAMMAR_FX} />
+            <span className="text-xs font-semibold text-muted-foreground"><AnimatedScore value={score} /> pts</span>
+          </div>
+        </div>
+
+        <Progress value={(roundIndex / challenges.length) * 100} className="h-1.5" />
+        <div className="flex items-center justify-between gap-2">
+          <Badge variant="outline" className="text-xs">{topicName}</Badge>
+          <span className="text-xs text-muted-foreground">{roundIndex + 1} / {challenges.length}</span>
+        </div>
+
+        {/* The step: scan the error word, then pick the fix */}
+        <div
+          className={cn(
+            "flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium",
+            trayOpen
+              ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/10 dark:text-amber-200"
+              : "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/10 dark:text-red-400",
+          )}
+        >
+          {trayOpen ? <Syringe className="h-4 w-4 shrink-0" /> : <ScanLine className="h-4 w-4 shrink-0" />}
+          <span>
+            {trayOpen
+              ? t("reading.grammar.games.surgery.replaceWith", { word: selectedWord })
+              : t("reading.grammar.games.surgery.tap")}
+          </span>
+        </div>
+
+        {/* Theatre */}
+        <div className="relative select-none overflow-hidden rounded-2xl border-2 border-teal-400/40 bg-[#061318] shadow-[0_0_45px_-14px_rgba(45,212,191,0.9)]">
+          <div
+            ref={containerRef}
+            className="h-[400px] w-full sm:h-[460px] lg:h-[500px]"
+            role="img"
+            aria-label={t("reading.grammar.games.surgery.theatre")}
+          />
+
+          {/* Hurt flash — red vignette when the sentence gets worse */}
+          {hurt && (
+            <div
+              key={`hurt-${hurt.seq}`}
+              className="pointer-events-none absolute inset-0 z-30 animate-hurt-flash bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(239,68,68,0.5)_100%)]"
+            />
+          )}
+
+          {lastBreakdown && (
+            <PointPopup
+              key={`pp-${lastBreakdown.seq}`}
+              breakdown={lastBreakdown}
+              fxPrefix={GRAMMAR_FX}
+              className="right-3 top-24"
+            />
+          )}
+        </div>
+
+        {/* The fix — tap an implant in the theatre, a chip, or press 1–4 */}
+        {showChips && (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {correctionOptions.map((opt, i) => {
+              const isSelected = pickedIndex === i;
+              const isCorrect = opt === currentChallenge.correction;
+              return (
+                <button
+                  key={`${i}-${opt}`}
+                  type="button"
+                  onClick={() => trayOpen && handleCorrectionSelect(opt)}
+                  disabled={!trayOpen}
+                  className={cn(
+                    "flex items-center gap-2 rounded-xl border-2 bg-slate-950/60 px-3 py-2 text-left text-sm font-semibold text-slate-100 transition-all",
+                    "hover:bg-slate-900/70 disabled:cursor-not-allowed",
+                    ANSWER_STYLES[i].border,
+                    result !== "pending"
+                      ? isCorrect
+                        ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                        : isSelected
+                          ? "border-red-400 bg-red-500/20 text-red-200"
+                          : "border-slate-700 text-slate-500 opacity-60"
+                      : "active:scale-[0.98]",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black text-slate-950",
+                      ANSWER_STYLES[i].dot,
+                      result !== "pending" && !isSelected && !isCorrect && "opacity-50",
+                    )}
+                  >
+                    {String.fromCharCode(65 + i)}
+                  </span>
+                  <span className="flex-1 leading-tight">{opt}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {feedback}
+        <p className="text-center text-[11px] text-muted-foreground sm:hidden">
+          {t("reading.grammar.games.surgery.touchControls")}
+        </p>
+        <p className="hidden text-center text-[11px] text-muted-foreground sm:block">
+          {t("reading.grammar.games.surgery.controls")}
+        </p>
+      </div>
+    );
+  }
+
+  // ── Playing: 2D sentence (WebGL unavailable) ──────────────────────────────
   return (
     <div className="relative space-y-4">
       {milestone && (
@@ -537,14 +902,7 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
       )}
 
       {/* Feedback */}
-      {result !== "pending" && (
-        <AnswerFeedback
-          isCorrect={result === "correct"}
-          explanation={`${currentChallenge.errorWord} → ${currentChallenge.correction}. ${currentChallenge.explanation}`}
-          canContinue={canContinue}
-          onContinue={continueNow}
-        />
-      )}
+      {feedback}
     </div>
   );
 }

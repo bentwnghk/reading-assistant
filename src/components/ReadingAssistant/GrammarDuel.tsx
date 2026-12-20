@@ -25,7 +25,8 @@ import {
 import { logActivity } from "@/utils/activityLogger";
 import { playSfx } from "@/utils/sfx";
 import GameResultScreen from "./GameResultScreen";
-import { DuelScene, canUseWebGL } from "./grammarDuelScene";
+import { DuelScene } from "./grammarDuelScene";
+import { canUseWebGL } from "./grammar3dShared";
 import {
   CHARGE_MIN_STEP,
   CHARGE_TICK_MS,
