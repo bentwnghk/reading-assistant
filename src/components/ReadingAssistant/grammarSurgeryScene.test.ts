@@ -41,11 +41,13 @@ vi.mock("three", async (importOriginal) => {
 });
 
 import { SurgeryScene } from "./grammarSurgeryScene";
+import type { Theatre } from "./grammarSurgeryRigs";
 
 /** The scene's private state, read directly so taps can be aimed at real cards. */
 interface SceneInternals {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
+  theatre: Theatre;
   cards: { index: number; text: string; state: string; group: THREE.Group }[];
   implants: { index: number; group: THREE.Group }[];
   tokens: string[];
@@ -298,5 +300,42 @@ describe("SurgeryScene — a whole round", () => {
     expect(internals().implants).toHaveLength(0);
     tapAt(internals().cards[1].group.position);
     expect(onWordPick).toHaveBeenCalledWith(1);
+  });
+});
+
+describe("SurgeryScene — Mastery's critical patient", () => {
+  it("raises the alarm: red lamp, pulsing alarm light, dark-red room — and the round still plays", () => {
+    const { theatre } = internals();
+    expect(theatre.alarmLight.intensity).toBe(0);
+    scene.showSentence(TOKENS);
+    scene.setCritical(true);
+    scene.setVitals(1);
+    runFrames(120);
+    expect(theatre.alarmLight.intensity).toBeGreaterThan(1);
+    expect(theatre.lampLight.color.getHex()).not.toBe(0xff_f1_d6);
+    expect(theatre.panelMat.emissive.getHex()).not.toBe(0x38_bd_f8);
+
+    scene.setSelectedSpan({ start: 1, end: 1 });
+    scene.showTray(FIXES);
+    runFrames(30);
+    scene.resolveRound("correct", { start: 1, end: 1 }, 0, 0);
+    runFrames(150);
+    expect(internals().tokens).toEqual(["She", "goes", "to", "school."]);
+    // The alarm is a mode, not a round: it is still up for the next sentence.
+    scene.showSentence(["They", "has", "left."]);
+    runFrames(30);
+    expect(theatre.alarmLight.intensity).toBeGreaterThan(1);
+  });
+
+  it("stands down when the mode is switched off", () => {
+    const { theatre } = internals();
+    scene.setCritical(true);
+    runFrames(90);
+    const raised = theatre.alarmLight.intensity;
+    scene.setCritical(false);
+    runFrames(300);
+    expect(raised).toBeGreaterThan(1);
+    expect(theatre.alarmLight.intensity).toBeLessThan(0.2);
+    expect(theatre.lampLight.color.getHex()).toBe(0xff_f1_d6);
   });
 });

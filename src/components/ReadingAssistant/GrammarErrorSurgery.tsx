@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshCw, Stethoscope, ScanLine, Syringe, LoaderCircle } from "lucide-react";
+import { RefreshCw, Stethoscope, ScanLine, Syringe, HeartPulse, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useReadingStore } from "@/store/reading";
 import useReadingAssistant from "@/hooks/useReadingAssistant";
@@ -28,8 +28,27 @@ import { SurgeryScene } from "./grammarSurgeryScene";
 import { canUseWebGL } from "./grammar3dShared";
 import { moveScanCursor, splitSentenceTokens } from "./grammarSurgeryLayout";
 
-/** Seconds per round in Arcade / Mastery — also the denominator of the Arcade time bonus. */
-const ROUND_SECONDS = 20;
+/**
+ * Seconds per timed round. Mastery's patient arrives CRITICAL — a much shorter
+ * clock and no topic hint are what set it apart from Arcade (which pays the
+ * speed bonus in `computeSurgeryPoints`; that formula is deliberately untouched
+ * and still assumes Arcade's 20 s). Practice is untimed.
+ */
+const ROUND_SECONDS: Record<GrammarGameMode, number> = { practice: 0, arcade: 20, mastery: 12 };
+const roundSeconds = (mode: GrammarGameMode): number => ROUND_SECONDS[mode] || ROUND_SECONDS.arcade;
+/** When the countdown turns red, then starts flashing — scaled with the round length. */
+const warnAt = (seconds: number) => Math.round(seconds * 0.35);
+const urgentAt = (seconds: number) => Math.round(seconds * 0.15);
+
+/** Mastery: a pulsing red plate where the topic badge would be — the topic is a hint Mastery doesn't give. */
+function CriticalBadge({ label }: { label: string }) {
+  return (
+    <Badge variant="outline" className="animate-pulse border-red-400 bg-red-500/10 text-xs font-bold tracking-wide text-red-600 dark:border-red-500 dark:bg-red-500/15 dark:text-red-300">
+      <HeartPulse className="mr-1 h-3 w-3" />
+      {label}
+    </Badge>
+  );
+}
 
 /** Neon accent per answer (A–D) for the HTML chips — matches the 3D implant rims. */
 const ANSWER_STYLES = [
@@ -122,7 +141,7 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
   const [streak, setStreak] = useState(0);
   const [maxStreak, setMaxStreak] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS.arcade);
   const isGenerating = !!activeGenerations["grammar-surgery"];
   const isAutoGenerating = isGenerating && challenges.length === 0;
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -166,6 +185,8 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
   const [cursor, setCursor] = useState<number | null>(null);
   // Replayed per wrong answer / timeout: the one-shot red hurt flash over the theatre.
   const [hurt, setHurt] = useState<{ seq: number } | null>(null);
+  // Mastery opens with the critical-patient briefing in the instruction strip, until the first scan.
+  const [criticalIntro, setCriticalIntro] = useState(false);
 
   // ── Sync store cache → local challenges ──────────────────────────────────
   useEffect(() => {
@@ -195,6 +216,19 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
   currentChallengeRef.current = currentChallenge;
   const topicName = grammarTopics.find((t) => t.id === currentChallenge?.topicId)?.name ?? "";
   const words = currentChallenge ? splitSentenceTokens(currentChallenge.sentence) : [];
+  // Mastery = the critical patient (see ROUND_SECONDS): timed hardest, no topic hint, alarm in the theatre.
+  const critical = mode === "mastery";
+  const seconds = roundSeconds(mode);
+
+  useEffect(() => {
+    if (!criticalIntro) return;
+    const tm = setTimeout(() => setCriticalIntro(false), 4000);
+    return () => clearTimeout(tm);
+  }, [criticalIntro]);
+  // The first scan ends the briefing: the strip goes back to the step it is on.
+  useEffect(() => {
+    if (selectedSpan) setCriticalIntro(false);
+  }, [selectedSpan]);
 
   // ── Build correction options for the selected error word ─────────────────
   const buildCorrectionOptions = useCallback((challenge: ErrorSurgeryChallenge): string[] => {
@@ -292,7 +326,8 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
     setPickedIndex(null);
     setCursor(null);
     setHurt(null);
-    setTimeLeft(ROUND_SECONDS);
+    setCriticalIntro(mode === "mastery");
+    setTimeLeft(roundSeconds(mode));
     setLastBreakdown(null);
     setMilestone(null);
     resolvedForRoundRef.current = -1;
@@ -303,7 +338,7 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
     newBestFiredRef.current = false;
     resultsRef.current.clear();
     setGameStatus("playing");
-  }, [challenges]);
+  }, [challenges, mode]);
 
   const advanceRound = useCallback(() => {
     const nextIndex = roundIndex + 1;
@@ -316,9 +351,9 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
       setResult("pending");
       setPickedIndex(null);
       setCursor(null);
-      setTimeLeft(ROUND_SECONDS);
+      setTimeLeft(roundSeconds(mode));
     }
-  }, [roundIndex, challenges.length]);
+  }, [roundIndex, challenges.length, mode]);
 
   const feedbackPhase: FeedbackPhase = result === "pending" ? "hidden" : result;
   const { canContinue, continueNow } = useFeedbackAdvance(feedbackPhase, advanceRound);
@@ -373,11 +408,11 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
       mode !== "practice" &&
       result === "pending" &&
       timeLeft > 0 &&
-      timeLeft <= 3
+      timeLeft <= urgentAt(seconds)
     ) {
       playSfx("tick");
     }
-  }, [timeLeft, gameStatus, mode, result]);
+  }, [timeLeft, gameStatus, mode, result, seconds]);
 
   useEffect(() => {
     if (gameStatus === "completed" && challenges.length > 0) {
@@ -462,8 +497,13 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
     const scene = sceneRef.current;
     if (!scene) return;
     const timed = gameStatus === "playing" && mode !== "practice" && result === "pending";
-    scene.setVitals(timed ? timeLeft / ROUND_SECONDS : null);
-  }, [timeLeft, mode, result, gameStatus, sceneEpoch]);
+    scene.setVitals(timed ? timeLeft / seconds : null);
+  }, [timeLeft, mode, result, gameStatus, sceneEpoch, seconds]);
+
+  // Mastery's critical patient: the theatre's alarm mood (it stays up across rounds).
+  useEffect(() => {
+    sceneRef.current?.setCritical(critical);
+  }, [critical, sceneEpoch]);
 
   // ── Stage the resolved round — exactly once per round ────────────────────
   // Driven by an effect on `result`, never from inside the timeout path's
@@ -591,7 +631,11 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
           </div>
         ) : (
           <>
-            <GameModeSelector mode={mode} onChange={setMode} />
+            <GameModeSelector
+              mode={mode}
+              onChange={setMode}
+              descriptions={{ mastery: t("reading.grammar.games.surgery.masteryDesc") }}
+            />
             <div className="flex items-center justify-between text-sm text-muted-foreground border rounded-lg px-4 py-3">
               <span>{t("reading.grammar.games.rounds", { count: challenges.length })}</span>
               {grammarSurgeryHighScore > 0 && (
@@ -684,9 +728,9 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
             {mode !== "practice" && (
               <span className={cn(
                 "text-lg font-bold tabular-nums",
-                timeLeft <= 3
+                timeLeft <= urgentAt(seconds)
                   ? "text-red-500 animate-urgent-pulse"
-                  : timeLeft <= 7
+                  : timeLeft <= warnAt(seconds)
                     ? "text-red-500 animate-pulse"
                     : "text-muted-foreground"
               )}>
@@ -700,11 +744,11 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
 
         <Progress value={(roundIndex / challenges.length) * 100} className="h-1.5" />
         <div className="flex items-center justify-between gap-2">
-          <Badge variant="outline" className="text-xs">{topicName}</Badge>
+          {critical ? <CriticalBadge label={t("reading.grammar.games.surgery.critical")} /> : <Badge variant="outline" className="text-xs">{topicName}</Badge>}
           <span className="text-xs text-muted-foreground">{roundIndex + 1} / {challenges.length}</span>
         </div>
 
-        {/* The step: scan the error word, then pick the fix */}
+        {/* The step: scan the error word, then pick the fix (Mastery opens with the critical briefing) */}
         <div
           className={cn(
             "flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium",
@@ -713,11 +757,13 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
               : "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/10 dark:text-red-400",
           )}
         >
-          {trayOpen ? <Syringe className="h-4 w-4 shrink-0" /> : <ScanLine className="h-4 w-4 shrink-0" />}
+          {trayOpen ? <Syringe className="h-4 w-4 shrink-0" /> : criticalIntro ? <HeartPulse className="h-4 w-4 shrink-0" /> : <ScanLine className="h-4 w-4 shrink-0" />}
           <span>
             {trayOpen
               ? t("reading.grammar.games.surgery.replaceWith", { word: selectedWord })
-              : t("reading.grammar.games.surgery.tap")}
+              : criticalIntro
+                ? t("reading.grammar.games.surgery.criticalIntro")
+                : t("reading.grammar.games.surgery.tap")}
           </span>
         </div>
 
@@ -822,9 +868,9 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
           {mode !== "practice" && (
             <span className={cn(
               "text-lg font-bold tabular-nums",
-              timeLeft <= 3
+              timeLeft <= urgentAt(seconds)
                 ? "text-red-500 animate-urgent-pulse"
-                : timeLeft <= 7
+                : timeLeft <= warnAt(seconds)
                 ? "text-red-500 animate-pulse"
                 : "text-muted-foreground"
             )}>
@@ -839,13 +885,15 @@ export default function GrammarErrorSurgery({ onBack }: Props) {
       <Progress value={(roundIndex / challenges.length) * 100} className="h-1.5" />
       <div className="text-xs text-muted-foreground text-right">{roundIndex + 1} / {challenges.length}</div>
 
-      <Badge variant="outline" className="text-xs">{topicName}</Badge>
+      {critical ? <CriticalBadge label={t("reading.grammar.games.surgery.critical")} /> : <Badge variant="outline" className="text-xs">{topicName}</Badge>}
 
-      {/* Instruction */}
+      {/* Instruction (Mastery: the critical briefing until the first scan) */}
       <div className="rounded-lg bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 px-4 py-2.5">
         <div className="flex items-center gap-2 text-red-700 dark:text-red-400">
-          <Stethoscope className="h-4 w-4 shrink-0" />
-          <p className="text-sm font-medium">{t("reading.grammar.games.surgery.tap")}</p>
+          {criticalIntro ? <HeartPulse className="h-4 w-4 shrink-0" /> : <Stethoscope className="h-4 w-4 shrink-0" />}
+          <p className="text-sm font-medium">
+            {criticalIntro ? t("reading.grammar.games.surgery.criticalIntro") : t("reading.grammar.games.surgery.tap")}
+          </p>
         </div>
       </div>
 

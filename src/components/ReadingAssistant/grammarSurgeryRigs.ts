@@ -159,6 +159,14 @@ export interface Theatre {
   table: THREE.Group;
   lampLight: THREE.PointLight;
   lampGlow: THREE.Sprite;
+  /** Everything the Mastery "critical patient" alarm re-tints each frame. */
+  lampGlowMat: THREE.SpriteMaterial;
+  lampDiscMat: THREE.MeshBasicMaterial;
+  coneMat: THREE.MeshBasicMaterial;
+  panelMat: THREE.MeshStandardMaterial;
+  railMat: THREE.MeshStandardMaterial;
+  /** Red alarm light behind the table — dark until `updateTheatre` raises the alarm. */
+  alarmLight: THREE.PointLight;
   screen: MonitorScreen;
   ivBag: THREE.Mesh;
   /** Stainless instrument tray (unit width) — the scene scales x to span the implant row. */
@@ -269,10 +277,8 @@ export function buildTheatre(fontFamily: string): Theatre {
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.set(0, 13, 10);
   group.add(ceiling);
-  const rail = new THREE.Mesh(
-    new THREE.BoxGeometry(44, 0.16, 0.06),
-    new THREE.MeshStandardMaterial({ color: 0x0f766e, emissive: 0x0f766e, emissiveIntensity: 0.25, roughness: 0.5 }),
-  );
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, emissive: 0x0f766e, emissiveIntensity: 0.25, roughness: 0.5 });
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(44, 0.16, 0.06), railMat);
   rail.position.set(0, 3.6, -4.56);
   group.add(rail);
   const panelMat = new THREE.MeshStandardMaterial({ color: 0x0c4a6e, emissive: 0x38bdf8, emissiveIntensity: 0.55, roughness: 0.3 });
@@ -318,43 +324,46 @@ export function buildTheatre(fontFamily: string): Theatre {
   lip.rotation.x = Math.PI / 2;
   lip.position.y = -0.17;
   lamp.add(lip);
-  const lampDisc = new THREE.Mesh(new THREE.CircleGeometry(1.0, 32), new THREE.MeshBasicMaterial({ color: 0xfff6dc }));
+  const lampDiscMat = new THREE.MeshBasicMaterial({ color: 0xfff6dc });
+  const lampDisc = new THREE.Mesh(new THREE.CircleGeometry(1.0, 32), lampDiscMat);
   lampDisc.rotation.x = Math.PI / 2;
   lampDisc.position.y = -0.175;
   lamp.add(lampDisc);
-  const lampGlow = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: makeGlowTexture(),
-      color: 0xfff1c9,
-      transparent: true,
-      opacity: 0.55,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      fog: false,
-    }),
-  );
+  const lampGlowMat = new THREE.SpriteMaterial({
+    map: makeGlowTexture(),
+    color: 0xfff1c9,
+    transparent: true,
+    opacity: 0.55,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+  const lampGlow = new THREE.Sprite(lampGlowMat);
   lampGlow.scale.set(4.6, 4.6, 1);
   lampGlow.position.y = -0.3;
   lamp.add(lampGlow);
   const coneH = 6.1;
-  const cone = new THREE.Mesh(
-    new THREE.ConeGeometry(2.4, coneH, 28, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: 0xfff0c8,
-      transparent: true,
-      opacity: 0.06,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      fog: false,
-    }),
-  );
+  const coneMat = new THREE.MeshBasicMaterial({
+    color: 0xfff0c8,
+    transparent: true,
+    opacity: 0.06,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: false,
+  });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(2.4, coneH, 28, 1, true), coneMat);
   cone.position.y = -0.17 - coneH / 2;
   lamp.add(cone);
   const lampLight = new THREE.PointLight(0xfff1d6, 70, 20, 2);
   lampLight.position.y = -0.5;
   lamp.add(lampLight);
   group.add(lamp);
+
+  // The alarm: a red light behind the table, dark until the scene raises it (Mastery).
+  const alarmLight = new THREE.PointLight(0xff5a4d, 0, 18, 2);
+  alarmLight.position.set(0, 7.0, -1.8);
+  group.add(alarmLight);
 
   // Vitals monitor on a stand, turned a little toward the table.
   const monitor = new THREE.Group();
@@ -470,6 +479,12 @@ export function buildTheatre(fontFamily: string): Theatre {
     table,
     lampLight,
     lampGlow,
+    lampGlowMat,
+    lampDiscMat,
+    coneMat,
+    panelMat,
+    railMat,
+    alarmLight,
     screen: { canvas: screenCanvas, texture: screenTexture, ctx: screenCanvas.getContext("2d") },
     ivBag,
     tray,
@@ -478,11 +493,48 @@ export function buildTheatre(fontFamily: string): Theatre {
   };
 }
 
-/** Lamp breathing, saline sway and drifting dust. */
-export function updateTheatre(theatre: Theatre, time: number, dt: number): void {
+// ── Mood ─────────────────────────────────────────────────────────────────────
+
+/** Resting colours and what each becomes under the alarm (Mastery's critical patient). */
+const WARM = {
+  light: new THREE.Color(0xfff1d6),
+  glow: new THREE.Color(0xfff1c9),
+  disc: new THREE.Color(0xfff6dc),
+  cone: new THREE.Color(0xfff0c8),
+  panel: new THREE.Color(0x38bdf8),
+  rail: new THREE.Color(0x0f766e),
+};
+const ALARM = {
+  light: new THREE.Color(0xff9e8a),
+  glow: new THREE.Color(0xff8f7a),
+  disc: new THREE.Color(0xffb3a0),
+  cone: new THREE.Color(0xff9f8c),
+  red: new THREE.Color(0xef4444),
+};
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/**
+ * Lamp breathing, saline sway, drifting dust — and the alarm. `alarm` (0..1)
+ * blends the room from its warm resting light to the critical mood: the lamp
+ * turns red and sullen, the X-ray panels and dado rail flash red, and the
+ * alarm light behind the table pulses like a siren.
+ */
+export function updateTheatre(theatre: Theatre, time: number, dt: number, alarm = 0): void {
+  const a = clamp01(alarm);
+  const pulse = 0.5 + 0.5 * Math.sin(time * 7.5);
   const k = 0.96 + 0.04 * Math.sin(time * 9.1) * Math.sin(time * 5.3);
-  (theatre.lampGlow.material as THREE.SpriteMaterial).opacity = 0.5 * k;
-  theatre.lampLight.intensity = 70 * (0.97 + 0.03 * Math.sin(time * 7.7));
+  theatre.lampGlowMat.color.copy(WARM.glow).lerp(ALARM.glow, a);
+  theatre.lampGlowMat.opacity = 0.5 * k * (1 - 0.25 * a);
+  theatre.lampLight.color.copy(WARM.light).lerp(ALARM.light, a);
+  theatre.lampLight.intensity = 70 * (0.97 + 0.03 * Math.sin(time * 7.7)) * (1 - 0.3 * a * (0.6 + 0.4 * pulse));
+  theatre.lampDiscMat.color.copy(WARM.disc).lerp(ALARM.disc, a);
+  theatre.coneMat.color.copy(WARM.cone).lerp(ALARM.cone, a);
+  theatre.coneMat.opacity = 0.06 + 0.03 * a * pulse;
+  theatre.panelMat.emissive.copy(WARM.panel).lerp(ALARM.red, a);
+  theatre.panelMat.emissiveIntensity = 0.55 + a * (0.35 + 0.35 * pulse);
+  theatre.railMat.emissive.copy(WARM.rail).lerp(ALARM.red, a);
+  theatre.railMat.emissiveIntensity = 0.25 + a * 0.6 * pulse;
+  theatre.alarmLight.intensity = a * (26 + 14 * pulse);
   theatre.ivBag.rotation.z = Math.sin(time * 0.9) * 0.05;
   const attr = theatre.dust.geometry.getAttribute("position") as THREE.BufferAttribute;
   const arr = attr.array as Float32Array;

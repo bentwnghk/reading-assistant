@@ -23,6 +23,8 @@
  *   - `showTray(options)` / `hideTray()` — the four implants on the tray.
  *   - `setVitals(progress | null)` — time left (1 = full, 0 = none) for the
  *     monitor; null = untimed, steady.
+ *   - `setCritical(on)` — Mastery's critical patient: red alarm lighting, an
+ *     anxious patient, a monitor that never settles (stays across rounds).
  *   - `resolveRound(outcome, correctSpan, chosenIndex, correctIndex)` — play
  *     the exchange once the round is decided.
  *
@@ -175,6 +177,12 @@ const SCAN_COLORS = [0x67e8f9, 0x2dd4bf, 0xffffff];
 const HEART_COLORS = [0xfb7185, 0xf9a8d4, 0xffffff];
 
 const WHITE = new THREE.Color(0xffffff);
+/** Room tint: warm teal at rest, dark red under the Mastery alarm. */
+const ROOM_NORMAL = new THREE.Color(0x061318);
+const ROOM_ALARM = new THREE.Color(0x1c0708);
+const ROOM = new THREE.Color();
+/** Under the alarm the monitor never settles below this urgency (an amber, racing trace). */
+const CRITICAL_TONE = 0.5;
 const lerp = THREE.MathUtils.lerp;
 const clamp = THREE.MathUtils.clamp;
 const sameSpan = (a: SurgerySpan | null, b: SurgerySpan | null): boolean =>
@@ -339,6 +347,10 @@ export class SurgeryScene {
   private flatlineUntil = -1;
   private alarmUntil = -1;
   private ekgFrame = 0;
+  // Mastery: the patient arrived critical. `alarm` eases toward 1 and drives the room tint.
+  private critical = false;
+  private alarm = 0;
+  private tinted = 0;
 
   // Patient
   private patientAction: PatientAction | null = null;
@@ -490,6 +502,16 @@ export class SurgeryScene {
   /** Time left for the round (1 = full, 0 = none) driving the monitor; null = untimed, steady. */
   setVitals(progress: number | null): void {
     this.vitalsTarget = progress == null ? null : clamp01(progress);
+  }
+
+  /**
+   * Mastery's critical patient: the lamp, X-ray panels and room turn red under
+   * a pulsing alarm light, the patient waits anxious (glancing around, frowning,
+   * blinking fast) and the monitor never settles below a racing trace. Stays
+   * across rounds until switched off.
+   */
+  setCritical(critical: boolean): void {
+    this.critical = critical;
   }
 
   /**
@@ -1462,7 +1484,9 @@ export class SurgeryScene {
       }
     }
 
-    updateTheatre(this.theatre, t, dt);
+    this.alarm = damp(this.alarm, this.critical ? 1 : 0, 3, dt);
+    this.applyRoomTint();
+    updateTheatre(this.theatre, t, dt, this.alarm);
     this.updateCards(t, dt);
     this.updateImplants(t, dt);
     this.updatePatient(t, dt);
@@ -1472,6 +1496,16 @@ export class SurgeryScene {
     this.updateBursts(dt);
     this.updateSweep(dt);
     this.updateCamera(t, dt);
+  }
+
+  /** The room's clear colour / fog follow the alarm (warm teal → dark red). */
+  private applyRoomTint(): void {
+    if (Math.abs(this.alarm - this.tinted) < 0.01) return;
+    this.tinted = this.alarm;
+    ROOM.copy(ROOM_NORMAL).lerp(ROOM_ALARM, this.alarm);
+    this.renderer.setClearColor(ROOM, 1);
+    const fog = this.scene.fog as THREE.FogExp2 | null;
+    if (fog) fog.color.copy(ROOM);
   }
 
   private updateCards(t: number, dt: number): void {
@@ -1638,11 +1672,15 @@ export class SurgeryScene {
     const k = this.actionT;
 
     // Idle: breathing, dangling legs, blinking.
-    p.torso.scale.set(1 + Math.sin(t * 2.2) * 0.012, 1 + Math.sin(t * 2.2) * 0.01, 1 + Math.sin(t * 2.2) * 0.012);
+    const breathe = 1 + Math.sin(t * 2.2) * 0.012;
+    p.torso.scale.set(breathe, 1 + Math.sin(t * 2.2) * 0.01, breathe);
+    // A critical patient shivers.
+    p.torso.rotation.z = Math.sin(t * 21) * 0.006 * this.alarm;
     p.kneeL.rotation.x = Math.sin(t * 1.7) * 0.08;
     p.kneeR.rotation.x = Math.sin(t * 1.7 + 1.2) * 0.08;
     let headX = Math.sin(t * 0.8) * 0.03;
-    const headY = Math.sin(t * 0.5) * 0.05;
+    // …and glances around nervously.
+    const headY = Math.sin(t * 0.5) * 0.05 + Math.sin(t * 2.4) * 0.16 * this.alarm;
     let headZ = Math.sin(t * 0.6) * 0.02;
     let armX = -0.55;
     let armOut = 0.12;
@@ -1652,7 +1690,7 @@ export class SurgeryScene {
 
     if (t > this.nextBlink) {
       this.blinkUntil = t + 0.12;
-      this.nextBlink = t + 2.4 + Math.random() * 2.2;
+      this.nextBlink = t + (this.critical ? 1.1 + Math.random() * 0.9 : 2.4 + Math.random() * 2.2);
     }
     const blink = t < this.blinkUntil ? 0.12 : 1;
 
@@ -1678,6 +1716,8 @@ export class SurgeryScene {
       smile = false;
       eyeScale = 0.85;
     }
+    // A critical patient only smiles when the sentence is healed.
+    if (this.critical && a !== "cheer") smile = false;
 
     p.head.rotation.set(headX, headY, headZ);
     p.armL.rotation.x = armX;
@@ -1699,7 +1739,8 @@ export class SurgeryScene {
 
     // Eyes and heart lamp follow the mood and the monitor.
     const urgent = this.vitalsTarget == null ? 0 : clamp01(1 - this.vitalsShown);
-    const beat = ekgBeat(t, urgent);
+    const tone = Math.max(urgent, CRITICAL_TONE * this.alarm);
+    const beat = ekgBeat(t, tone);
     let eye: number = COL.eyeIdle;
     const heart = new THREE.Color(COL.green);
     if (a === "cheer") {
@@ -1707,10 +1748,10 @@ export class SurgeryScene {
     } else if (a === "hurt" || t < this.alarmUntil) {
       eye = COL.eyeHurt;
       heart.setHex(COL.red);
-    } else if (urgent > 0.5) {
-      heart.setHex(0xfbbf24).lerp(new THREE.Color(COL.red), (urgent - 0.5) * 2);
-    } else if (urgent > 0) {
-      heart.setHex(COL.green).lerp(new THREE.Color(0xfbbf24), urgent * 2);
+    } else if (tone > 0.5) {
+      heart.setHex(0xfbbf24).lerp(new THREE.Color(COL.red), (tone - 0.5) * 2);
+    } else if (tone > 0) {
+      heart.setHex(COL.green).lerp(new THREE.Color(0xfbbf24), tone * 2);
     }
     const dim = a === "worry" ? 0.5 : 1;
     for (const m of p.eyeMats) {
@@ -1729,9 +1770,10 @@ export class SurgeryScene {
   private updateVitals(t: number, dt: number): void {
     this.vitalsShown = damp(this.vitalsShown, this.vitalsTarget ?? 1, 5, dt);
     const urgent = this.vitalsTarget == null ? 0 : clamp01(1 - this.vitalsShown);
+    const tone = Math.max(urgent, CRITICAL_TONE * this.alarm);
     const flatline = t < this.flatlineUntil;
     // The trace is redrawn every other frame — plenty smooth for a 256px screen.
-    if (++this.ekgFrame % 2 === 0) drawEkg(this.theatre, t, t < this.alarmUntil ? 1 : urgent, flatline);
+    if (++this.ekgFrame % 2 === 0) drawEkg(this.theatre, t, t < this.alarmUntil ? 1 : tone, flatline);
   }
 
   private updateProjectiles(dt: number): void {

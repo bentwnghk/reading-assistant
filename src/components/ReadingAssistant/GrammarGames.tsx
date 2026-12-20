@@ -252,20 +252,24 @@ export function GameBackButton({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** Reusable mode selector used on every game setup screen */
+/** Reusable mode selector used on every game setup screen.
+ *  `descriptions` lets a game say what a mode means for it (Error Surgery's
+ *  Mastery is a "critical patient") instead of the shared one-liner. */
 export function GameModeSelector({
   mode,
   onChange,
+  descriptions,
 }: {
   mode: GrammarGameMode;
   onChange: (m: GrammarGameMode) => void;
+  descriptions?: Partial<Record<GrammarGameMode, string>>;
 }) {
   const { t } = useTranslation();
 
   const modes: { key: GrammarGameMode; label: string; desc: string }[] = [
-    { key: "practice", label: t("reading.grammar.games.practice"), desc: t("reading.grammar.games.practiceDesc") },
-    { key: "arcade",   label: t("reading.grammar.games.arcade"),   desc: t("reading.grammar.games.arcadeDesc") },
-    { key: "mastery",  label: t("reading.grammar.games.mastery"),  desc: t("reading.grammar.games.masteryDesc") },
+    { key: "practice", label: t("reading.grammar.games.practice"), desc: descriptions?.practice ?? t("reading.grammar.games.practiceDesc") },
+    { key: "arcade",   label: t("reading.grammar.games.arcade"),   desc: descriptions?.arcade ?? t("reading.grammar.games.arcadeDesc") },
+    { key: "mastery",  label: t("reading.grammar.games.mastery"),  desc: descriptions?.mastery ?? t("reading.grammar.games.masteryDesc") },
   ];
 
   return (

@@ -256,7 +256,7 @@ Practice grammar through fun, interactive games — all generated from your read
 | Game | Description |
 |------|-------------|
 | 🎡 **Grammar Roulette** | Spinning wheel selects a grammar topic; answer MCQs to score |
-| 🏥 **Error Surgery 3D** | Three.js operating theatre — scan the error word in the sentence hologram above a robot patient, then pick the implant that heals it (2D fallback without WebGL) |
+| 🏥 **Error Surgery 3D** | Three.js operating theatre — scan the error word in the sentence hologram above a robot patient, then pick the implant that heals it; Mastery is a critical patient (12 s, no topic hint, red alarm lighting). 2D fallback without WebGL |
 | 🔧 **Grammar Workshop** | Fill-in-the-blank with draggable word bank challenges |
 | ⚔️ **Grammar Duel 3D** | 3D boss battle vs AI — answer with spell tablets, earn power moves after streaks |
 | 🔀 **Word Scramble** | Reorder scrambled words into grammatically correct sentences |
@@ -267,7 +267,7 @@ Practice grammar through fun, interactive games — all generated from your read
 |------|-------------|
 | 🎯 **Practice** | No timer, learn at your pace |
 | 🏃 **Arcade** | Beat the clock for bonus points |
-| 🏆 **Mastery** | Reach a target score to win |
+| 🏆 **Mastery** | Timed, no hints, no speed bonus — the real test |
 
 All games feature celebration animations (canvas-confetti), performance tiers (Master/Great/Good), and persistent high scores.
 

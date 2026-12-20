@@ -44,6 +44,7 @@ type SceneMock = {
   showTray: ReturnType<typeof vi.fn>;
   hideTray: ReturnType<typeof vi.fn>;
   setVitals: ReturnType<typeof vi.fn>;
+  setCritical: ReturnType<typeof vi.fn>;
   resolveRound: ReturnType<typeof vi.fn>;
   dispose: ReturnType<typeof vi.fn>;
   callbacks: SceneCallbacks;
@@ -68,6 +69,7 @@ vi.mock("./grammarSurgeryScene", () => ({
     showTray = vi.fn();
     hideTray = vi.fn();
     setVitals = vi.fn();
+    setCritical = vi.fn();
     resolveRound = vi.fn();
     dispose = vi.fn();
     callbacks: SceneCallbacks = {};
@@ -362,6 +364,69 @@ describe("GrammarErrorSurgery — staging a round", () => {
     const buttons = screen.getAllByRole("button").filter((el) => /^[A-D]/.test(el.textContent ?? ""));
     expect(buttons).toHaveLength(4);
     expect(buttons.every((el) => (el as HTMLButtonElement).disabled)).toBe(true);
+  });
+});
+
+describe("GrammarErrorSurgery — Mastery: the critical patient", () => {
+  it("alarms the theatre, hides the topic hint and opens with the briefing on a 12-second clock", () => {
+    const scene = startGame("mastery");
+    expect(scene.setCritical).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByText("Present Simple")).toBeNull();
+    expect(screen.getByText(`${K}critical`)).toBeTruthy();
+    expect(screen.getByText(`${K}criticalIntro`)).toBeTruthy();
+    expect(screen.getByText("12s")).toBeTruthy();
+    expect(scene.setVitals.mock.calls[0][0]).toBe(1);
+  });
+
+  it("describes what Mastery means on the setup screen", () => {
+    render(<GrammarErrorSurgery onBack={() => {}} />);
+    expect(screen.getByText(`${K}masteryDesc`)).toBeTruthy();
+  });
+
+  it("times out after 12 seconds, not 20, and ends the briefing at the first scan", () => {
+    const scene = startGame("mastery");
+    scan(scene, 1);
+    expect(screen.queryByText(`${K}criticalIntro`)).toBeNull();
+    advance(11500);
+    expect(scene.resolveRound).not.toHaveBeenCalled();
+    advance(1000);
+    expect(scene.resolveRound).toHaveBeenCalledTimes(1);
+    expect(scene.resolveRound.mock.calls[0][0]).toBe("timeout");
+  });
+
+  it("feeds the monitor a 12-second clock", () => {
+    const scene = startGame("mastery");
+    advance(3000);
+    const values = scene.setVitals.mock.calls.map((call) => call[0]).filter((v): v is number => typeof v === "number");
+    expect(values[values.length - 1]).toBeCloseTo(9 / 12, 10);
+  });
+
+  it("keeps the alarm for Mastery only — Arcade and Practice show the topic and run their own clocks", () => {
+    const arcade = startGame("arcade");
+    expect(arcade.setCritical).toHaveBeenLastCalledWith(false);
+    expect(screen.getByText("Present Simple")).toBeTruthy();
+    expect(screen.queryByText(`${K}critical`)).toBeNull();
+    expect(screen.queryByText(`${K}criticalIntro`)).toBeNull();
+    expect(screen.getByText("20s")).toBeTruthy();
+
+    cleanup();
+    sceneMock.instances = [];
+    const practice = startGame("practice");
+    expect(practice.setCritical).toHaveBeenLastCalledWith(false);
+    expect(screen.getByText("Present Simple")).toBeTruthy();
+    expect(screen.queryByText(`${K}critical`)).toBeNull();
+  });
+
+  it("applies the mode rule without WebGL too: the 2D layout hides the topic and briefs the same way", () => {
+    sceneMock.webgl = false;
+    render(<GrammarErrorSurgery onBack={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /^reading\.grammar\.games\.mastery/ }));
+    fireEvent.click(screen.getByRole("button", { name: START }));
+    expect(screen.getByRole("button", { name: "She" })).toBeTruthy();
+    expect(screen.queryByText("Present Simple")).toBeNull();
+    expect(screen.getByText(`${K}critical`)).toBeTruthy();
+    expect(screen.getByText(`${K}criticalIntro`)).toBeTruthy();
+    expect(screen.getByText("12s")).toBeTruthy();
   });
 });
 
