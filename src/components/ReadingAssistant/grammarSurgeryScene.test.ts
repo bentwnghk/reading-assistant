@@ -155,10 +155,10 @@ describe("SurgeryScene — construction and frame loop", () => {
     expect(loop.renders).toBe(90);
     expect(internals().tokens).toEqual(TOKENS);
     expect(internals().cards.map((c) => c.text)).toEqual(TOKENS);
-    // Every card has landed in the hologram band above the patient.
+    // Every card has landed on the back-wall hologram behind and above the patient.
     for (const card of internals().cards) {
       expect(card.group.visible).toBe(true);
-      expect(card.group.position.z).toBeGreaterThan(0);
+      expect(card.group.position.z).toBeLessThan(-3.5);
       expect(card.group.position.y).toBeGreaterThan(4);
     }
   });

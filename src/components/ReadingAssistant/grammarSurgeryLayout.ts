@@ -28,25 +28,31 @@ export interface SentenceFitSpec {
   maxLines: number;
 }
 
-/** Landscape / desktop: large type, at most three lines above the patient. */
+/**
+ * Landscape / desktop: the sentence is projected on the back wall behind the
+ * patient, filling the clear band between the robot's antenna and the surgical
+ * lamp. Because the wall is farther from the camera, the type is larger in
+ * world units than the old in-front-of-patient hologram, and the dense steps
+ * let long sentences shrink into the shorter wall band without spilling.
+ */
 export const SURGERY_WIDE: SentenceFitSpec = {
-  fontSteps: [0.6, 0.54, 0.48, 0.44, 0.4],
-  cardHEm: 1.6,
+  fontSteps: [0.84, 0.78, 0.72, 0.66, 0.6, 0.56, 0.52, 0.48, 0.44, 0.4],
+  cardHEm: 1.45,
   padXEm: 0.42,
   gapXEm: 0.22,
-  gapYEm: 0.26,
+  gapYEm: 0.2,
   minWEm: 1.7,
   widthFrac: 0.94,
   maxLines: 3,
 };
 
-/** Portrait phones: smaller type, up to five lines. */
+/** Portrait phones: smaller type, up to five lines on the same wall band. */
 export const SURGERY_COMPACT: SentenceFitSpec = {
-  fontSteps: [0.5, 0.45, 0.4, 0.36, 0.32],
-  cardHEm: 1.6,
+  fontSteps: [0.79, 0.72, 0.65, 0.6, 0.55, 0.5, 0.48, 0.44, 0.4, 0.36],
+  cardHEm: 1.45,
   padXEm: 0.4,
   gapXEm: 0.22,
-  gapYEm: 0.26,
+  gapYEm: 0.2,
   minWEm: 1.7,
   widthFrac: 0.94,
   maxLines: 5,

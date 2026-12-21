@@ -2,9 +2,10 @@
  * Error Surgery 3D — operating-theatre scene controller (Three.js).
  *
  * A robot patient sits on the operating table under the surgical lamp, and
- * the sentence to repair floats above them as a hologram of word cards — one
- * flat, camera-facing card per word, wrapped over several lines by
- * `grammarSurgeryLayout.ts`. A scanner sweep marks the diagnosed word; four
+ * the sentence to repair is projected on the back wall behind them as a
+ * hologram of word cards — one flat, camera-facing card per word, wrapped over
+ * several lines by `grammarSurgeryLayout.ts`. A scanner sweep marks the
+ * diagnosed word; four
  * labelled implants then rise from the instrument tray, and the chosen one
  * flies up to replace the bad card so the sentence re-flows, healed. The
  * vitals monitor races and turns red as the round's time runs out.
@@ -90,9 +91,13 @@ interface StageLayout {
   trayScale: number;
   /** Gap between the table's front edge and the implant row's top edge (NDC half-heights). */
   trayGapNdc: number;
-  /** Depth of the sentence hologram. */
+  /** Depth of the sentence hologram — projected on the back wall behind the patient. */
   holoZ: number;
-  /** Vertical band the hologram may occupy (world units at holoZ). */
+  /**
+   * Vertical band the hologram may occupy (world units at holoZ). Kept in the
+   * clear strip above the robot's antenna and below the surgical lamp's lip so
+   * the wall projection never hides the lamp or the patient.
+   */
   holoTopY: number;
   holoBottomY: number;
   /** Floor on the lens: a very wide screen never zooms in past this. */
@@ -111,9 +116,9 @@ const WIDE: StageLayout = {
   trayX: [-4.5, -1.5, 1.5, 4.5],
   trayScale: 1,
   trayGapNdc: 0.08,
-  holoZ: 1.2,
-  holoTopY: 7.6,
-  holoBottomY: 4.9,
+  holoZ: -4,
+  holoTopY: 8.25,
+  holoBottomY: 5.55,
   minTan: 0.42,
   tableX: 0,
   tableZ: 1.4,
@@ -129,9 +134,9 @@ const COMPACT: StageLayout = {
   trayX: [-2.9, -0.97, 0.97, 2.9],
   trayScale: 0.63,
   trayGapNdc: 0.08,
-  holoZ: 1.0,
-  holoTopY: 8.4,
-  holoBottomY: 4.5,
+  holoZ: -4,
+  holoTopY: 8.35,
+  holoBottomY: 4.45,
   minTan: 0.5,
   tableX: 0,
   tableZ: 1.3,
@@ -547,11 +552,11 @@ export class SurgeryScene {
       if (chosen) this.setImplantState(chosen, "cast");
       const span = correctSpan ?? this.selectedSpan;
       this.later(0.18, () =>
-        this.launch(this.implantTop(chosenIndex ?? -1), this.spanCentre(span), HEAL_COLORS, 0.5, 0.3, () =>
+        this.launch(this.implantTop(chosenIndex ?? -1), this.spanCentre(span), HEAL_COLORS, 0.62, 0.3, () =>
           this.heal(span, correctIndex),
         ),
       );
-      this.later(0.95, revealCorrect);
+      this.later(1.08, revealCorrect);
       return;
     }
 

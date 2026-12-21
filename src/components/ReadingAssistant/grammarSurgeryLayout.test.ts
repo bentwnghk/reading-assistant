@@ -9,6 +9,7 @@ import {
   splitSentenceTokens,
   surgerySpecFor,
   wrapCards,
+  type SentenceFitSpec,
 } from "./grammarSurgeryLayout";
 
 /** Every word 2em wide at the spec's padding → a predictable 2.84em card. */
@@ -124,14 +125,20 @@ describe("fitSentence", () => {
   });
 
   it("shrinks the type step by step until the lines fit the height", () => {
-    // Thirty cards: at the two largest steps they wrap to three lines, at the
-    // third they fit on two. Give the block just under three lines' height at
-    // the second step, so only the smaller type satisfies the budget.
+    // A controlled spec makes the wrap predictable: 30 cards take four lines at
+    // 1, three at 0.8 and two at 0.6. Give the block just under three lines'
+    // height at the second step, so only the smaller type satisfies the budget.
+    const spec: SentenceFitSpec = {
+      ...SURGERY_WIDE,
+      fontSteps: [1, 0.8, 0.6, 0.4],
+      cardHEm: 1,
+      gapYEm: 0.1,
+    };
     const lineH = spec.cardHEm + spec.gapYEm;
     const threeLinesAt = (font: number) => (2 * lineH + spec.cardHEm) * font;
     const second = spec.fontSteps[1];
     const third = spec.fontSteps[2];
-    const fit = fitSentence(uniform(30), spec, 24 / spec.widthFrac, threeLinesAt(second) - 0.05);
+    const fit = fitSentence(uniform(30), spec, 30 / spec.widthFrac, threeLinesAt(second) - 0.05);
     expect(fit.font).toBe(third);
     expect(fit.lines).toHaveLength(2);
     expect(fit.height).toBeLessThanOrEqual(threeLinesAt(second) - 0.05);
