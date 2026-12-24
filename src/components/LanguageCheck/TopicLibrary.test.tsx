@@ -15,6 +15,9 @@ vi.mock("next-auth/react", () => ({
   useSession: () => ({ status: "authenticated", data: { user: viewer.current } }),
 }));
 
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, opts?: Record<string, unknown>) =>
@@ -441,5 +444,17 @@ describe("TopicLibrary My Classes filter", () => {
     render(<TopicLibrary onUseTopic={() => {}} />);
     await openClassFilter();
     expect(screen.queryByText("classCombobox.mine")).toBeNull();
+  });
+});
+
+describe("TopicLibrary — pre-writing worksheet", () => {
+  it("opens the topic's worksheet for staff and is hidden from students", () => {
+    const { unmount } = render(<TopicLibrary onUseTopic={() => {}} />);
+    fireEvent.click(screen.getAllByText("languageCheck.prewriting.open")[0]);
+    expect(push).toHaveBeenCalledWith("/writing-assessment/worksheet?topic=a");
+    unmount();
+    viewer.current = { id: "s1", role: "student" };
+    render(<TopicLibrary onUseTopic={() => {}} />);
+    expect(screen.queryByText("languageCheck.prewriting.open")).toBeNull();
   });
 });

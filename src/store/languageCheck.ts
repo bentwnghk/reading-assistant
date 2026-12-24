@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { LANGUAGE_CHECK_LEARN_DEFAULT_AGE } from "@/constants/languageCheck";
 import { useLanguageCheckLearnStore } from "@/store/languageCheckLearn";
+import { usePrewritingStore } from "@/store/prewriting";
 import { countWords } from "@/utils/languageCheck";
 import type { FollowUpItem } from "@/utils/languageCheckFollowUpExport";
 import type { PriorityHandout } from "@/utils/languageCheckLearn";
@@ -475,6 +476,7 @@ export const useLanguageCheckStore = create(
       reset: () => {
         abortLanguageCheck();
         useLanguageCheckLearnStore.getState().reset();
+        usePrewritingStore.getState().reset();
         set({ ...initialData });
       },
     }),

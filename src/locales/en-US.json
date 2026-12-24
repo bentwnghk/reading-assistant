@@ -5259,6 +5259,10 @@
           "name": "Pick a Topic First",
           "desc": "Every essay answers a writing task. Choose a topic from your Topic Library above the upload area — a title, the full prompt, an optional question image and the essay type (DSE Part A, DSE Part B, S1–3 Writing or TSA Writing). Its title becomes the essay's default title, and the task guides both the marking and the assessment. The picker splits into \"My topics\" and \"Class topics\": a topic created for a class you are in (or teach) shows its class name and creator, so you can answer the task your teacher set."
         },
+        "worksheet": {
+          "name": "Pre-writing Worksheet",
+          "desc": "Staff can press \"Pre-writing worksheet\" on any topic to create a printable worksheet at the students' level: purpose, audience and tone, an annotated model text, useful language, brainstorming, and a plan and draft. Choose how much help each section gives, then print it or download a student or teacher's version in Word."
+        },
         "upload": {
           "name": "Uploading",
           "desc": "Drag and drop, choose files, paste a screenshot or (on a phone) take photos with the camera — tap \"Take another photo\" for each page. Crop each page to just the handwriting before transcribing. Up to {{max}} pages per essay."
@@ -5396,6 +5400,87 @@
       "topicClassMismatchTitle": "Student is not in the topic's class",
       "topicClassMismatch": "{{name}} is not in {{className}}, the class this topic was created for. The essay will still be marked against this topic and saved to their essays.",
       "uploadAnyway": "Upload anyway"
+    },
+    "prewriting": {
+      "open": "Pre-writing worksheet",
+      "title": "Pre-writing worksheet",
+      "back": "Back to Topic Library",
+      "intro": "Create a printable worksheet that prepares students for this task: purpose, audience and tone, an annotated model text, useful language, brainstorming, and a plan and draft with guiding questions.",
+      "level": "Student level",
+      "levelHint": "Vocabulary, sentence length and explanations are written for a student aged {{age}}.",
+      "support": "Amount of help",
+      "supportHint": "Choose how much help students get in each of these sections.",
+      "levels": {
+        "light": "Light",
+        "standard": "Standard",
+        "extra": "Extra"
+      },
+      "supportDesc": {
+        "language": {
+          "light": "A short list of more ambitious words, two sentence patterns and a few phrases.",
+          "standard": "Word banks with meanings for harder words, three sentence patterns and phrases for each part.",
+          "extra": "Simple meanings for every word, sentence patterns to complete, more phrases and a short gap-fill."
+        },
+        "ideas": {
+          "light": "One open question in each box.",
+          "standard": "Guiding questions with a few example ideas.",
+          "extra": "Simple questions, more ideas to choose from and a note starter in every box."
+        },
+        "plan": {
+          "light": "Brief questions and blank lines.",
+          "standard": "Guiding questions with hints, and some note starters.",
+          "extra": "Step-by-step questions, more note starters and sentence frames in the draft."
+        }
+      },
+      "modelTopic": "Model text",
+      "modelTopics": {
+        "parallel": "Different topic",
+        "same": "Same topic"
+      },
+      "modelTopicDesc": {
+        "parallel": "Same text type and structure on another subject, so students cannot copy it.",
+        "same": "A model answer to this task. Students can see exactly what is expected, but may copy it."
+      },
+      "organizer": "Brainstorming layout",
+      "organizers": {
+        "auto": "Automatic",
+        "mindmap": "Mind map",
+        "flowchart": "Flowchart"
+      },
+      "chinese": "Chinese support",
+      "chineseHint": "Adds Traditional Chinese for vocabulary and instructions. You can switch it on or off later.",
+      "generate": "Create worksheet",
+      "generating": "Creating your worksheet…",
+      "generatingHint": "You can use other pages in the meantime. Just keep the app open.",
+      "sections": {
+        "analysis": "Analysing the task",
+        "pat": "Purpose, audience and tone",
+        "structure": "Text type and features",
+        "language": "Useful language",
+        "ideas": "Brainstorming",
+        "plan": "Plan and draft"
+      },
+      "done": "The worksheet is ready.",
+      "sectionDone": "The section has been updated.",
+      "partial": "The worksheet is ready, but some sections could not be created. You can create them again on the page.",
+      "version": "Version",
+      "student": "Student version",
+      "teacher": "Teacher's version (with answers)",
+      "print": "Print",
+      "word": "Word",
+      "redo": "Redo",
+      "regenerate": "Create new version",
+      "regenerateDesc": "This replaces the saved worksheet for everyone who can see this topic. Download it first if you want to keep it.",
+      "missing": "This section could not be created.",
+      "generateSection": "Create this section",
+      "taskChanged": "The topic has been edited since this worksheet was made. Create a new version to match it.",
+      "unsaved": {
+        "failed": "This worksheet has not been saved. You can still print or download it.",
+        "conflict": "A colleague saved a different worksheet for this topic while you were working. Yours has not been saved.",
+        "retry": "Save again",
+        "keepMine": "Replace with mine",
+        "loadTheirs": "Open theirs"
+      }
     },
     "topics": {
       "tab": "Topic Library",

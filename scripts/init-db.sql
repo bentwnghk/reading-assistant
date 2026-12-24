@@ -1087,6 +1087,15 @@ CREATE TABLE IF NOT EXISTS language_check_topic_ai_reports (
   PRIMARY KEY (topic_id, user_id)
 );
 
+-- Writing Assessment: pre-writing worksheet per topic (staff); saved_at (ms)
+-- is also the revision that guards against concurrent overwrites.
+CREATE TABLE IF NOT EXISTS language_check_topic_worksheets (
+  topic_id   TEXT PRIMARY KEY REFERENCES language_check_topics(id) ON DELETE CASCADE,
+  user_id    TEXT REFERENCES users(id) ON DELETE SET NULL,
+  worksheet  JSONB NOT NULL,
+  saved_at   BIGINT NOT NULL
+);
+
 -- Grant permissions
 GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO reading_user;
 GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO reading_user;

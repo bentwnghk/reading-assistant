@@ -2055,7 +2055,7 @@ interface LearnerProfile {
   contexts: string;
 }
 
-function learnerProfile(age: number): LearnerProfile {
+export function learnerProfile(age: number): LearnerProfile {
   const { cefr } = getAgeLevelMapping(age);
   if (age <= 9) {
     return {

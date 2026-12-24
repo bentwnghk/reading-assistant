@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslation } from "react-i18next";
 import {
+  ClipboardList,
   ImageIcon,
   LoaderCircle,
   Pencil,
@@ -51,11 +53,13 @@ export default function TopicLibrary({
   onUseTopic: (topic: LanguageCheckTopicSummary) => void;
 }) {
   const { t } = useTranslation();
+  const router = useRouter();
   const { data: session } = useSession();
   // Admins and super-admins manage every topic their library shows, not
   // only their own (mirrors `topicWriteScope` in lib/language-check-topics).
   const role = session?.user?.role;
   const managesLibrary = role === "admin" || role === "super-admin";
+  const isStaff = managesLibrary || role === "teacher";
   const topics = useLanguageCheckStore((s) => s.topics);
   const loading = useLanguageCheckStore((s) => s.topicsLoading);
   const loaded = useLanguageCheckStore((s) => s.topicsLoaded);
@@ -264,7 +268,21 @@ export default function TopicLibrary({
                         {formatDateTime(topic.updatedAt)}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-1 sm:shrink-0">
+                      {isStaff && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            router.push(
+                              `/writing-assessment/worksheet?topic=${encodeURIComponent(topic.id)}`,
+                            )
+                          }
+                        >
+                          <ClipboardList className="mr-1.5 h-4 w-4" />
+                          {t("languageCheck.prewriting.open")}
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         onClick={() => {

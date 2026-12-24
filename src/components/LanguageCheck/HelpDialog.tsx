@@ -136,6 +136,14 @@ export default function HelpDialog({ open, onOpenChange, isStaff }: HelpDialogPr
               name={t("languageCheck.help.overview.topic.name")}
               desc={t("languageCheck.help.overview.topic.desc")}
             />
+            {isStaff && (
+              <HelpRow
+                icon={ClipboardList}
+                tone="bg-amber-500/10 text-amber-500"
+                name={t("languageCheck.help.overview.worksheet.name")}
+                desc={t("languageCheck.help.overview.worksheet.desc")}
+              />
+            )}
             <HelpRow
               icon={ImagePlus}
               tone="bg-indigo-500/10 text-indigo-500"

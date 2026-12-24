@@ -66,7 +66,7 @@ import {
   type RawLanguageError,
 } from "@/utils/languageCheck";
 
-function isAbortError(error: unknown): boolean {
+export function isAbortError(error: unknown): boolean {
   return (
     error instanceof Error &&
     (error.name === "AbortError" || /aborted/i.test(error.message))
@@ -80,7 +80,7 @@ function isAbortError(error: unknown): boolean {
  * /api/ai/subscription route and the middleware HMAC check), and the raw
  * `[FORBIDDEN]: ...` strings alone don't tell them what to do.
  */
-function describeGenerationError(error: unknown): string {
+export function describeGenerationError(error: unknown): string {
   const raw = parseError(error);
   if (raw.includes("No active subscription")) {
     return i18next.t("languageCheck.errors.noSubscription");
