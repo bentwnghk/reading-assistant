@@ -5492,6 +5492,7 @@
       "delete": "Delete",
       "hasImage": "Question image",
       "intro": "Your saved writing tasks, ready to reuse — press \"Use for upload\" to scan the next essay against one. Topics created for your classes are listed here too, with their class and creator.",
+      "introStaff": "Your saved writing tasks, ready to reuse — press \"Use for upload\" to scan the next essay against one, or \"Pre-writing worksheet\" to prepare a printable sheet for the task. Topics created for your classes are listed here too, with their class and creator.",
       "empty": "No topics yet. Create one to get started.",
       "deleteTitle": "Delete topic?",
       "deleteDesc": "\"{{title}}\" will be removed from your library. Essays already marked with it keep their own copy of the task.",
@@ -5533,6 +5534,8 @@
         "imageLoading": "Loading image…",
         "imageUnsupported": "Please choose an image file.",
         "imageTooLarge": "Image is too large.",
+        "createWorksheet": "Create a pre-writing worksheet for this topic?",
+        "createWorksheetHint": "Switch on and, after you press Save topic, the worksheet page opens right away so you can start creating (or previewing) it.",
         "save": "Save topic",
         "help": {
           "title": "How to Create a Writing Topic",
@@ -5553,6 +5556,10 @@
             "image": {
               "name": "Question image",
               "desc": "Optionally attach a photo or screenshot of the question paper. AI reads it together with the prompt when marking, so scanned formatting and figures are not lost."
+            },
+            "worksheet": {
+              "name": "Pre-writing worksheet",
+              "desc": "Turn on \"Create a pre-writing worksheet\" and saving takes you straight to the worksheet page, where you can create — or, if one already exists, preview — the printable preparation sheet for this task."
             }
           },
           "stepsTitle": "How it works",
@@ -5560,7 +5567,8 @@
             "s1": "Fill in the title — it becomes the default essay title when a learner picks this topic.",
             "s2": "Choose the essay type (DSE Part A, DSE Part B, S1–3 Writing or TSA Writing) and paste the full question, including the instructions.",
             "s3": "Optionally add a question image, and pick a class to share the topic with (leave it unset for a personal topic).",
-            "s4": "Save, then pick the topic above the upload area when checking an essay — it guides how the essay is marked and assessed."
+            "s4": "Save, then pick the topic above the upload area when checking an essay — it guides how the essay is marked and assessed.",
+            "s5": "Want a head start? Turn on \"Create a pre-writing worksheet\" — after saving, the worksheet page opens right away so you can create or preview it."
           },
           "tipTitle": "Good to know",
           "tipContent": "Editing or deleting a topic later never changes essays already written with it — each essay keeps its own snapshot of the task."

@@ -1,12 +1,23 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
-import { Camera, FileText, ImagePlus, LoaderCircle, PenLine, Users, X } from "lucide-react";
+import {
+  Camera,
+  ClipboardList,
+  FileText,
+  ImagePlus,
+  LoaderCircle,
+  PenLine,
+  Users,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -75,6 +86,7 @@ export default function TopicFormDialog({
 }: TopicFormDialogProps) {
   const { t } = useTranslation();
   const { data: session } = useSession();
+  const router = useRouter();
   const saveTopic = useLanguageCheckStore((s) => s.saveTopic);
   const fetchTopic = useLanguageCheckStore((s) => s.fetchTopic);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -85,6 +97,9 @@ export default function TopicFormDialog({
   const [image, setImage] = useState("");
   const [loadingImage, setLoadingImage] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Staff-only shortcut: when on, a successful save lands on the worksheet
+  // page for the saved topic (ephemeral choice, reset every open).
+  const [createWorksheet, setCreateWorksheet] = useState(false);
   // Guide dialog stacked on top of this one (see onInteractOutside guard).
   const [helpOpen, setHelpOpen] = useState(false);
 
@@ -93,6 +108,10 @@ export default function TopicFormDialog({
   // teach, admins their school's classes, super-admins everything.
   const role = session?.user?.role;
   const myId = session?.user?.id;
+  // Same staff check as the worksheet page (PrewritingContainer): the
+  // pre-writing worksheet is a staff feature, so students never see (and
+  // can never opt into) the question.
+  const isStaff = ["teacher", "admin", "super-admin"].includes(role ?? "");
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [classesLoaded, setClassesLoaded] = useState(false);
   const [classId, setClassId] = useState<string | null>(null);
@@ -106,6 +125,7 @@ export default function TopicFormDialog({
     setEssayType(topic?.essayType ?? "");
     setSuggestedWords(topic?.suggestedWords ? String(topic.suggestedWords) : "");
     setImage("");
+    setCreateWorksheet(false);
     // Editing starts from the saved class and never takes the role default.
     classTouchedRef.current = !!topic;
     setClassId(topic?.classId ?? null);
@@ -212,6 +232,14 @@ export default function TopicFormDialog({
       );
       onSaved?.(saved);
       onOpenChange(false);
+      // Staff opted into the worksheet: go straight to it, where they can
+      // start creating (or, if one exists already, previewing) it. The
+      // switch only renders for staff, so students never navigate here.
+      if (createWorksheet) {
+        router.push(
+          `/writing-assessment/worksheet?topic=${encodeURIComponent(saved.id)}`,
+        );
+      }
     } catch (error) {
       toast.error(parseError(error));
     } finally {
@@ -249,6 +277,18 @@ export default function TopicFormDialog({
                 { key: "class", icon: Users, bgClass: "bg-indigo-500/10", iconClass: "text-indigo-500" },
                 { key: "type", icon: FileText, bgClass: "bg-primary/10", iconClass: "text-primary" },
                 { key: "image", icon: Camera, bgClass: "bg-amber-500/10", iconClass: "text-amber-500" },
+                // Staff-only: students never see the worksheet switch, so
+                // the guide must not describe it to them either.
+                ...(isStaff
+                  ? [
+                      {
+                        key: "worksheet",
+                        icon: ClipboardList,
+                        bgClass: "bg-sky-500/10",
+                        iconClass: "text-sky-500",
+                      },
+                    ]
+                  : []),
               ]}
               stepsTitleKey="languageCheck.topics.form.help.stepsTitle"
               stepsKeys={[
@@ -256,6 +296,7 @@ export default function TopicFormDialog({
                 "languageCheck.topics.form.help.steps.s2",
                 "languageCheck.topics.form.help.steps.s3",
                 "languageCheck.topics.form.help.steps.s4",
+                ...(isStaff ? ["languageCheck.topics.form.help.steps.s5"] : []),
               ]}
               tipTitleKey="languageCheck.topics.form.help.tipTitle"
               tipContentKey="languageCheck.topics.form.help.tipContent"
@@ -405,6 +446,23 @@ export default function TopicFormDialog({
               }}
             />
           </div>
+
+          {isStaff && (
+            <div className="flex flex-col gap-1.5">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <ClipboardList className="h-4 w-4 text-muted-foreground" />
+                {t("languageCheck.topics.form.createWorksheet")}
+                <Switch
+                  checked={createWorksheet}
+                  onCheckedChange={setCreateWorksheet}
+                  aria-label={t("languageCheck.topics.form.createWorksheet")}
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">
+                {t("languageCheck.topics.form.createWorksheetHint")}
+              </p>
+            </div>
+          )}
         </div>
 
         <DialogFooter>

@@ -168,7 +168,9 @@ export default function TopicLibrary({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">
-          {t("languageCheck.topics.intro")}
+          {/* Staff get a variant that also points at the per-topic
+              pre-writing worksheet; students see the plain intro. */}
+          {t(isStaff ? "languageCheck.topics.introStaff" : "languageCheck.topics.intro")}
         </p>
         <Button
           size="sm"
