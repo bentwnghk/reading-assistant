@@ -38,7 +38,7 @@ import {
   type ActorRig,
 } from "./grammar3dShared";
 import { buildArena, STAGE_Y, updateArena, type Arena } from "./grammarDuelArena";
-import { buildBoss, buildHero, type BossRig, type HeroRig } from "./grammarDuelRigs";
+import { buildBoss, buildHero, poseFace, type BossRig, type HeroRig } from "./grammarDuelRigs";
 
 export interface DuelSceneCallbacks {
   /** A spell tablet was tapped/clicked while the round is still open. */
@@ -140,6 +140,32 @@ const bump = (t: number, start: number, dur: number) => {
   const u = (t - start) / dur;
   return u <= 0 || u >= 1 ? 0 : Math.sin(u * Math.PI);
 };
+/**
+ * Hit-reaction envelope: a snappy slap at the start that lingers and then
+ * fades — much punchier than a symmetric sine bump.
+ */
+const flinchEnv = (k: number, dur: number) => {
+  const u = clamp01(k / dur);
+  return u >= 1 ? 0 : Math.pow(Math.sin(u * Math.PI), 0.55);
+};
+/** Periodic idle blink (0..1) with an actor-specific phase. */
+const blinkPulse = (t: number, phase: number, period = 3.5) => {
+  const u = ((t + phase) % period) / 0.13;
+  return u < 1 ? Math.sin(u * Math.PI) : 0;
+};
+/** Fast flinch then squeezed-shut pain, as a 0..1 split of the hit envelope. */
+const hitFaces = (k: number, env: number) => {
+  const flinchIn = clamp01((k - 0.26) / 0.1);
+  return {
+    shock: clamp01(env) * (1 - flinchIn),
+    pain: clamp01(env) * flinchIn,
+  };
+};
+/** Ease into a victory pose, hold it, ease back out at `dur`. */
+const victoryEnv = (k: number, dur: number) => {
+  if (k <= 0 || k >= dur) return 0;
+  return Math.min(easeOutCubic(clamp01(k / 0.22)), easeOutCubic(clamp01((dur - k) / 0.28)));
+};
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -197,7 +223,7 @@ interface Shockwave {
 }
 
 interface Action {
-  kind: "cast" | "hit" | "guard" | "ko" | "windup" | "release" | "stagger";
+  kind: "cast" | "hit" | "guard" | "ko" | "windup" | "release" | "stagger" | "victory";
   t: number;
   power: number;
 }
@@ -407,6 +433,8 @@ export class DuelScene {
   /** Boss wind-up (0..1) for the HTML charge bar's twin in the scene, or null to hide. */
   setCharge(progress: number | null): void {
     this.chargeTarget = progress == null ? null : clamp01(progress);
+    // A new question starts charging: cut the boss's gloating short.
+    if (progress != null && this.bossAction?.kind === "victory") this.bossAction = null;
   }
 
   dispose(): void {
@@ -867,6 +895,12 @@ export class DuelScene {
           );
           this.later(0.95, revealCorrect);
         }
+        // Once the cast recovers, the hero basks in a self-satisfied victory pose.
+        this.later(1.0, () => {
+          if (!this.heroAction || this.heroAction.kind === "cast") {
+            this.heroAction = { kind: "victory", t: 0, power: power ? 1 : 0 };
+          }
+        });
         break;
       }
       case "boss-hit": {
@@ -884,6 +918,12 @@ export class DuelScene {
           this.bossAction = { kind: "release", t: 0, power: 0 };
           this.launchBossAttack(0.44, () => this.smashHero(1, lethal));
         });
+        // After its smash finishes, the boss gloats over the damage it dealt.
+        this.later(1.28, () => {
+          if (!this.bossDown && (!this.bossAction || this.bossAction.kind === "release")) {
+            this.bossAction = { kind: "victory", t: 0, power: lethal ? 1 : 0 };
+          }
+        });
         break;
       }
       case "boss-overtake": {
@@ -892,6 +932,12 @@ export class DuelScene {
         this.bossAction = { kind: "release", t: 0, power: 1 };
         this.heroAction = { kind: "guard", t: 0, power: 0 };
         this.later(0.2, () => this.launchBossAttack(0.4, () => this.smashHero(1.6, lethal)));
+        // Overtaking the player deserves a bigger, smugger celebration.
+        this.later(0.95, () => {
+          if (!this.bossDown && (!this.bossAction || this.bossAction.kind === "release")) {
+            this.bossAction = { kind: "victory", t: 0, power: lethal ? 1 : 0.85 };
+          }
+        });
         break;
       }
       case "boss-miss": {
@@ -937,6 +983,7 @@ export class DuelScene {
       this.spawnBurst(p, SPELL_COLORS, 130, 9);
       this.spawnShockwave(p, 0x67e8f9);
       this.addShake(0.09);
+      this.fovPunch = Math.max(this.fovPunch, 4 * this.motion);
     }
     this.bossFlash = 1;
     this.bossKb = Math.max(this.bossKb, power ? 1.1 : 0.5);
@@ -949,11 +996,11 @@ export class DuelScene {
     this.spawnBurst(p, [this.bossSpec.projectile, 0xef4444, 0xffffff], 90 + strength * 40, 7 + strength * 2);
     this.spawnShockwave(p, 0xef4444);
     this.spawnGroundRing(p, 0xef4444);
-    this.addShake(0.16 * strength);
-    if (strength > 1.2) this.fovPunch = Math.max(this.fovPunch, 7 * this.motion);
+    this.addShake(0.18 * strength);
+    this.fovPunch = Math.max(this.fovPunch, (strength > 1.2 ? 7 : 4.5) * this.motion);
     this.heroFlash = 1;
-    this.heroKb = Math.max(this.heroKb, 0.4 * strength);
-    this.heroAction = { kind: lethal ? "ko" : "hit", t: 0, power: 0 };
+    this.heroKb = Math.max(this.heroKb, 0.55 * strength);
+    this.heroAction = { kind: lethal ? "ko" : "hit", t: 0, power: strength };
   }
 
   private bossKO(): void {
@@ -1192,17 +1239,36 @@ export class DuelScene {
 
   private updateHero(t: number, dt: number): void {
     const h = this.hero;
+    const f = h.face;
     const a = this.heroAction;
     if (a) a.t += dt;
     const L = this.layout;
     this.heroKb = damp(this.heroKb, 0, 6, dt);
-    h.root.position.set(L.heroX - this.heroKb * 0.9, STAGE_Y + Math.sin(t * 2.0) * 0.025, 0);
+    const baseX = L.heroX;
+    const baseY = STAGE_Y + Math.sin(t * 2.0) * 0.025;
+    h.root.position.set(baseX - this.heroKb * 0.9, baseY, 0);
 
     let sword = 0.35 + Math.sin(t * 2.0) * 0.04;
     let shield = 0.55 + Math.sin(t * 1.7) * 0.03;
-    let tilt = 0;
+    let tilt = 0; // root lean (pivot at the boots)
+    let bodyTilt = 0; // hip bend — the upper body exaggerates the recoil
+    let bodyDrop = 0; // knees buckle without sinking the boots
+    let rootSink = 0;
+    let rootLift = 0;
     let lunge = 0;
-    let sink = 0;
+    let capeWhip = 0;
+    let swordTwist = 0;
+    let headPitch = 0;
+    let headRoll = Math.sin(t * 0.8) * 0.03;
+    let headYaw = Math.sin(t * 0.55) * 0.06;
+    let shock = 0;
+    let anger = 0;
+    let pain = 0;
+    let mouthOpen = 0;
+    let dizzy = 0;
+    let smug = 0;
+    let blink = blinkPulse(t, 0.4);
+
     if (a) {
       const k = a.t;
       if (a.kind === "cast") {
@@ -1210,35 +1276,113 @@ export class DuelScene {
         else if (k < 0.3) sword = 2.3;
         else if (k < 0.46) sword = lerp(2.3, 0.6, easeOutCubic((k - 0.3) / 0.16));
         else sword = lerp(0.6, 0.35, clamp01((k - 0.46) / 0.44));
-        lunge = bump(k, 0.14, 0.7) * (a.power ? 0.7 : 0.4);
+        const thrust = bump(k, 0.14, 0.7);
+        lunge = thrust * (a.power ? 0.7 : 0.4);
         shield = 0.25;
+        capeWhip = thrust * 0.55;
+        bodyTilt = -thrust * (a.power ? 0.3 : 0.18);
+        anger = 0.55 + (a.power ? 0.25 : 0);
+        mouthOpen = bump(k, 0.1, 0.36) * (a.power ? 0.85 : 0.45);
+        headPitch = thrust * 0.12;
+        headYaw = 0;
+        blink = 0;
         if (k > 1.0) this.heroAction = null;
       } else if (a.kind === "hit") {
-        const s = Math.sin(clamp01(k / 0.6) * Math.PI);
-        tilt = s * 0.35;
-        sword = 0.35 - s * 0.5;
-        if (k > 0.6) this.heroAction = null;
+        const power = Math.max(0.6, a.power || 1);
+        const dur = 0.7 + 0.14 * Math.min(1.4, power);
+        const e = flinchEnv(k, dur);
+        const impact = e * (0.85 + 0.2 * Math.min(1.6, power));
+        const shake = Math.sin(k * 42) * e;
+        tilt = impact * 0.3;
+        bodyTilt = impact * (0.42 + 0.1 * shake);
+        bodyDrop = impact * 0.15;
+        sword = 0.35 - impact * 1.2 + Math.sin(k * 26) * e * 0.22;
+        shield = 0.55 - impact * 0.95 + Math.sin(k * 23 + 1) * e * 0.15;
+        swordTwist = Math.sin(k * 28) * e * 0.3;
+        headPitch = impact * 0.55 + shake * 0.08;
+        headRoll = shake * 0.24 + Math.sin(k * 19) * e * 0.08;
+        headYaw = Math.sin(k * 22) * e * 0.14;
+        capeWhip = impact * 0.85 + Math.sin(k * 30) * e * 0.3;
+        const faces = hitFaces(k, impact);
+        shock = faces.shock;
+        pain = faces.pain;
+        mouthOpen = clamp01(impact * 1.1);
+        blink = 0;
+        if (k > dur) this.heroAction = null;
       } else if (a.kind === "guard") {
+        const crouch = bump(k, 0, 0.85);
         shield = k < 0.35 ? lerp(0.55, 1.15, easeOutCubic(k / 0.35)) : lerp(1.15, 0.55, clamp01((k - 0.35) / 0.45));
+        bodyDrop = crouch * 0.08;
+        anger = 0.5 * crouch;
+        headPitch = -crouch * 0.06;
+        headYaw = 0;
+        blink = 0;
         if (k > 0.8) this.heroAction = null;
+      } else if (a.kind === "victory") {
+        // Spell landed: chest out, chin up, sword hoisted in a smug salute.
+        const power = a.power ?? 0;
+        const dur = 1.55 + power * 0.35;
+        const e = victoryEnv(k, dur);
+        const pump = Math.sin(k * (power ? 9 : 6));
+        smug = e * (0.85 + power * 0.15);
+        mouthOpen = e * (0.28 + power * 0.14) * (0.82 + 0.18 * Math.abs(pump));
+        tilt = e * 0.05;
+        bodyTilt = e * 0.1; // puffed chest, leaning back
+        bodyDrop = -Math.abs(Math.sin(k * 5)) * e * 0.02;
+        rootLift = power * Math.sin(clamp01(k / 0.45) * Math.PI) * 0.16;
+        sword = 0.35 + e * (power ? 2.15 : 1.9) + e * pump * 0.1;
+        shield = 0.55 + e * (power ? 1.65 : 0.35) + e * Math.sin(k * (power ? 9 : 5) + 1) * 0.12;
+        swordTwist = e * Math.sin(k * 10) * (power ? 0.45 : 0.22);
+        headPitch = e * 0.24 - e * 0.04 * Math.abs(pump);
+        headRoll = e * 0.15; // cocky head tilt
+        headYaw = -e * 0.12;
+        capeWhip = e * 0.25 + e * Math.sin(k * 6) * 0.18;
+        blink = 0;
+        if (k > dur) this.heroAction = null;
       } else {
-        // KO: falls on its back and stays down.
+        // KO: flies onto their back and stays down, dazed.
         const e = easeOutCubic(clamp01(k / 0.8));
         tilt = e * 1.5;
-        sink = e * 0.12;
-        sword = lerp(0.35, -0.2, e);
-        shield = lerp(0.55, 0.1, e);
+        bodyTilt = -e * 0.22;
+        rootSink = e * 0.12;
+        sword = lerp(0.35, -0.35, e);
+        shield = lerp(0.55, -0.1, e);
+        swordTwist = e * 0.6;
+        capeWhip = e * 0.45;
+        headPitch = -e * 0.18;
+        headRoll = e * 0.15;
+        headYaw = 0;
+        const d = clamp01((k - 0.25) / 0.5);
+        pain = (1 - d) * 0.75;
+        dizzy = d;
+        mouthOpen = 0.6;
+        blink = 0;
       }
     }
+
+    h.body.rotation.z = bodyTilt;
+    h.body.position.y = 1.1 - bodyDrop;
     h.swordArm.rotation.z = sword;
     h.shieldArm.rotation.z = shield;
-    h.cape.rotation.z = -0.1 + Math.sin(t * 2.3) * 0.06 + lunge * 0.5;
+    h.sword.rotation.z = 0.8 + swordTwist;
+    h.cape.rotation.z = -0.1 + Math.sin(t * 2.3) * 0.06 + capeWhip;
     h.root.rotation.z = tilt;
     h.root.position.x += lunge;
-    h.root.position.y -= sink;
+    h.root.position.y = baseY - rootSink + rootLift;
+    h.face.head.rotation.set(headRoll, headYaw, headPitch);
+    poseFace(f, {
+      shock,
+      anger,
+      pain,
+      mouth: mouthOpen,
+      dizzy,
+      smug,
+      blink,
+      time: t,
+    });
     this.applyFlash(h, this.heroFlash);
     this.heroFlash = Math.max(0, this.heroFlash - dt * 3.5);
-    this.heroShadow.position.x = L.heroX - lunge * 0.5;
+    this.heroShadow.position.x = L.heroX - this.heroKb * 0.7 - lunge * 0.5;
     h.root.updateMatrixWorld();
   }
 
@@ -1247,105 +1391,323 @@ export class DuelScene {
     if (!b) return;
     const a = this.bossAction;
     if (a) a.t += dt;
+    const k = a ? a.t : 0;
     const L = this.layout;
     const isSlime = !b.arm && !b.neck;
+    const isBrute = !isSlime && !b.neck;
     const c = this.chargeTarget != null ? this.chargeShown : 0;
+    const charge = clamp01(c);
     this.bossKb = damp(this.bossKb, 0, 6, dt);
-    b.root.position.set(L.bossX + this.bossKb * 0.9, STAGE_Y + Math.sin(t * 1.4 + 1) * 0.03, 0);
+
+    // Resting expression; the charge turns the boss progressively angrier.
+    let blink = blinkPulse(t, isSlime ? 0.2 : isBrute ? 1.1 : 2.4);
+    let shock = 0;
+    let anger = charge * (isSlime ? 0.55 : 0.8);
+    let pain = 0;
+    let dizzy = 0;
+    let smug = 0;
+    let mouthOpen = (isSlime ? 0 : isBrute ? 0.04 : 0.08) + charge * (isSlime ? 0.3 : isBrute ? 0.25 : 0.35);
 
     let sx = 1;
     let sy = 1;
     let sz = 1;
     let tilt = 0;
     let sink = 0;
+    let yOffset = Math.sin(t * 1.4 + 1) * 0.03;
+    const bodyRotX = 0;
+    let bodyRotY = 0;
+    let bodyRotZ = 0;
+    let headPitch = 0;
+    let headRoll = isSlime ? 0 : Math.sin(t * 0.6 + (isBrute ? 0.9 : 1.7)) * 0.03;
+    let headYaw = isSlime ? 0 : Math.sin(t * 0.45 + 2.0) * 0.06;
+    let neck = -0.7 + Math.sin(t * 0.9) * 0.04 - charge * 0.3;
+    let neckRoll = Math.sin(t * 0.7) * 0.025;
+    // The club is held up and out to the camera side (clear of the face); a
+    // smash swings it down into the forward plane.
+    let arm = CLUB_REST.raise + Math.sin(t * 1.4) * 0.08;
+    let armX = CLUB_REST.out;
+    let offArm = 0.15 + Math.sin(t * 1.6) * 0.06;
+    const offArmX = 0;
+    let wingFlare = 0;
+    let wingKO: number | null = null;
+    let tailLash = 0;
+    let tailLashAmp = 0;
+    let tailLiftAmp = 0;
+    let tailLimp = 0;
+
     // Idle
     if (isSlime) {
       sx *= 1 + Math.sin(t * 3.1) * 0.04;
       sz *= 1 - Math.sin(t * 3.1) * 0.04;
       sy *= 1 + Math.sin(t * 6.2) * 0.03;
     }
-    if (b.offArm) b.offArm.rotation.z = 0.15 + Math.sin(t * 1.6) * 0.06;
-    b.wings.forEach((w, i) => {
-      const side = i === 0 ? -1 : 1;
-      w.rotation.x = side * (0.18 + Math.sin(t * 1.3) * 0.26 + c * 0.55);
-    });
-    b.tail.forEach((seg, i) => {
-      seg.rotation.y = Math.sin(t * 1.1 - i * 0.6) * 0.18;
-    });
     // Charge: crouch and coil
-    sy *= 1 - 0.1 * c;
-    sx *= 1 + 0.05 * c;
-    sz *= 1 + 0.05 * c;
-    let arm = CLUB_REST.raise + Math.sin(t * 1.4) * 0.08;
-    // The club is held up and out to the camera side (clear of the face); a
-    // smash swings it down into the forward plane.
-    let armX = CLUB_REST.out;
-    let neck = -0.7 + Math.sin(t * 0.9) * 0.04 - c * 0.3;
-    let jaw = 0.05 - c * 0.3;
+    sy *= 1 - 0.1 * charge;
+    sx *= 1 + 0.05 * charge;
+    sz *= 1 + 0.05 * charge;
 
     if (a) {
-      const k = a.t;
+      const power = a.kind === "hit" ? (a.power ?? 0) : 0;
       if (a.kind === "windup") {
         const u = easeOutCubic(clamp01(k / 0.28));
         arm = lerp(CLUB_REST.raise, CLUB_WINDUP.raise, u);
         armX = lerp(CLUB_REST.out, CLUB_WINDUP.out, u);
         neck = lerp(-0.7, -1.1, u);
-        jaw = -0.45 * u;
         sy *= lerp(1, 0.82, u);
         sx *= lerp(1, 1.1, u);
+        sz *= lerp(1, 1.08, u);
+        anger = 0.35 + 0.55 * u;
+        mouthOpen = (isSlime ? 0.05 : 0.1) + 0.35 * u;
+        blink = 0;
+        headPitch = -0.1 * u;
+        offArm = 0.15 - 0.35 * u;
+        if (isSlime) {
+          const q = Math.sin(k * 44) * 0.02 * u;
+          sx *= 1 + q;
+          sz *= 1 - q;
+        }
       } else if (a.kind === "release") {
         const u = easeOutCubic(clamp01(k / 0.18));
         arm = lerp(CLUB_WINDUP.raise, CLUB_SMASH.raise, u);
         armX = lerp(CLUB_WINDUP.out, CLUB_SMASH.out, u);
         neck = lerp(-1.1, -0.15, u);
-        jaw = lerp(-0.45, -0.55, u);
         sy *= lerp(0.82, 1.28, u);
         sx *= lerp(1.1, 0.9, u);
+        sz *= lerp(1.08, 0.96, u);
+        anger = 1;
+        mouthOpen = lerp(0.35, a.power ? 0.96 : 0.88, u);
+        blink = 0;
+        headPitch = 0.22 * u;
+        offArm = 0.15 - 0.55 * u;
+        wingFlare = 0.5 * u;
         if (k > 0.9) this.bossAction = null;
       } else if (a.kind === "hit") {
-        const s = Math.sin(clamp01(k / 0.6) * Math.PI);
-        tilt = -s * 0.3;
-        arm = CLUB_REST.raise + s * 0.3;
-        neck = -0.7 - s * 0.25;
-        if (k > 0.6) this.bossAction = null;
-      } else if (a.kind === "stagger") {
-        const s = Math.sin(clamp01(k / 0.8) * Math.PI);
-        tilt = s * 0.32;
-        sink = s * 0.12;
-        arm = CLUB_REST.raise - s * 0.6;
-        neck = -0.7 + s * 0.3;
-        if (k > 0.8) this.bossAction = null;
-      } else {
-        // KO
-        const e = easeOutCubic(clamp01(k / 1.0));
+        const dur = 0.7 + 0.16 * power;
+        const e = flinchEnv(k, dur);
+        const impact = e * (1 + power * 0.22);
+        const shake = Math.sin(k * 40 + power * 6) * e;
+        const faces = hitFaces(k, impact);
+        shock = faces.shock;
+        pain = faces.pain;
+        anger = 0;
+        mouthOpen = clamp01(impact * 1.08);
+        blink = 0;
         if (isSlime) {
-          sy *= lerp(1, 0.22, e);
-          sx *= lerp(1, 1.7, e);
-          sz *= lerp(1, 1.7, e);
+          // Jelly quake: squash / stretch alternates while the whole blob hops.
+          const wob = Math.sin(k * 32) * e;
+          sx *= 1 + impact * 0.3 + wob * 0.22;
+          sz *= 1 + impact * 0.3 - wob * 0.22;
+          sy *= 1 - impact * 0.22 + wob * 0.09;
+          tilt = Math.sin(k * 19) * e * (0.22 + power * 0.12);
+          yOffset += Math.sin(clamp01(k / 0.3) * Math.PI) * (0.28 + power * 0.12);
+          sink += e * 0.1;
+        } else if (isBrute) {
+          // Knocked back off its heels, bent double, arms and club flailing.
+          tilt = impact * 0.38 + shake * 0.04;
+          sink = impact * 0.15;
+          sy *= 1 - impact * 0.1;
+          sx *= 1 + impact * 0.09;
+          sz *= 1 + impact * 0.09;
+          bodyRotZ = impact * 0.12;
+          arm = CLUB_REST.raise + impact * 0.85 + Math.sin(k * 28) * e * 0.28;
+          armX = CLUB_REST.out + impact * 0.75 + Math.sin(k * 24 + 1) * e * 0.22;
+          offArm = 0.15 + impact * 1.8 + Math.sin(k * 26 + 1.2) * e * 0.35;
+          headPitch = impact * 0.62 + shake * 0.1;
+          headRoll = shake * 0.24;
+          headYaw = Math.sin(k * 18) * e * 0.1;
+        } else {
+          // Dragon: neck whips back, wings flare, tail lashes, maw gapes.
+          tilt = impact * 0.32 + shake * 0.04;
+          sink = impact * 0.11;
+          sy *= 1 - impact * 0.07;
+          sx *= 1 + impact * 0.07;
+          sz *= 1 + impact * 0.06;
+          bodyRotY = shake * 0.05;
+          neck = -0.7 + Math.sin(t * 0.9) * 0.04 - charge * 0.3 + impact * 0.48 + shake * 0.08;
+          neckRoll = Math.sin(k * 25) * e * 0.22;
+          headPitch = impact * 0.32 + shake * 0.1;
+          headRoll = shake * 0.22;
+          headYaw = Math.sin(k * 17) * e * 0.08;
+          wingFlare = impact * 0.85 + Math.sin(k * 30) * e * 0.25;
+          tailLash = impact * 0.55;
+          tailLashAmp = 1;
+          tailLiftAmp = impact * 0.24;
+        }
+        if (k > dur) this.bossAction = null;
+      } else if (a.kind === "stagger") {
+        // Own attack backfires: shock, then dizzy swaying and flailing limbs.
+        const dur = 1.25;
+        const e = flinchEnv(k, dur);
+        const wob = Math.sin(k * 22) * e;
+        const flinchIn = clamp01((k - 0.06) / 0.1);
+        const dizzyIn = clamp01((k - 0.2) / 0.25);
+        shock = clamp01(e) * (1 - flinchIn);
+        pain = clamp01(e) * flinchIn * (1 - dizzyIn);
+        dizzy = clamp01(e) * dizzyIn;
+        anger = 0;
+        mouthOpen = clamp01(e * 0.78);
+        blink = 0;
+        tilt = e * 0.42 + wob * 0.05;
+        sink = e * 0.16;
+        if (isSlime) {
+          sx *= 1 + e * 0.22 + wob * 0.18;
+          sz *= 1 + e * 0.22 - wob * 0.18;
+          sy *= 1 - e * 0.16;
+          tilt = Math.sin(k * 15) * e * 0.2;
+          yOffset += Math.sin(clamp01(k / 0.4) * Math.PI) * 0.18;
+        } else if (isBrute) {
+          bodyRotY = wob * 0.12;
+          arm = CLUB_REST.raise - e * 0.9 + Math.sin(k * 22) * e * 0.35;
+          armX = CLUB_REST.out + e * 0.5 + Math.sin(k * 18) * e * 0.25;
+          offArm = 0.15 + e * 1.5 + Math.sin(k * 20 + 1) * e * 0.4;
+          headPitch = e * 0.28 + wob * 0.12;
+          headRoll = wob * 0.28;
+          headYaw = Math.sin(k * 16) * e * 0.22;
+        } else {
+          bodyRotY = wob * 0.07;
+          neck = -0.7 + Math.sin(t * 0.9) * 0.04 - charge * 0.3 + e * 0.32 + wob * 0.18;
+          neckRoll = wob * 0.2;
+          headPitch = e * 0.2 + wob * 0.12;
+          headRoll = wob * 0.25;
+          headYaw = Math.sin(k * 14) * e * 0.2;
+          wingFlare = e * 0.45 + wob * 0.25;
+          tailLash = e * 0.3;
+          tailLashAmp = 1;
+          tailLiftAmp = e * 0.12;
+        }
+        if (k > dur) this.bossAction = null;
+      } else if (a.kind === "victory") {
+        // Its attack landed: the boss gloats, puffs up and laughs at the hero.
+        const vPower = a.power ?? 0;
+        const dur = 1.55 + vPower * 0.35;
+        const e = victoryEnv(k, dur);
+        const laugh = Math.abs(Math.sin(k * (isSlime ? 9 : 7)));
+        smug = e * (0.85 + vPower * 0.15);
+        mouthOpen = e * (0.34 + vPower * 0.14) + e * laugh * (isSlime ? 0.14 : 0.1);
+        anger = 0;
+        shock = 0;
+        pain = 0;
+        dizzy = 0;
+        blink = 0;
+        if (isSlime) {
+          // A gleeful, bouncy jelly jiggle.
+          yOffset += e * laugh * (0.16 + vPower * 0.08);
+          const wob = Math.sin(k * 9) * e;
+          sx *= 1 + e * 0.1 + wob * 0.08;
+          sz *= 1 + e * 0.1 - wob * 0.08;
+          sy *= 1 - e * 0.08 + wob * 0.05;
+          tilt = Math.sin(k * 5) * e * 0.12;
+        } else if (isBrute) {
+          // Belly laugh: chest puffed, head thrown back, fist and club pumping.
+          tilt = e * 0.1 + Math.sin(k * 6) * e * 0.025;
+          sy *= 1 + e * 0.07 + laugh * e * 0.03;
+          sx *= 1 - e * 0.03;
+          sz *= 1 + e * 0.02;
+          bodyRotZ = e * 0.04;
+          arm = CLUB_REST.raise + e * 0.18 + Math.sin(k * 7) * e * 0.16;
+          armX = CLUB_REST.out + e * 0.2;
+          offArm = 0.15 + e * (1.35 + 0.4 * laugh) + vPower * 0.2;
+          headPitch = e * 0.36 + Math.sin(k * 7) * e * 0.06;
+          headRoll = e * 0.14 * Math.sin(k * 3.5);
+          headYaw = -e * 0.08;
+        } else {
+          // The dragon rises tall, puffs its chest, and laughs with wings and tail.
+          tilt = e * 0.08 + Math.sin(k * 5) * e * 0.02;
+          sx *= 1 + e * 0.05;
+          sy *= 1 + e * 0.04 + laugh * e * 0.02;
+          sz *= 1 + e * 0.03;
+          neck = -0.7 + Math.sin(t * 0.9) * 0.04 - charge * 0.3 + e * 0.48 + Math.sin(k * 6) * e * 0.06;
+          neckRoll = Math.sin(k * 4) * e * 0.08;
+          headPitch = e * 0.34 + Math.sin(k * 7) * e * 0.05;
+          headRoll = e * 0.12;
+          headYaw = -e * 0.08;
+          wingFlare = e * (0.32 + 0.14 * Math.sin(k * 5));
+          tailLash = e * 0.25;
+          tailLashAmp = 1;
+          tailLiftAmp = e * 0.1;
+        }
+        if (k > dur) this.bossAction = null;
+      } else {
+        // KO — flattened slime, or the brute/dragon toppling with a slack jaw.
+        const e = easeOutCubic(clamp01(k / 1.0));
+        anger = 0;
+        shock = 0;
+        pain = 0;
+        dizzy = clamp01(e * 1.15);
+        mouthOpen = isSlime ? 0.5 : 0.78;
+        blink = 0;
+        if (isSlime) {
+          const ripple = Math.sin(k * 14) * 0.04 * e;
+          sy *= lerp(1, 0.22, e) + ripple;
+          sx *= lerp(1, 1.7, e) - ripple;
+          sz *= lerp(1, 1.7, e) - ripple;
           sink = e * 0.25;
+          tilt = Math.sin(k * 11) * 0.06 * e * (1 - clamp01(k));
+        } else if (isBrute) {
+          tilt = -e * 1.35;
+          sink = e * 0.2;
+          bodyRotZ = -e * 0.12;
+          arm = lerp(CLUB_REST.raise, 0.3, e);
+          armX = lerp(CLUB_REST.out, 0.3, e);
+          offArm = lerp(0.15, 2.1, e);
+          headPitch = -e * 0.35;
+          headRoll = e * 0.22;
         } else {
           tilt = -e * 1.35;
           sink = e * 0.2;
-          arm = lerp(CLUB_REST.raise, 0.3, e);
-          armX = lerp(CLUB_REST.out, 0.3, e);
           neck = lerp(-0.7, -0.1, e);
-          jaw = -0.5 * e;
-          b.wings.forEach((w, i) => {
-            const side = i === 0 ? -1 : 1;
-            w.rotation.x = side * lerp(0.18, 1.25, e);
-          });
+          neckRoll = e * 0.12;
+          headPitch = -e * 0.3;
+          headRoll = e * 0.1;
+          wingKO = e;
+          tailLimp = e;
         }
       }
     }
+
     b.body.scale.set(sx, sy, sz);
+    b.body.rotation.set(bodyRotX, bodyRotY, bodyRotZ);
     if (b.arm) {
       b.arm.rotation.z = arm;
       b.arm.rotation.x = armX;
     }
-    if (b.neck) b.neck.rotation.z = neck;
-    if (b.jaw) b.jaw.rotation.z = jaw;
+    if (b.offArm) {
+      b.offArm.rotation.z = offArm;
+      b.offArm.rotation.x = offArmX;
+    }
+    if (b.neck) {
+      b.neck.rotation.z = neck;
+      b.neck.rotation.x = neckRoll;
+    }
+    if (!isSlime) {
+      b.face.head.rotation.set(
+        b.face.headRest.x + headRoll,
+        b.face.headRest.y + headYaw,
+        b.face.headRest.z + headPitch,
+      );
+    }
+    b.wings.forEach((w, i) => {
+      const side = i === 0 ? -1 : 1;
+      const rest = 0.18 + Math.sin(t * 1.3) * 0.26 + charge * 0.55;
+      w.rotation.x = side * (wingKO != null ? lerp(rest, 1.25, wingKO) : rest + wingFlare);
+    });
+    b.tail.forEach((seg, i) => {
+      seg.rotation.y =
+        Math.sin(t * 1.1 - i * 0.6) * 0.18 * (1 - tailLimp) + tailLash * tailLashAmp * Math.sin(k * 24 - i * 0.85);
+      seg.rotation.z = tailLiftAmp * Math.cos(k * 21 - i * 0.7);
+    });
     b.root.rotation.z = tilt;
-    b.root.position.y -= sink;
+    b.root.position.set(L.bossX + this.bossKb * 0.9, STAGE_Y + yOffset - sink, 0);
+    poseFace(b.face, {
+      shock,
+      anger,
+      pain,
+      mouth: mouthOpen,
+      dizzy,
+      smug,
+      blink,
+      time: t,
+    });
 
     b.mats.forEach((m, i) => {
       m.emissive.copy(b.baseEmissive[i] ?? WHITE).lerp(WHITE, this.bossFlash);
