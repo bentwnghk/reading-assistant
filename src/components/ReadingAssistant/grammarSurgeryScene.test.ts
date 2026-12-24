@@ -293,6 +293,25 @@ describe("SurgeryScene — a whole round", () => {
     expect(internals().cards[1].state).toBe("error");
   });
 
+  it("anchors the implant row near the bottom of a wide frame, leaving the height for a zoomed team", () => {
+    Object.defineProperty(container, "clientWidth", { configurable: true, get: () => 1200 });
+    Object.defineProperty(container, "clientHeight", { configurable: true, get: () => 630 });
+    window.dispatchEvent(new Event("resize"));
+    scene.showSentence(TOKENS);
+    scene.showTray(FIXES);
+    runFrames(40);
+    const implant = internals().implants[0];
+    expect(implant).toBeTruthy();
+    // Bottom edge of the first implant card in NDC (y = -1 is the bottom edge).
+    const bottom = implant.group.position.clone();
+    bottom.y -= 0.625; // IMPLANT_H / 2 at trayScale 1
+    bottom.project(internals().camera);
+    expect(bottom.y).toBeLessThan(-0.88);
+    expect(bottom.y).toBeGreaterThan(-1);
+    // The human surgical team is scaled up to use the freed height.
+    expect(internals().patient.root.scale.x).toBeGreaterThan(1.6);
+  });
+
   it("lays the sentence out again on resize and keeps the cards readable", () => {
     scene.showSentence(TOKENS);
     runFrames(60);

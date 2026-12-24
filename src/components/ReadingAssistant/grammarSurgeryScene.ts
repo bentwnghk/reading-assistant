@@ -1,17 +1,18 @@
 /**
  * Error Surgery 3D — operating-theatre scene controller (Three.js).
  *
- * The theatre is a bright, clean operating room (modelled on the reference
- * illustration in `public/screenshots/surgical-team-performing-medical-operation-
- * hospital-operating-room-illustration_565941-8547.jpg`): two human surgeons
- * work over a human patient lying on the operating table under the surgical
- * lamp. The sentence to repair is projected on the back wall behind them as a
- * hologram of word cards — one flat, camera-facing card per word, wrapped over
- * several lines by `grammarSurgeryLayout.ts`. A scanner sweep marks the
- * diagnosed word; four
- * labelled implants then rise from the instrument tray, and the chosen one
- * flies up to replace the bad card so the sentence re-flows, healed. The
- * vitals monitor races and turns red as the round's time runs out.
+ * The theatre is a bright, clean operating room (a human surgical team — two
+ * surgeons working over a patient lying on the operating table under the
+ * surgical lamp). The sentence to repair is projected on the back wall behind
+ * them as a hologram of word cards — one flat, camera-facing card per word,
+ * wrapped over several lines by `grammarSurgeryLayout.ts`. A scanner sweep
+ * marks the diagnosed word; four
+ * labelled implants then rise from the instrument tray anchored close to the
+ * bottom edge of the frame (freeing the height for a close view of the team),
+ * and the chosen one flies up to replace the bad card so the sentence
+ * re-flows, healed. The vitals monitor races and turns red as the round's time
+ * runs out, and the patient and both surgeons play exaggerated one-shot
+ * reactions for heal / wrong fix / timeout.
  *
  * The React component (`GrammarErrorSurgery.tsx`) owns every rule (which word
  * is wrong, which fix is right, the timer, scoring). This class only stages a
@@ -49,6 +50,7 @@ import {
   roundedRect,
 } from "./grammar3dShared";
 import {
+  MOOD_DURATION,
   TABLE_TOP_Y,
   TEAM_SCALE,
   buildPatient,
@@ -92,8 +94,12 @@ interface StageLayout {
   trayX: readonly [number, number, number, number];
   /** Implant group scale (built 1×, shrunk on narrow screens). */
   trayScale: number;
-  /** Gap between the table's front edge and the implant row's top edge (NDC half-heights). */
-  trayGapNdc: number;
+  /**
+   * Target NDC y of the bottom edge of the implant row — anchored close to the
+   * bottom of the frame so almost no vertical space is wasted below the four
+   * implants (leaving the height for a closer view of the surgical team).
+   */
+  trayBottomNdc: number;
   /** Depth of the sentence hologram — projected on the back wall behind the patient. */
   holoZ: number;
   /**
@@ -119,7 +125,7 @@ const WIDE: StageLayout = {
   trayZ: 4.4,
   trayX: [-4.5, -1.5, 1.5, 4.5],
   trayScale: 1,
-  trayGapNdc: 0.08,
+  trayBottomNdc: -0.93,
   holoZ: -4,
   holoTopY: 8.25,
   holoBottomY: 5.55,
@@ -137,7 +143,7 @@ const COMPACT: StageLayout = {
   trayZ: 2.6,
   trayX: [-2.9, -0.97, 0.97, 2.9],
   trayScale: 0.63,
-  trayGapNdc: 0.08,
+  trayBottomNdc: -0.93,
   holoZ: -4,
   holoTopY: 8.35,
   holoBottomY: 4.45,
@@ -151,6 +157,8 @@ const COMPACT: StageLayout = {
 const PATIENT_SEAT_OFFSET_Z = 0.0;
 
 const MAX_TAN = Math.tan(THREE.MathUtils.degToRad(84));
+/** Keep the implant row / tray just above the floor plane (else the floor occludes it). */
+const TRAY_MIN_BOTTOM_Y = 0.075;
 /** Implant label size (world units at 1×). */
 const IMPLANT_W = 2.72;
 const IMPLANT_H = 1.25;
@@ -463,6 +471,8 @@ export class SurgeryScene {
     this.patientAction = null;
     this.theatre.mood = null;
     this.theatre.moodT = 0;
+    this.fovPunch = 0;
+    this.shake = 0;
     this.sweep.active = false;
     this.sweep.group.visible = false;
     this.tokens = tokens;
@@ -574,11 +584,14 @@ export class SurgeryScene {
       }
       this.alarmUntil = this.time + 0.9;
       this.setPatientAction("hurt");
-      this.addShake(0.12);
+      this.addShake(0.24);
+      this.fovPunch = Math.max(this.fovPunch, 3.4);
+      this.later(0.16, () => this.addShake(0.1));
     } else {
-      this.flatlineUntil = this.time + 2.4;
+      this.flatlineUntil = this.time + MOOD_DURATION.worry;
       this.setPatientAction("worry");
-      this.addShake(0.05);
+      this.addShake(0.12);
+      this.fovPunch = Math.max(this.fovPunch, 2.2);
     }
     this.markError(correctSpan);
   }
@@ -1231,7 +1244,8 @@ export class SurgeryScene {
       card.died = this.time;
     }
     this.spawnShockwave(centre, COL.green);
-    this.addShake(0.07);
+    this.addShake(0.13);
+    this.fovPunch = Math.min(this.fovPunch, -2.6);
 
     const text = this.implants[correctIndex ?? -1]?.text ?? "";
     const start = span?.start ?? 0;
@@ -1251,10 +1265,14 @@ export class SurgeryScene {
     this.setPatientAction("cheer");
     this.patient.root.updateMatrixWorld();
     const heartPos = this.patient.heart.getWorldPosition(new THREE.Vector3());
-    this.spawnBurst(heartPos, HEART_COLORS, 40, 3.2);
+    this.spawnBurst(heartPos, HEART_COLORS, 58, 4.2);
     this.later(0.3, () => {
       this.patient.root.updateMatrixWorld();
-      this.spawnBurst(this.patient.heart.getWorldPosition(new THREE.Vector3()), HEART_COLORS, 30, 2.6);
+      this.spawnBurst(this.patient.heart.getWorldPosition(new THREE.Vector3()), HEART_COLORS, 42, 3.4);
+    });
+    this.later(0.55, () => {
+      this.patient.root.updateMatrixWorld();
+      this.spawnBurst(this.patient.heart.getWorldPosition(new THREE.Vector3()), HEAL_COLORS, 26, 3.0);
     });
 
     // Once the replacement has popped in, lay the healed sentence out again — every card glides to its new place.
@@ -1452,10 +1470,13 @@ export class SurgeryScene {
     const fitTan = L.fitHalfWidth / (depthTray * Math.max(aspect, 0.25));
     this.tanHalf = clamp(Math.max(fitTan, L.minTan), L.minTan, MAX_TAN);
     this.baseFov = THREE.MathUtils.radToDeg(2 * Math.atan(this.tanHalf));
-    // Drop the implant row just below the table's front edge.
-    const stageAngle = Math.atan((L.cameraY - TABLE_TOP_Y) / L.cameraZ);
-    this.trayY =
-      L.cameraY - (IMPLANT_H / 2) * L.trayScale - depthTray * Math.tan(stageAngle + Math.atan(L.trayGapNdc * this.tanHalf));
+    // Anchor the bottom of the implant row near the frame's bottom edge: the
+    // freed vertical space lets the camera show the patient and surgical team
+    // much larger without crowding the word hologram above them.
+    const trayCenterY = L.cameraY + (L.lookY - L.cameraY) * (depthTray / L.cameraZ);
+    const trayHalfH = depthTray * this.tanHalf;
+    const trayBottomY = Math.max(trayCenterY + L.trayBottomNdc * trayHalfH, TRAY_MIN_BOTTOM_Y);
+    this.trayY = trayBottomY + (IMPLANT_H / 2) * L.trayScale;
     this.camera.aspect = aspect;
     this.camera.fov = this.baseFov;
     this.camera.updateProjectionMatrix();
@@ -1674,25 +1695,29 @@ export class SurgeryScene {
     const L = this.layout;
     if (this.patientAction) {
       this.actionT += dt;
-      const dur = this.patientAction === "cheer" ? 1.4 : this.patientAction === "hurt" ? 0.8 : 2.0;
-      if (this.actionT > dur) this.patientAction = null;
+      if (this.actionT > MOOD_DURATION[this.patientAction]) this.patientAction = null;
     }
     const a = this.patientAction;
     const k = this.actionT;
 
     // Idle: breathing; a critical patient shivers.
     p.torso.scale.set(1, 1 + Math.sin(t * 2.2) * 0.012, 1 + Math.sin(t * 2.2) * 0.005);
-    p.torso.position.x = Math.sin(t * 21) * 0.004 * this.alarm + Math.sin(t * 0.5) * 0.0015;
-
+    let torsoX = Math.sin(t * 0.5) * 0.0015 + Math.sin(t * 21) * 0.004 * this.alarm;
+    let torsoY = 0;
+    let torsoRoll = 0;
     let headX = Math.sin(t * 0.5) * 0.015;
     let headY = Math.sin(t * 0.42) * 0.035;
     const headZ = Math.sin(t * 0.7) * 0.02;
     let headLift = 0;
     let armLift = 0;
     let armLiftL = 0;
+    let armY = 0;
     let eyeScale = 1;
     let smile = true;
     let worried = this.critical ? 0.55 : 0;
+    let happy = 0;
+    let mouthX = 1;
+    let mouthY = 1;
 
     if (t > this.nextBlink) {
       this.blinkUntil = t + 0.12;
@@ -1701,33 +1726,64 @@ export class SurgeryScene {
     const blink = t < this.blinkUntil ? 0.12 : 1;
 
     if (a === "cheer") {
-      // Relief: lifts the head a little, smiles, raises the resting hand.
-      const s = k < 1.0 ? 1 : 1 - clamp01((k - 1.0) / 0.4);
-      const u = easeOutCubic(clamp01(k / 0.25));
-      headLift = 0.26 * s * u;
-      headY += Math.sin(k * 9) * 0.05 * s;
-      armLift = -0.34 * s * u;
-      armLiftL = -0.16 * s * u;
+      // Relief: sits up with a bounce, grins and throws a hand up to wave.
+      const u = clamp01(k / MOOD_DURATION.cheer);
+      const rise = easeOutCubic(clamp01(k / 0.28));
+      const settle = u > 0.82 ? 1 - clamp01((u - 0.82) / 0.18) : 1;
+      const s = rise * settle;
+      const bounce = Math.abs(Math.sin(k * 8.5));
+      torsoY = 0.1 * s + bounce * 0.04 * s;
+      torsoRoll = Math.sin(k * 8.5) * 0.065 * s;
+      headLift = 0.58 * s + Math.sin(k * 12) * 0.06 * s;
+      headY += Math.sin(k * 10) * 0.15 * s;
+      headX -= 0.09 * s;
+      armLift = (-1.45 - 0.25 * Math.sin(k * 12)) * s;
+      armLiftL = (-1.15 - 0.2 * Math.sin(k * 12 + 1.5)) * s;
+      armY = 0.35 * s;
       eyeScale = 1.06;
       worried = 0;
+      happy = s;
       smile = true;
+      mouthX = 1 + 0.32 * s;
+      mouthY = 1 + 0.18 * s;
     } else if (a === "hurt") {
-      const s = Math.sin(clamp01(k / 0.8) * Math.PI);
-      headY = Math.sin(k * 27) * 0.2 * s;
-      headX = 0.12 * s;
-      headLift = 0.05 * s;
-      armLift = 0.09 * s;
+      // A wrong fix jolts the patient: head snaps up and writhes, body flinches.
+      const u = clamp01(k / MOOD_DURATION.hurt);
+      const s = Math.sin(Math.PI * u);
+      const jolt = k < 0.34 ? Math.sin(Math.PI * (k / 0.34)) : 0;
+      torsoX = Math.sin(k * 36) * 0.018 * s;
+      torsoY = 0.065 * s + 0.025 * jolt;
+      torsoRoll = Math.sin(k * 28) * 0.062 * s;
+      headLift = 0.28 * s + 0.09 * jolt;
+      headY = Math.sin(k * 38) * 0.45 * s;
+      headX = 0.24 * s;
+      armLift = -0.95 * jolt - 0.8 * s + 0.14 * Math.sin(k * 26) * s;
+      armLiftL = -0.7 * jolt - 0.62 * s - 0.12 * Math.sin(k * 25 + 1) * s;
+      armY = 0.5 * s;
       smile = false;
-      eyeScale = 0.86;
-      worried = 0.9;
+      eyeScale = 0.68;
+      worried = 0.95;
+      mouthX = 0.95;
+      mouthY = 1.25;
     } else if (a === "worry") {
-      const s = Math.sin(clamp01(k / 2.0) * Math.PI);
-      headX = -0.08 * s + Math.sin(t * 0.6) * 0.015;
-      headY = Math.sin(t * 2.6) * 0.12 * s;
-      headLift = 0.09 * s;
+      // Timeout: the patient lifts their head and glances around in panic,
+      // trembling and reaching up while the monitor flatlines.
+      const u = clamp01(k / MOOD_DURATION.worry);
+      const s = Math.min(1, 1.2 * Math.sin(Math.PI * u));
+      torsoX = Math.sin(t * 31) * 0.008 * s;
+      torsoY = 0.07 * s + Math.sin(t * 12) * 0.014 * s;
+      torsoRoll = Math.sin(t * 3.5) * 0.035 * s;
+      headLift = 0.38 * s;
+      headY = Math.sin(k * 6.2) * 0.36 * s;
+      headX = -0.06 * s + Math.sin(k * 4.5) * 0.09 * s;
+      armLift = (-1.15 + 0.16 * Math.sin(k * 15)) * s;
+      armLiftL = (-0.8 + 0.12 * Math.sin(k * 14 + 1.2)) * s;
+      armY = 0.4 * s;
       smile = false;
-      eyeScale = 0.94;
-      worried = 0.8;
+      eyeScale = 1.12;
+      worried = 0.95;
+      mouthX = 0.9;
+      mouthY = 1.22;
     }
     // A critical patient never smiles until the sentence is healed — anxious,
     // shivering, glancing around and blinking fast.
@@ -1738,12 +1794,17 @@ export class SurgeryScene {
       eyeScale *= 0.92;
     }
 
+    p.torso.position.set(torsoX, torsoY, 0);
+    p.torso.rotation.z = torsoRoll;
     p.head.rotation.set(headX, headY, headLift + headZ);
-    p.armR.rotation.z = armLift + Math.sin(t * 1.5) * 0.012;
-    p.armL.rotation.z = armLiftL + Math.sin(t * 1.5 + 1) * 0.01;
+    p.armR.rotation.set(0, armY + Math.sin(k * 9) * 0.08 * (a ? 1 : 0), armLift + Math.sin(t * 1.5) * 0.012);
+    p.armL.rotation.set(0, armY * 0.7, armLiftL + Math.sin(t * 1.5 + 1) * 0.01);
     p.mouth.rotation.z = smile ? Math.PI : 0;
-    p.browL.rotation.z = 0.24 * worried;
-    p.browR.rotation.z = -0.24 * worried;
+    p.mouth.scale.set(mouthX, mouthY, 1);
+    p.browL.rotation.z = 0.3 * worried - 0.14 * happy;
+    p.browR.rotation.z = -0.3 * worried + 0.14 * happy;
+    p.browL.position.y = 0.076 + 0.012 * happy + 0.005 * worried;
+    p.browR.position.y = 0.076 + 0.012 * happy + 0.005 * worried;
     for (const e of p.eyes) e.scale.set(eyeScale, eyeScale * blink, 1);
     p.root.position.set(L.tableX, TABLE_TOP_Y, L.tableZ + PATIENT_SEAT_OFFSET_Z);
     // The patient is enlarged with the team along x/y; z stays shallow so the

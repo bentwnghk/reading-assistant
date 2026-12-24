@@ -1,17 +1,17 @@
 /**
  * Error Surgery 3D — procedural sets and props (no Three.js scene state).
  *
- * The theatre is modelled on the bright, clean operating room in the reference
- * illustration (`public/screenshots/surgical-team-performing-medical-operation-
- * hospital-operating-room-illustration_565941-8547.jpg`): pale-blue tiled walls,
- * a blue floor, a ceiling-mounted surgical lamp, a glass-fronted supply cabinet,
- * a sink counter with a microscope, a wall clock, a plant, a rolling equipment
- * trolley and a vitals monitor on a drawer cart. Two human surgeons (a woman on
- * the left, a man on the right — scrubs, caps, masks, blue gloves) lean over a
+ * The theatre is a bright, clean operating room modelled on the supplied
+ * surgical-team reference illustration: pale-blue tiled walls, a blue floor, a
+ * ceiling-mounted surgical lamp, a glass-fronted supply cabinet, a sink
+ * counter with a microscope, a wall clock, a plant, a rolling equipment trolley
+ * and a vitals monitor on a drawer cart. Two human surgeons (a woman on the
+ * left, a man on the right — scrubs, caps, masks, blue gloves) lean over a
  * human patient who lies on the operating table under a teal surgical drape,
- * head resting on a pillow to the right. Everything is built procedurally from
- * primitives and canvas textures (no network assets) and every GPU resource is
- * released by the scene's `dispose()`.
+ * head resting on a pillow to the right; both play exaggerated heal / wrong /
+ * timeout reactions. Everything is built procedurally from primitives and
+ * canvas textures (no network assets) and every GPU resource is released by
+ * the scene's `dispose()`.
  *
  * `buildPatient` / `buildTheatre` return the handles the scene animates each
  * frame (`updateTheatre`, `drawEkg`).
@@ -25,7 +25,7 @@ import { Rig, clamp01, makeGlowTexture, roundRectPath, type ActorRig } from "./g
  * way the reference illustration's team does while keeping their proportions
  * to the room's furniture.
  */
-export const TEAM_SCALE = 1.45;
+export const TEAM_SCALE = 1.85;
 
 /** Top of the table's mattress — where the patient lies (the patient rig's y = 0). */
 export const TABLE_TOP_Y = 1.16 * TEAM_SCALE;
@@ -1111,8 +1111,8 @@ function buildMonitorCart(group: THREE.Group): {
   monitor: THREE.Group;
 } {
   const monitor = new THREE.Group();
-  monitor.position.set(3.45, 0, -0.75);
-  monitor.rotation.y = -0.25;
+  monitor.position.set(4.15, 0, -0.9);
+  monitor.rotation.y = -0.32;
   group.add(monitor);
   const bodyMat = WHITE_FURNITURE();
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xc9dfee, roughness: 0.5 });
@@ -1390,8 +1390,8 @@ export function buildTheatre(fontFamily: string): Theatre {
   shadowTable.renderOrder = 1;
   addPlane(group, 3.4, 2.0, shadowMat, -5.35, 0.011, -3.6, -Math.PI / 2);
   addPlane(group, 3.0, 1.9, shadowMat, -2.85, 0.012, -3.45, -Math.PI / 2);
-  addPlane(group, 2.5, 1.7, shadowMat, 3.45, 0.011, -0.65, -Math.PI / 2);
-  addPlane(group, 2.2, 1.6, shadowMat, 5.55, 0.012, -0.8, -Math.PI / 2);
+  addPlane(group, 2.5, 1.7, shadowMat, 4.15, 0.011, -0.8, -Math.PI / 2);
+  addPlane(group, 2.2, 1.6, shadowMat, 6.15, 0.012, -0.8, -Math.PI / 2);
 
   // Furniture.
   buildCabinet(group, -5.35, -3.95);
@@ -1399,7 +1399,7 @@ export function buildTheatre(fontFamily: string): Theatre {
   buildPlantShelf(group, -2.85, 2.95, -4.15);
   const clock = buildClock(group, -3.15, 5.05, -4.47, makeClockFace());
   const monitor = buildMonitorCart(group);
-  buildTrolley(group, 5.55, -0.9);
+  buildTrolley(group, 6.15, -0.9);
 
   // Wall poster / lightbox on the right (uses panelMat — re-tinted by the alarm).
   const panelMat = new THREE.MeshStandardMaterial({
@@ -1617,85 +1617,169 @@ const LIGHT_ALARM = { ambient: 0.32, hemi: 0.22, key: 0.34, fill: 0.16, rim: 0.2
 
 const _e = new THREE.Euler();
 const _q = new THREE.Quaternion();
+const _qMood = new THREE.Quaternion();
+
+/** One-shot reaction durations shared by the patient and both surgeons. */
+export const MOOD_DURATION: Record<Exclude<TheatreMood, null>, number> = {
+  cheer: 1.8,
+  hurt: 1.0,
+  worry: 2.4,
+};
 
 /** Idle work, blinks and one-shot reactions for the two surgeons. */
 function animateSurgeons(theatre: Theatre, time: number, dt: number, alarm: number): void {
   let env = 0;
-  if (theatre.mood) {
+  const mood = theatre.mood;
+  if (mood) {
     theatre.moodT += dt;
-    const dur = theatre.mood === "cheer" ? 1.4 : theatre.mood === "hurt" ? 0.8 : 2.0;
+    const dur = MOOD_DURATION[mood];
     if (theatre.moodT >= dur) {
       theatre.mood = null;
       theatre.moodT = 0;
     } else {
-      env = Math.sin(Math.PI * clamp01(theatre.moodT / dur));
+      const u = clamp01(theatre.moodT / dur);
+      // Hurt stabs in hard and rings out; cheer and panic breathe across the window.
+      env = mood === "hurt" ? Math.pow(Math.sin(Math.PI * u), 0.55) : Math.sin(Math.PI * u);
     }
   }
-  const cheer = theatre.mood === "cheer" ? env : 0;
-  const hurt = theatre.mood === "hurt" ? env : 0;
-  const worry = theatre.mood === "worry" ? env : 0;
+  const cheer = mood === "cheer" ? env : 0;
+  const hurt = mood === "hurt" ? env : 0;
+  const worry = mood === "worry" ? env : 0;
+  const moodT = mood ? theatre.moodT : 0;
 
   theatre.surgeons.forEach((s, idx) => {
     const phase = idx * 1.9;
+    const side = idx === 0 ? 1 : -1;
     const breathe = Math.sin(time * 1.5 + phase) * 0.012;
+    const cheerPump = cheer * (0.86 + 0.14 * Math.sin(moodT * 11 + phase));
+    const hurtShudder = Math.sin(time * 34 + phase);
+    const worryWobble = Math.sin(moodT * 15 + phase);
+
+    // Torso: straighten up and bounce for a heal; recoil and tremble for a
+    // wrong fix; lean right in and bob anxiously on a timeout.
     s.torso.rotation.x =
-      s.baseLean + breathe - cheer * 0.11 - hurt * 0.16 + worry * 0.06 + alarm * 0.015 * Math.sin(time * 5.2 + phase);
-    s.torso.rotation.z = Math.sin(time * 0.7 + phase) * 0.008 + (idx === 0 ? 1 : -1) * hurt * 0.04;
-    s.torso.position.y = 1.1 + Math.abs(Math.sin(time * 1.5 + phase)) * 0.004 + hurt * 0.015;
+      s.baseLean +
+      breathe -
+      cheer * 0.34 -
+      hurt * 0.36 +
+      worry * 0.24 +
+      alarm * 0.015 * Math.sin(time * 5.2 + phase);
+    s.torso.rotation.z =
+      Math.sin(time * 0.7 + phase) * 0.008 + side * hurt * 0.13 + worry * worryWobble * 0.045;
+    s.torso.position.x = side * hurt * 0.05 + worry * Math.sin(moodT * 17 + phase) * 0.018;
+    s.torso.position.y =
+      1.1 +
+      Math.abs(Math.sin(time * 1.5 + phase)) * 0.004 +
+      cheer * 0.075 * Math.abs(Math.sin(moodT * 10 + phase)) +
+      hurt * 0.07 +
+      worry * 0.025 * Math.abs(Math.sin(moodT * 12 + phase));
+    s.root.position.y =
+      cheer * 0.09 * Math.abs(Math.sin(moodT * 9 + idx * 1.4)) +
+      hurt * 0.05 * Math.abs(Math.sin(moodT * 22 + idx));
 
     const glance = alarm > 0.1 ? Math.sin(time * 2.2 + phase) * 0.1 * alarm : 0;
     s.head.rotation.x =
-      s.baseHeadX + Math.sin(time * 0.85 + phase) * 0.02 - cheer * 0.18 - hurt * 0.24 + worry * 0.1;
+      s.baseHeadX +
+      Math.sin(time * 0.85 + phase) * 0.02 -
+      cheer * 0.34 -
+      hurt * 0.48 +
+      worry * 0.16;
     s.head.rotation.y =
-      s.baseHeadY + Math.sin(time * 0.45 + phase) * 0.06 + worry * 0.12 + glance;
+      s.baseHeadY +
+      Math.sin(time * 0.45 + phase) * 0.06 +
+      side * hurt * 0.22 +
+      hurtShudder * 0.12 * hurt +
+      worry * Math.sin(moodT * 6.5 + phase * 1.7) * 0.32 +
+      glance;
     s.head.rotation.z =
-      s.baseHeadZ + Math.sin(time * 0.65 + phase) * 0.015 + hurt * Math.sin(time * 24 + phase) * 0.05;
-    s.head.position.y = 0.88 + Math.sin(time * 1.5 + phase) * 0.002 + hurt * 0.01;
+      s.baseHeadZ +
+      Math.sin(time * 0.65 + phase) * 0.015 +
+      Math.sin(moodT * 12 + phase) * 0.1 * cheer +
+      hurtShudder * 0.13 * hurt +
+      side * hurt * 0.1 +
+      worry * Math.sin(moodT * 7.5 + phase) * 0.08;
+    s.head.position.y = 0.88 + Math.sin(time * 1.5 + phase) * 0.002 + hurt * 0.035 - cheer * 0.01;
 
-    // Hands work over the field; arms lift/recoil with the mood.
+    // Arms: thrown up in celebration on a heal, flung back on a wrong fix,
+    // pumping fast over the patient during a timeout. The mood rotation is
+    // applied in torso space so it swings the whole articulated arm.
+    const liftX = -cheerPump * 1.33 - hurt * 0.78 + worry * worryWobble * 0.1;
+    const spreadY = side * (cheerPump * 0.5 + hurt * 0.4 + worry * 0.08);
+    const tiltZ = side * (cheerPump * 0.24 - hurt * 0.18);
+    _e.set(liftX, spreadY, tiltZ);
+    _qMood.setFromEuler(_e);
     _e.set(
-      Math.sin(time * 1.9 + phase) * 0.03 + Math.sin(time * 4.1 + phase * 0.4) * 0.015 + cheer * 0.1 - hurt * 0.12,
+      Math.sin(time * 1.9 + phase) * 0.03 + Math.sin(time * 4.1 + phase * 0.4) * 0.015 + cheer * 0.12 - hurt * 0.12,
       Math.sin(time * 1.3 + phase + 0.7) * 0.02,
-      Math.sin(time * 1.6 + phase + 1.1) * 0.02 + worry * Math.sin(time * 5.5 + phase) * 0.025,
+      Math.sin(time * 1.6 + phase + 1.1) * 0.02 + worry * worryWobble * 0.07,
     );
     _q.setFromEuler(_e);
-    s.armL.quaternion.copy(s.baseArmL).multiply(_q);
+    s.armL.quaternion.copy(_qMood).multiply(s.baseArmL).multiply(_q);
     _e.set(
       Math.sin(time * 1.7 + phase + 1.2) * 0.03 + Math.sin(time * 3.8 + phase * 0.5) * 0.015 + cheer * 0.12 - hurt * 0.12,
       Math.sin(time * 1.25 + phase + 0.2) * 0.02,
-      Math.sin(time * 1.5 + phase + 2.1) * 0.02 + worry * Math.sin(time * 5.2 + phase) * 0.025,
+      Math.sin(time * 1.5 + phase + 2.1) * 0.02 + worry * worryWobble * 0.07,
     );
     _q.setFromEuler(_e);
-    s.armR.quaternion.copy(s.baseArmR).multiply(_q);
+    s.armR.quaternion.copy(_qMood).multiply(s.baseArmR).multiply(_q);
 
     _e.set(
-      Math.sin(time * 2.6 + phase) * 0.05 + cheer * 0.18 - hurt * 0.12,
-      Math.sin(time * 2.1 + phase + 0.5) * 0.04,
-      Math.sin(time * 2.3 + phase + 0.9) * 0.05 + worry * Math.sin(time * 7 + phase) * 0.08,
+      Math.sin(time * 2.6 + phase) * 0.05 +
+        cheer * (0.28 + 0.18 * Math.sin(moodT * 13 + phase)) -
+        hurt * (0.34 + 0.22 * Math.sin(time * 28 + phase)) +
+        worry * worryWobble * 0.18,
+      Math.sin(time * 2.1 + phase + 0.5) * 0.04 + hurtShudder * 0.1 * hurt,
+      Math.sin(time * 2.3 + phase + 0.9) * 0.05 +
+        side * worry * worryWobble * 0.16 +
+        side * hurt * 0.12,
     );
     _q.setFromEuler(_e);
     s.forearmL.quaternion.copy(s.baseForearmL).multiply(_q);
     _e.set(
-      Math.sin(time * 2.4 + phase + 1.4) * 0.05 + cheer * 0.2 - hurt * 0.12,
-      Math.sin(time * 2.0 + phase + 0.9) * 0.04,
-      Math.sin(time * 2.2 + phase + 1.9) * 0.05 + worry * Math.sin(time * 6.6 + phase + 0.6) * 0.08,
+      Math.sin(time * 2.4 + phase + 1.4) * 0.05 +
+        cheer * (0.3 + 0.2 * Math.sin(moodT * 13 + phase + 1.1)) -
+        hurt * (0.34 + 0.22 * Math.sin(time * 26 + phase + 0.7)) +
+        worry * worryWobble * 0.18,
+      Math.sin(time * 2.0 + phase + 0.9) * 0.04 - hurtShudder * 0.1 * hurt,
+      Math.sin(time * 2.2 + phase + 1.9) * 0.05 -
+        side * worry * worryWobble * 0.16 -
+        side * hurt * 0.12,
     );
     _q.setFromEuler(_e);
     s.forearmR.quaternion.copy(s.baseForearmR).multiply(_q);
 
-    s.handL.rotation.x = Math.sin(time * 3.1 + phase) * 0.08 + cheer * 0.26 - hurt * 0.16;
-    s.handL.rotation.z = Math.sin(time * 2.5 + phase + 0.4) * 0.06 + worry * Math.sin(time * 8 + phase) * 0.1;
-    s.handR.rotation.x = Math.sin(time * 2.9 + phase + 0.8) * 0.08 + cheer * 0.26 - hurt * 0.16;
-    s.handR.rotation.z = Math.sin(time * 2.4 + phase + 1.3) * 0.06 + worry * Math.sin(time * 7.6 + phase + 0.5) * 0.1;
+    s.handL.rotation.x =
+      Math.sin(time * 3.1 + phase) * 0.08 +
+      cheer * (0.36 + 0.3 * Math.sin(moodT * 15 + phase)) -
+      hurt * (0.36 + 0.25 * Math.sin(time * 36 + phase)) +
+      worry * Math.sin(moodT * 19 + phase) * 0.32;
+    s.handL.rotation.z =
+      Math.sin(time * 2.5 + phase + 0.4) * 0.06 +
+      cheer * Math.sin(moodT * 14 + phase) * 0.36 +
+      worry * Math.sin(moodT * 17 + phase + 0.5) * 0.22 +
+      hurtShudder * 0.18 * hurt;
+    s.handR.rotation.x =
+      Math.sin(time * 2.9 + phase + 0.8) * 0.08 +
+      cheer * (0.36 + 0.3 * Math.sin(moodT * 15 + phase + 1.2)) -
+      hurt * (0.36 + 0.25 * Math.sin(time * 32 + phase + 0.9)) +
+      worry * Math.sin(moodT * 19 + phase + 1.1) * 0.32;
+    s.handR.rotation.z =
+      Math.sin(time * 2.4 + phase + 1.3) * 0.06 +
+      cheer * Math.sin(moodT * 14 + phase + 0.8) * 0.36 +
+      worry * Math.sin(moodT * 17 + phase + 1.6) * 0.22 -
+      hurtShudder * 0.18 * hurt;
 
-    // Blink (faster for a critical patient); worried brows mirror the patient's.
+    // Eyes and brows: wide-eyed alarm, squeezed-shut flinches and happy eyes.
     const cycleLen = alarm > 0.5 ? 1.7 : 3.6;
     const cycle = (time + idx * 1.7 + phase) % cycleLen;
     const blink = cycle > cycleLen - 0.12 ? 0.12 : 1;
-    for (const eye of s.eyes) eye.scale.set(1, blink, 1);
+    const eyeY = blink * (1 - 0.32 * cheer - 0.35 * hurt - 0.15 * worry);
+    for (const eye of s.eyes) eye.scale.set(1, Math.max(0.12, eyeY), 1);
     const worried = Math.max(worry, hurt, alarm * 0.7);
-    s.browL.rotation.z = 0.24 * worried - 0.06 * cheer;
-    s.browR.rotation.z = -0.24 * worried + 0.06 * cheer;
+    s.browL.rotation.z = 0.3 * worried - 0.16 * cheer;
+    s.browR.rotation.z = -0.3 * worried + 0.16 * cheer;
+    s.browL.position.y = 0.076 + 0.012 * cheer + 0.004 * worried;
+    s.browR.position.y = 0.076 + 0.012 * cheer + 0.004 * worried;
   });
 }
 
