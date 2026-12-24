@@ -566,7 +566,6 @@
         "carousel": {
           "label": "Writing Assessment features",
           "slideCount": "{{count}} slides",
-          "worksheet": "Pre-writing worksheet",
           "transcribe": "Transcription review",
           "results": "Corrections & popover",
           "assessment": "AI Writing Assessment",

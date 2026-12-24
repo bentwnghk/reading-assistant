@@ -566,7 +566,6 @@
         "carousel": {
           "label": "寫作評估功能",
           "slideCount": "共 {{count}} 張",
-          "worksheet": "寫作前工作紙",
           "transcribe": "核對轉錄文字",
           "results": "行內更正與解釋",
           "assessment": "AI 寫作評估",
