@@ -1703,7 +1703,7 @@
         "aboutDesc": "Strengthen your grammar skills through 6 interactive games, each focusing on a different aspect of grammar. Play in Practice, Arcade, or Mastery mode for increasing challenge.",
         "aboutScramble": "Rearrange jumbled words to form a grammatically correct sentence. Tap word chips in the right order to build proper sentence structure.",
         "aboutWorkshop": "Fill in the blank slots with correct words from the word bank. Each slot targets a specific part of speech or grammar pattern.",
-        "aboutSurgery": "Find and fix grammar errors in a 3D operating theatre: scan the incorrect word in the sentence hologram above the robot patient, then pick the right implant from the tray to heal the sentence. In Mastery the patient arrives critical: a 12-second clock, no topic hint and red alarm lighting. Devices without WebGL keep the 2D version.",
+        "aboutSurgery": "Find and fix grammar errors in a bright 3D operating theatre: scan the incorrect word in the sentence hologram above the human patient and surgical team, then pick the right implant from the tray to heal the sentence. In Mastery the patient arrives critical: a 12-second clock, no topic hint and red alarm lighting. Devices without WebGL keep the 2D version.",
         "aboutRoulette": "Spin the wheel to land on a grammar topic, then answer questions correctly to earn coins. Hot topics give bonus multipliers!",
         "aboutDuel": "Duel a 3D boss in a torch-lit arena. Each answer is a spell tablet: cast the right one to damage the boss before its charge bar fills. Three correct in a row unleashes a Power Move.",
         "aboutGalaxy": "Pilot a starship through a glowing 3D galaxy: read the gapped sentence, steer left or right into the gate bearing the correct word, then launch through it. Correct gates explode in a burst of light; wrong ones break your streak.",
@@ -1717,7 +1717,7 @@
             },
             "surgery": {
               "name": "Error Surgery 3D",
-              "desc": "Find and fix grammar errors in a 3D operating theatre: scan the incorrect word in the sentence hologram above the robot patient, then pick the right implant from the tray to heal the sentence. In Mastery the patient arrives critical: a 12-second clock, no topic hint and red alarm lighting. Devices without WebGL keep the 2D version."
+              "desc": "Find and fix grammar errors in a bright 3D operating theatre: scan the incorrect word in the sentence hologram above the human patient and surgical team, then pick the right implant from the tray to heal the sentence. In Mastery the patient arrives critical: a 12-second clock, no topic hint and red alarm lighting. Devices without WebGL keep the 2D version."
             },
             "workshop": {
               "name": "Grammar Workshop",

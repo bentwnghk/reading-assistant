@@ -1,8 +1,11 @@
 /**
  * Error Surgery 3D — operating-theatre scene controller (Three.js).
  *
- * A robot patient sits on the operating table under the surgical lamp, and
- * the sentence to repair is projected on the back wall behind them as a
+ * The theatre is a bright, clean operating room (modelled on the reference
+ * illustration in `public/screenshots/surgical-team-performing-medical-operation-
+ * hospital-operating-room-illustration_565941-8547.jpg`): two human surgeons
+ * work over a human patient lying on the operating table under the surgical
+ * lamp. The sentence to repair is projected on the back wall behind them as a
  * hologram of word cards — one flat, camera-facing card per word, wrapped over
  * several lines by `grammarSurgeryLayout.ts`. A scanner sweep marks the
  * diagnosed word; four
@@ -47,10 +50,10 @@ import {
 } from "./grammar3dShared";
 import {
   TABLE_TOP_Y,
+  TEAM_SCALE,
   buildPatient,
   buildTheatre,
   drawEkg,
-  ekgBeat,
   updateTheatre,
   type PatientRig,
   type Theatre,
@@ -95,8 +98,9 @@ interface StageLayout {
   holoZ: number;
   /**
    * Vertical band the hologram may occupy (world units at holoZ). Kept in the
-   * clear strip above the robot's antenna and below the surgical lamp's lip so
-   * the wall projection never hides the lamp or the patient.
+   * clear strip above the patient and the surgeons' heads and below the
+   * surgical lamp's lip so the wall projection never hides the lamp or the
+   * surgical team.
    */
   holoTopY: number;
   holoBottomY: number;
@@ -122,7 +126,7 @@ const WIDE: StageLayout = {
   minTan: 0.42,
   tableX: 0,
   tableZ: 1.4,
-  patientScale: 1.5,
+  patientScale: 1.03,
 };
 
 const COMPACT: StageLayout = {
@@ -140,11 +144,11 @@ const COMPACT: StageLayout = {
   minTan: 0.5,
   tableX: 0,
   tableZ: 1.3,
-  patientScale: 1.15,
+  patientScale: 0.98,
 };
 
-/** Where the patient sits relative to the table: knees right at the front edge. */
-const PATIENT_SEAT_OFFSET_Z = -0.23;
+/** Where the patient rig sits relative to the table centre (tiny nudge toward camera). */
+const PATIENT_SEAT_OFFSET_Z = 0.0;
 
 const MAX_TAN = Math.tan(THREE.MathUtils.degToRad(84));
 /** Implant label size (world units at 1×). */
@@ -171,9 +175,6 @@ const COL = {
   slabSelected: 0x2b2210,
   slabError: 0x2e0f13,
   slabHealed: 0x0c2a1d,
-  eyeIdle: 0x38bdf8,
-  eyeHappy: 0x6ee7b7,
-  eyeHurt: 0xef4444,
 };
 
 const HEAL_COLORS = [0x4ade80, 0xffffff, 0x5eead4];
@@ -182,9 +183,9 @@ const SCAN_COLORS = [0x67e8f9, 0x2dd4bf, 0xffffff];
 const HEART_COLORS = [0xfb7185, 0xf9a8d4, 0xffffff];
 
 const WHITE = new THREE.Color(0xffffff);
-/** Room tint: warm teal at rest, dark red under the Mastery alarm. */
-const ROOM_NORMAL = new THREE.Color(0x061318);
-const ROOM_ALARM = new THREE.Color(0x1c0708);
+/** Room tint: bright cool blue at rest, dark red under the Mastery alarm. */
+const ROOM_NORMAL = new THREE.Color(0xd6e8f5);
+const ROOM_ALARM = new THREE.Color(0x3a1114);
 const ROOM = new THREE.Color();
 /** Under the alarm the monitor never settles below this urgency (an amber, racing trace). */
 const CRITICAL_TONE = 0.5;
@@ -360,8 +361,6 @@ export class SurgeryScene {
   // Patient
   private patientAction: PatientAction | null = null;
   private actionT = 0;
-  private patientFlash = 0;
-  private flashColor = new THREE.Color(0xffffff);
   private nextBlink = 2.5;
   private blinkUntil = -1;
 
@@ -403,7 +402,7 @@ export class SurgeryScene {
       alpha: false,
       powerPreference: "high-performance",
     });
-    this.renderer.setClearColor(0x061318, 1);
+    this.renderer.setClearColor(0xd6e8f5, 1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -414,7 +413,7 @@ export class SurgeryScene {
     this.renderer.domElement.setAttribute("aria-hidden", "true");
     container.appendChild(this.renderer.domElement);
 
-    this.scene.fog = new THREE.FogExp2(0x081a1f, 0.012);
+    this.scene.fog = new THREE.FogExp2(0xd6e8f5, 0.0055);
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 140);
     this.glowTex = makeGlowTexture();
     this.measure = document.createElement("canvas").getContext("2d");
@@ -462,6 +461,8 @@ export class SurgeryScene {
     this.flatlineUntil = -1;
     this.alarmUntil = -1;
     this.patientAction = null;
+    this.theatre.mood = null;
+    this.theatre.moodT = 0;
     this.sweep.active = false;
     this.sweep.group.visible = false;
     this.tokens = tokens;
@@ -510,7 +511,7 @@ export class SurgeryScene {
   }
 
   /**
-   * Mastery's critical patient: the lamp, X-ray panels and room turn red under
+   * Mastery's critical patient: the lamp, wall lightbox and room turn red under
    * a pulsing alarm light, the patient waits anxious (glancing around, frowning,
    * blinking fast) and the monitor never settles below a racing trace. Stays
    * across rounds until switched off.
@@ -572,15 +573,11 @@ export class SurgeryScene {
         });
       }
       this.alarmUntil = this.time + 0.9;
-      this.patientAction = "hurt";
-      this.actionT = 0;
-      this.patientFlash = 1;
-      this.flashColor.setHex(COL.red);
+      this.setPatientAction("hurt");
       this.addShake(0.12);
     } else {
       this.flatlineUntil = this.time + 2.4;
-      this.patientAction = "worry";
-      this.actionT = 0;
+      this.setPatientAction("worry");
       this.addShake(0.05);
     }
     this.markError(correctSpan);
@@ -1250,9 +1247,8 @@ export class SurgeryScene {
     this.resizeCard(card, Math.max(spec.minWEm, this.measureEm(text) + spec.padXEm * 2) * font, this.fit?.cardH ?? font * spec.cardHEm, 1);
     this.cards.splice(start, 0, card);
 
-    // The patient perks up: arms up, a little hop, hearts.
-    this.patientAction = "cheer";
-    this.actionT = 0;
+    // The patient perks up: head lifts, hand rises, hearts; the surgeons relax.
+    this.setPatientAction("cheer");
     this.patient.root.updateMatrixWorld();
     const heartPos = this.patient.heart.getWorldPosition(new THREE.Vector3());
     this.spawnBurst(heartPos, HEART_COLORS, 40, 3.2);
@@ -1270,6 +1266,14 @@ export class SurgeryScene {
       this.computeFit();
       this.syncCards(() => this.time - 1);
     });
+  }
+
+  /** Shared one-shot reaction for the patient and both surgeons. */
+  private setPatientAction(action: PatientAction): void {
+    this.patientAction = action;
+    this.actionT = 0;
+    this.theatre.mood = action;
+    this.theatre.moodT = 0;
   }
 
   private addShake(amount: number): void {
@@ -1676,22 +1680,19 @@ export class SurgeryScene {
     const a = this.patientAction;
     const k = this.actionT;
 
-    // Idle: breathing, dangling legs, blinking.
-    const breathe = 1 + Math.sin(t * 2.2) * 0.012;
-    p.torso.scale.set(breathe, 1 + Math.sin(t * 2.2) * 0.01, breathe);
-    // A critical patient shivers.
-    p.torso.rotation.z = Math.sin(t * 21) * 0.006 * this.alarm;
-    p.kneeL.rotation.x = Math.sin(t * 1.7) * 0.08;
-    p.kneeR.rotation.x = Math.sin(t * 1.7 + 1.2) * 0.08;
-    let headX = Math.sin(t * 0.8) * 0.03;
-    // …and glances around nervously.
-    const headY = Math.sin(t * 0.5) * 0.05 + Math.sin(t * 2.4) * 0.16 * this.alarm;
-    let headZ = Math.sin(t * 0.6) * 0.02;
-    let armX = -0.55;
-    let armOut = 0.12;
-    let bounce = 0;
+    // Idle: breathing; a critical patient shivers.
+    p.torso.scale.set(1, 1 + Math.sin(t * 2.2) * 0.012, 1 + Math.sin(t * 2.2) * 0.005);
+    p.torso.position.x = Math.sin(t * 21) * 0.004 * this.alarm + Math.sin(t * 0.5) * 0.0015;
+
+    let headX = Math.sin(t * 0.5) * 0.015;
+    let headY = Math.sin(t * 0.42) * 0.035;
+    const headZ = Math.sin(t * 0.7) * 0.02;
+    let headLift = 0;
+    let armLift = 0;
+    let armLiftL = 0;
     let eyeScale = 1;
     let smile = true;
+    let worried = this.critical ? 0.55 : 0;
 
     if (t > this.nextBlink) {
       this.blinkUntil = t + 0.12;
@@ -1700,75 +1701,54 @@ export class SurgeryScene {
     const blink = t < this.blinkUntil ? 0.12 : 1;
 
     if (a === "cheer") {
+      // Relief: lifts the head a little, smiles, raises the resting hand.
       const s = k < 1.0 ? 1 : 1 - clamp01((k - 1.0) / 0.4);
       const u = easeOutCubic(clamp01(k / 0.25));
-      armX = -0.55 - 1.95 * s * u;
-      armOut = 0.12 + 0.4 * s * u;
-      bounce = Math.abs(Math.sin(k * 9)) * 0.12 * s;
-      headZ = Math.sin(k * 10) * 0.08 * s;
-      eyeScale = 1.2;
+      headLift = 0.26 * s * u;
+      headY += Math.sin(k * 9) * 0.05 * s;
+      armLift = -0.34 * s * u;
+      armLiftL = -0.16 * s * u;
+      eyeScale = 1.06;
+      worried = 0;
+      smile = true;
     } else if (a === "hurt") {
       const s = Math.sin(clamp01(k / 0.8) * Math.PI);
-      headZ = Math.sin(k * 28) * 0.14 * s;
-      headX = 0.25 * s;
-      armX = -0.2;
+      headY = Math.sin(k * 27) * 0.2 * s;
+      headX = 0.12 * s;
+      headLift = 0.05 * s;
+      armLift = 0.09 * s;
       smile = false;
-      eyeScale = 0.8;
+      eyeScale = 0.86;
+      worried = 0.9;
     } else if (a === "worry") {
       const s = Math.sin(clamp01(k / 2.0) * Math.PI);
-      headX = 0.3 * s;
-      headZ = Math.sin(t * 3) * 0.04;
+      headX = -0.08 * s + Math.sin(t * 0.6) * 0.015;
+      headY = Math.sin(t * 2.6) * 0.12 * s;
+      headLift = 0.09 * s;
       smile = false;
-      eyeScale = 0.85;
+      eyeScale = 0.94;
+      worried = 0.8;
     }
-    // A critical patient only smiles when the sentence is healed.
-    if (this.critical && a !== "cheer") smile = false;
+    // A critical patient never smiles until the sentence is healed — anxious,
+    // shivering, glancing around and blinking fast.
+    if (this.critical && a !== "cheer") {
+      smile = false;
+      worried = Math.max(worried, 0.75);
+      headY += Math.sin(t * 2.4) * 0.1 * this.alarm;
+      eyeScale *= 0.92;
+    }
 
-    p.head.rotation.set(headX, headY, headZ);
-    p.armL.rotation.x = armX;
-    p.armR.rotation.x = armX;
-    // A hanging arm swings toward +x for a positive z rotation — outward is
-    // negative on the left arm and positive on the right.
-    p.armL.rotation.z = -armOut;
-    p.armR.rotation.z = armOut;
+    p.head.rotation.set(headX, headY, headLift + headZ);
+    p.armR.rotation.z = armLift + Math.sin(t * 1.5) * 0.012;
+    p.armL.rotation.z = armLiftL + Math.sin(t * 1.5 + 1) * 0.01;
     p.mouth.rotation.z = smile ? Math.PI : 0;
+    p.browL.rotation.z = 0.24 * worried;
+    p.browR.rotation.z = -0.24 * worried;
     for (const e of p.eyes) e.scale.set(eyeScale, eyeScale * blink, 1);
-    p.root.position.set(L.tableX, TABLE_TOP_Y + bounce, L.tableZ + PATIENT_SEAT_OFFSET_Z);
-    p.root.scale.setScalar(L.patientScale);
-
-    p.mats.forEach((m, i) => {
-      m.emissive.copy(p.baseEmissive[i] ?? WHITE).lerp(this.flashColor, this.patientFlash);
-      m.emissiveIntensity = (p.baseIntensity[i] ?? 1) + this.patientFlash * 1.6;
-    });
-    this.patientFlash = Math.max(0, this.patientFlash - dt * 3.2);
-
-    // Eyes and heart lamp follow the mood and the monitor.
-    const urgent = this.vitalsTarget == null ? 0 : clamp01(1 - this.vitalsShown);
-    const tone = Math.max(urgent, CRITICAL_TONE * this.alarm);
-    const beat = ekgBeat(t, tone);
-    let eye: number = COL.eyeIdle;
-    const heart = new THREE.Color(COL.green);
-    if (a === "cheer") {
-      eye = COL.eyeHappy;
-    } else if (a === "hurt" || t < this.alarmUntil) {
-      eye = COL.eyeHurt;
-      heart.setHex(COL.red);
-    } else if (tone > 0.5) {
-      heart.setHex(0xfbbf24).lerp(new THREE.Color(COL.red), (tone - 0.5) * 2);
-    } else if (tone > 0) {
-      heart.setHex(COL.green).lerp(new THREE.Color(0xfbbf24), tone * 2);
-    }
-    const dim = a === "worry" ? 0.5 : 1;
-    for (const m of p.eyeMats) {
-      m.emissive.setHex(eye);
-      m.color.setHex(eye);
-      m.emissiveIntensity = (2.2 + (a === "cheer" ? 1.5 : 0)) * dim;
-    }
-    p.heartMat.emissive.copy(heart).lerp(WHITE, beat * 0.6);
-    p.heartMat.color.copy(p.heartMat.emissive);
-    p.heartMat.emissiveIntensity = (1.6 + beat * 2.4 + (a === "cheer" ? 1.2 : 0)) * dim;
-    p.heart.scale.setScalar(1 + beat * 0.25);
-    p.antennaMat.emissiveIntensity = (1.4 + Math.sin(t * 3) * 0.5) * dim;
+    p.root.position.set(L.tableX, TABLE_TOP_Y, L.tableZ + PATIENT_SEAT_OFFSET_Z);
+    // The patient is enlarged with the team along x/y; z stays shallow so the
+    // drape's skirt still spills over the table's front edge.
+    p.root.scale.set(L.patientScale * TEAM_SCALE, L.patientScale * TEAM_SCALE, L.patientScale);
     p.root.updateMatrixWorld();
   }
 

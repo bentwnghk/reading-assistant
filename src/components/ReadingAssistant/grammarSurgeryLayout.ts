@@ -30,10 +30,11 @@ export interface SentenceFitSpec {
 
 /**
  * Landscape / desktop: the sentence is projected on the back wall behind the
- * patient, filling the clear band between the robot's antenna and the surgical
- * lamp. Because the wall is farther from the camera, the type is larger in
- * world units than the old in-front-of-patient hologram, and the dense steps
- * let long sentences shrink into the shorter wall band without spilling.
+ * surgical team, filling the clear band above the patient and below the
+ * surgical lamp. Because the wall is farther from the camera, the type is
+ * larger in world units than the old in-front-of-patient hologram, and the
+ * dense steps let long sentences shrink into the shorter wall band without
+ * spilling.
  */
 export const SURGERY_WIDE: SentenceFitSpec = {
   fontSteps: [0.84, 0.78, 0.72, 0.66, 0.6, 0.56, 0.52, 0.48, 0.44, 0.4],

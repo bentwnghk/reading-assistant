@@ -41,13 +41,14 @@ vi.mock("three", async (importOriginal) => {
 });
 
 import { SurgeryScene } from "./grammarSurgeryScene";
-import type { Theatre } from "./grammarSurgeryRigs";
+import type { PatientRig, Theatre } from "./grammarSurgeryRigs";
 
 /** The scene's private state, read directly so taps can be aimed at real cards. */
 interface SceneInternals {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   theatre: Theatre;
+  patient: PatientRig;
   cards: { index: number; text: string; state: string; group: THREE.Group }[];
   implants: { index: number; group: THREE.Group }[];
   tokens: string[];
@@ -149,6 +150,26 @@ afterEach(() => {
 });
 
 describe("SurgeryScene — construction and frame loop", () => {
+  it("stages the reference operating room with a human patient and two human surgeons", () => {
+    const { theatre, patient } = internals();
+    expect(theatre.surgeons).toHaveLength(2);
+    expect(theatre.surgeons[0].root.position.x).toBeLessThan(0);
+    expect(theatre.surgeons[1].root.position.x).toBeGreaterThan(0);
+    for (const surgeon of theatre.surgeons) {
+      // Human faces (two eyes each), articulated arms and hands; no robot parts.
+      expect(surgeon.eyes).toHaveLength(2);
+      expect(surgeon.head.children.length).toBeGreaterThan(0);
+      expect(surgeon.armL.children.length).toBeGreaterThan(0);
+      expect(surgeon.armR.children.length).toBeGreaterThan(0);
+      expect(surgeon.forearmL.children.length).toBeGreaterThan(0);
+      expect(surgeon.handL.children.length).toBeGreaterThan(0);
+    }
+    expect(patient.head.children.length).toBeGreaterThan(0);
+    expect(patient.eyes).toHaveLength(2);
+    expect(patient.mouth).toBeDefined();
+    expect(patient.torso.children.length).toBeGreaterThan(0);
+  });
+
   it("builds the theatre, the patient and one card per word, and keeps rendering", () => {
     scene.showSentence(TOKENS);
     runFrames(90);
