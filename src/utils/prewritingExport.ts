@@ -633,7 +633,9 @@ function languageBlocks(ctx: Ctx, language: PrewritingLanguage): Block[] {
                 run(p.pattern, { bold: true, color: color.main, size: ctx.size }),
                 ...gloss(ctx, p.useZh),
               ]),
-              para([run(p.example, { italics: true, color: C.sky, size: ctx.size })], { after: p.frame ? 20 : 0 }),
+              para([run(p.example, { italics: true, color: C.sky, size: ctx.size }), ...gloss(ctx, p.exampleZh)], {
+                after: p.frame ? 20 : 0,
+              }),
               ...(p.frame
                 ? ctx.teacher && p.frameAnswer
                   ? [
@@ -690,13 +692,15 @@ function languageBlocks(ctx: Ctx, language: PrewritingLanguage): Block[] {
             },
           ];
           for (let i = 0; i < group.items.length; i += 2) {
-            const two = group.items.slice(i, i + 2);
+            const two = group.items.slice(i, i + 2).map((text, j) => ({ text, zh: group.itemsZh?.[i + j] }));
             rows.push({
               cells: two.map((item, j) => ({
                 from: j === 0 ? 0 : WIDTH / 2,
                 to: j === 0 && two.length > 1 ? WIDTH / 2 : WIDTH,
                 fill: color.soft,
-                children: [para([run(item, { italics: true, size: ctx.size })], { after: 0 })],
+                children: [
+                  para([run(item.text, { italics: true, size: ctx.size }), ...gloss(ctx, item.zh)], { after: 0 }),
+                ],
               })),
             });
           }

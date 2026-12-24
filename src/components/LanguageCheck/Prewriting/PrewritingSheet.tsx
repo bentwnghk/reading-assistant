@@ -467,7 +467,10 @@ function Language({ v, language }: { v: View; language: PrewritingLanguage }) {
               {p.use}: <b style={{ color: hex(color.main) }}>{p.pattern}</b>
               <Zh v={v}>{p.useZh}</Zh>
             </p>
-            <p className="italic text-sky-700">{p.example}</p>
+            <p className="italic text-sky-700">
+              {p.example}
+              <Zh v={v}>{p.exampleZh}</Zh>
+            </p>
             {p.frame &&
               (v.teacher && p.frameAnswer ? (
                 <div className="mt-1">
@@ -498,8 +501,11 @@ function Language({ v, language }: { v: View; language: PrewritingLanguage }) {
                 {v.chinese && group.headingZh && ` ${group.headingZh}`}
               </p>
               <ul className="grid grid-cols-2 gap-x-6 gap-y-1 px-4 py-2 italic">
-                {group.items.map((item) => (
-                  <li key={item}>{item}</li>
+                {group.items.map((item, i) => (
+                  <li key={item}>
+                    {item}
+                    <Zh v={v}>{group.itemsZh?.[i]}</Zh>
+                  </li>
                 ))}
               </ul>
             </div>

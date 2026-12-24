@@ -157,12 +157,12 @@ export const RAW = {
       },
     ],
     patterns: [
-      { use: "Talking about what you ordered", useZh: "談論點了的菜", pattern: "Subject + ordered + food", example: "My brother and I ordered a large pizza.", frame: "I ordered ___ and my friend ordered ___.", frameAnswer: "I ordered the baked salmon and my friend ordered a bowl of noodles." },
-      { use: "Describing the food", useZh: "形容食物", pattern: "Subject + tasted / looked + adjective", example: "The soup tasted spicy.", frame: "The ___ tasted ___.", frameAnswer: "The salmon tasted fresh and crispy." },
+      { use: "Talking about what you ordered", useZh: "談論點了的菜", pattern: "Subject + ordered + food", example: "My brother and I ordered a large pizza.", exampleZh: "我和哥哥點了一個大薄餅。", frame: "I ordered ___ and my friend ordered ___.", frameAnswer: "I ordered the baked salmon and my friend ordered a bowl of noodles." },
+      { use: "Describing the food", useZh: "形容食物", pattern: "Subject + tasted / looked + adjective", example: "The soup tasted spicy.", exampleZh: "那碗湯嚐起來很辣。", frame: "The ___ tasted ___.", frameAnswer: "The salmon tasted fresh and crispy." },
     ],
     phrases: [
-      { heading: "Introducing the restaurant", headingZh: "介紹餐廳", items: ["I have always wanted to try ...", "Last weekend, I went to ...", "It is located in ..."] },
-      { heading: "Giving a recommendation", headingZh: "作出推薦", items: ["I would definitely go back because ...", "It is a must-try for ..."] },
+      { heading: "Introducing the restaurant", headingZh: "介紹餐廳", items: ["I have always wanted to try ...", "Last weekend, I went to ...", "It is located in ..."], itemsZh: ["我一直很想試試……", "上個週末，我去了……", "它位於……"] },
+      { heading: "Giving a recommendation", headingZh: "作出推薦", items: ["I would definitely go back because ...", "It is a must-try for ..."], itemsZh: ["我一定會再去，因為……", "這是……必試的。"] },
     ],
     practice: [
       { sentence: "The waiter was very ___ and answered all our questions.", answer: "helpful" },

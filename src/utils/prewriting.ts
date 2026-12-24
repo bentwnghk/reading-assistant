@@ -166,6 +166,7 @@ export const languageSchema = z.object({
       useZh: text(200),
       pattern: required(200),
       example: required(300),
+      exampleZh: text(300),
       frame: text(300),
       /** Teacher's version only: a model completion of the frame. */
       frameAnswer: text(300),
@@ -173,7 +174,13 @@ export const languageSchema = z.object({
     6,
   ).refine((p) => p.length >= 1, "no patterns"),
   phrases: list(
-    z.object({ heading: required(100), headingZh: text(100), items: list(required(200), 8) }),
+    z.object({
+      heading: required(100),
+      headingZh: text(100),
+      items: list(required(200), 8),
+      /** Traditional Chinese for each item, in the same order. */
+      itemsZh: list(text(120), 8),
+    }),
     6,
   ).transform((p) => p.filter((x) => x.items.length > 0)),
   /** Warm-up gap-fill; only with extra support. */

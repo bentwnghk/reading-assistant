@@ -155,15 +155,16 @@ function languagePrompt({ settings }: PromptArgs): string {
     { "heading": "e.g. 'Words to describe food'", "headingZh": "繁體中文", "sets": [ { "label": "e.g. 'Positive' or '' when there is only one set", "items": [ { "term": "word or collocation", "meaning": "", "zh": "繁體中文" } ] } ] }
   ],
   "patterns": [
-    { "use": "what you use it for, e.g. 'Giving a reason'", "useZh": "繁體中文", "pattern": "compact formula, e.g. 'Subject + suggest + verb-ing'", "example": "one complete example sentence", "frame": "", "frameAnswer": "" }
+    { "use": "what you use it for, e.g. 'Giving a reason'", "useZh": "繁體中文", "pattern": "compact formula, e.g. 'Subject + suggest + verb-ing'", "example": "one complete example sentence", "exampleZh": "繁體中文", "frame": "", "frameAnswer": "" }
   ],
-  "phrases": [ { "heading": "job in the text, e.g. 'Introducing the problem'", "headingZh": "繁體中文", "items": ["useful phrase or sentence starter ending in ..."] } ],
+  "phrases": [ { "heading": "job in the text, e.g. 'Introducing the problem'", "headingZh": "繁體中文", "items": ["useful phrase or sentence starter ending in ..."], "itemsZh": ["繁體中文"] } ],
   "practice": [ { "sentence": "The staff were very ___ and answered all our questions.", "answer": "helpful" } ]
 }
 
 - Group words by what the student will write ABOUT. Use 2 sets per group (e.g. Positive / Negative) only when the task needs both sides.
 - Prefer collocations and chunks over single words from Secondary 1 upwards. No duplicates between groups.
 - "frameAnswer" is the teacher's-version-only model completion of "frame" (students never see it): a natural sentence at the student's level, with concrete ideas about the student's own task.
+- "exampleZh" is a natural Traditional Chinese translation of "example". "itemsZh" gives one Traditional Chinese translation for each phrase in "items", in the same order (the same length as "items").
 
 ${LANGUAGE_SUPPORT[settings.support.language]}`;
 }

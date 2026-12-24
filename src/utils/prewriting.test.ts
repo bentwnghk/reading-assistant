@@ -205,8 +205,13 @@ describe("Word export", () => {
 
   it("adds Chinese only when asked", async () => {
     const worksheet = makeWorksheet();
-    expect(await xml(worksheet, "teacher")).not.toMatch(/\p{Script=Han}/u);
-    expect(await xml(worksheet, "student", true)).toContain("美味的");
+    const plain = await xml(worksheet, "teacher");
+    expect(plain).not.toMatch(/\p{Script=Han}/u);
+    const bilingual = await xml(worksheet, "student", true);
+    for (const zh of ["美味的", RAW.language.patterns[0].exampleZh, RAW.language.phrases[0].itemsZh[1]]) {
+      expect(bilingual).toContain(zh);
+    }
+    expect(plain).not.toContain(RAW.language.patterns[0].exampleZh);
   });
 
   it("renders an older worksheet saved without sample answers", async () => {
@@ -242,11 +247,18 @@ describe("Word export", () => {
     const parsed = prewritingWorksheetSchema.parse(old);
     expect(parsed.sections.ideas!.nodes[0].sampleNotes).toEqual([]);
     expect(parsed.sections.plan!.stages[0].sampleDraft).toBe("");
-    const { frameAnswer: _f, ...pattern } = RAW.language.patterns[0];
-    expect(prewritingWorksheetSchema.parse({
+    const { frameAnswer: _f, exampleZh: _e, ...pattern } = RAW.language.patterns[0];
+    const { itemsZh: _z, ...phraseGroup } = RAW.language.phrases[0];
+    const language = prewritingWorksheetSchema.parse({
       ...worksheet,
-      sections: { ...worksheet.sections, language: { ...worksheet.sections.language!, patterns: [pattern] } },
-    }).sections.language!.patterns[0].frameAnswer).toBe("");
+      sections: {
+        ...worksheet.sections,
+        language: { ...worksheet.sections.language!, patterns: [pattern], phrases: [phraseGroup] },
+      },
+    }).sections.language!;
+    expect(language.patterns[0].frameAnswer).toBe("");
+    expect(language.patterns[0].exampleZh).toBe("");
+    expect(language.phrases[0].itemsZh).toEqual([]);
   });
 
   it("builds with any section missing and with either organiser", async () => {
