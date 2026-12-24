@@ -229,7 +229,7 @@ export default function TopicLibrary({
                 return (
                   <li
                     key={topic.id}
-                    className="flex flex-wrap items-start gap-3 rounded-lg border bg-card px-4 py-3"
+                    className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3 sm:flex-row sm:flex-wrap sm:items-start"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
