@@ -468,7 +468,22 @@ function Language({ v, language }: { v: View; language: PrewritingLanguage }) {
               <Zh v={v}>{p.useZh}</Zh>
             </p>
             <p className="italic text-sky-700">{p.example}</p>
-            {p.frame && <Frame v={v}>{`${L.yourTurn.en}: ${p.frame}`}</Frame>}
+            {p.frame &&
+              (v.teacher && p.frameAnswer ? (
+                <div className="mt-1">
+                  <p className="text-[0.95em] italic text-slate-500">
+                    {L.yourTurn.en}: {p.frame}
+                  </p>
+                  <p className="text-[0.95em] italic" style={{ color: ANSWER }}>
+                    <b>
+                      <Label v={v} l={L.frameAnswer} />:
+                    </b>{" "}
+                    {p.frameAnswer}
+                  </p>
+                </div>
+              ) : (
+                <Frame v={v}>{`${L.yourTurn.en}: ${p.frame}`}</Frame>
+              ))}
           </div>
         ))}
       </div>
@@ -509,6 +524,8 @@ function IdeaNode({
   style: CSSProperties;
 }) {
   const color = card(index);
+  // Worksheet rows saved before sample answers existed have no sampleNotes.
+  const notes = node.sampleNotes ?? [];
   return (
     <div
       className="break-inside-avoid rounded-md border-2 px-3 py-2"
@@ -529,6 +546,18 @@ function IdeaNode({
         </p>
       )}
       {node.starter && <Frame v={v}>{node.starter}</Frame>}
+      {v.teacher && notes.length > 0 && (
+        <div className="mt-1.5 border-t border-dashed border-slate-300 pt-1">
+          <p className="text-[0.8em] font-bold uppercase tracking-wide" style={{ color: ANSWER }}>
+            <Label v={v} l={L.sampleNotes} />
+          </p>
+          <ul className="text-[0.92em]" style={{ color: ANSWER }}>
+            {notes.map((note) => (
+              <li key={note}>• {note}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
@@ -635,13 +664,35 @@ function Plan({ v, plan }: { v: View; plan: PrewritingPlan }) {
                 {i + 1} {stage.heading}
                 <Zh v={v}>{stage.headingZh}</Zh>
               </p>
-              {stage.prompts.map((p) => (
-                <div key={p}>
-                  <Ruled v={v}>{p}</Ruled>
-                  <Ruled v={v} />
-                </div>
-              ))}
-              <Lines v={v} count={planLines(stage)} />
+              {v.teacher && (stage.sampleNotes ?? []).length > 0 ? (
+                <>
+                  {stage.prompts.map((p) => (
+                    <p key={p} className="text-[0.9em] italic text-slate-500">
+                      {p} …
+                    </p>
+                  ))}
+                  <div className="mt-1.5" style={{ color: ANSWER }}>
+                    <p className="text-[0.82em] font-bold uppercase tracking-wide">
+                      <Label v={v} l={L.samplePlan} />
+                    </p>
+                    <ul className="list-disc pl-4">
+                      {(stage.sampleNotes ?? []).map((note) => (
+                        <li key={note}>{note}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {stage.prompts.map((p) => (
+                    <div key={p}>
+                      <Ruled v={v}>{p}</Ruled>
+                      <Ruled v={v} />
+                    </div>
+                  ))}
+                  <Lines v={v} count={planLines(stage)} />
+                </>
+              )}
             </div>
             <ul className="flex-1 px-3.5 py-2" style={{ background: hex(color.soft) }}>
               {stage.questions.map((q) => (
@@ -674,12 +725,30 @@ function Plan({ v, plan }: { v: View; plan: PrewritingPlan }) {
               ))}
             </div>
             <div className="-mb-px flex-1 border px-4 pb-3" style={{ borderColor: hex(color.line) }}>
-              {stage.frames.map((f) => (
-                <Frame key={f} v={v}>
-                  {f}
-                </Frame>
-              ))}
-              <Lines v={v} count={Math.max(1, lines[i] - stage.frames.length * 2)} />
+              {v.teacher && stage.sampleDraft ? (
+                <div className="pt-2" style={{ color: ANSWER }}>
+                  <p className="mb-1 text-[0.82em] font-bold uppercase tracking-wide">
+                    <Label v={v} l={L.sampleDraft} />
+                  </p>
+                  {stage.sampleDraft
+                    .split(/\n+/)
+                    .filter((x) => x.trim())
+                    .map((x, k) => (
+                      <p key={k} className="italic leading-relaxed">
+                        {x}
+                      </p>
+                    ))}
+                </div>
+              ) : (
+                <>
+                  {stage.frames.map((f) => (
+                    <Frame key={f} v={v}>
+                      {f}
+                    </Frame>
+                  ))}
+                  <Lines v={v} count={Math.max(1, lines[i] - stage.frames.length * 2)} />
+                </>
+              )}
             </div>
           </div>
         ))}

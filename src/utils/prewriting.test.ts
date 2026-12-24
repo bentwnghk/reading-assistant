@@ -19,7 +19,7 @@ import {
   type PrewritingWorksheet,
 } from "@/utils/prewriting";
 import { buildPrewritingDocx } from "@/utils/prewritingExport";
-import { prewritingSectionPrompt } from "@/constants/prewritingPrompts";
+import { modelWords, prewritingSectionPrompt } from "@/constants/prewritingPrompts";
 
 function makeWorksheet(): PrewritingWorksheet {
   return {
@@ -152,6 +152,29 @@ describe("prompts", () => {
     expect(model("parallel")).toContain("PARALLEL");
     expect(model("same")).toContain("THE STUDENT'S OWN TASK");
   });
+
+  it("sizes the model text to the student's writing target, capped when young", () => {
+    // Essay-type default (S1-3: 150 words) and the topic's own suggested length.
+    expect(modelWords(15, 150)).toBe("128-165");
+    expect(modelWords(17, 400)).toBe("340-440");
+    // Young learners keep a readable model even when the task asks for more.
+    expect(modelWords(8, 400)).toBe("85-110");
+    expect(modelWords(11, 150)).toBe("128-165");
+    expect(modelWords(12, 400)).toBe("136-176");
+    // A short task gets a short model.
+    expect(modelWords(16, 60)).toBe("51-66");
+  });
+
+  it("gives the model no other length than the writing task's", () => {
+    const brief = prewritingBriefSchema.parse(RAW_BRIEF);
+    const prompt = (task: typeof TASK, age: number) =>
+      prewritingSectionPrompt("structure", { task, settings: { ...SETTINGS, age }, hasImage: false }, brief);
+    const long = prompt({ ...TASK, suggestedWords: 400 }, 17);
+    expect(long).toContain("Suggested length: about 400 words");
+    expect(long).toContain("model length: 340-440 words");
+    expect(long).toContain("cut into 5-9 consecutive parts");
+    expect(prompt(TASK, 18)).toContain("cut into 4-8 consecutive parts");
+  });
 });
 
 describe("Word export", () => {
@@ -167,7 +190,14 @@ describe("Word export", () => {
     const teacher = await xml(worksheet, "teacher");
     expect(teacher).toContain("☑");
     expect(student).not.toContain("☑");
-    for (const secret of [RAW.pat.purpose.explanation, RAW.structure.features[1].examples.join("; ")]) {
+    for (const secret of [
+      RAW.pat.purpose.explanation,
+      RAW.structure.features[1].examples.join("; "),
+      RAW.ideas.nodes[0].sampleNotes[0],
+      RAW.plan.stages[1].sampleNotes[0],
+      RAW.plan.stages[1].sampleDraft,
+      RAW.language.patterns[0].frameAnswer,
+    ]) {
       expect(teacher).toContain(secret);
       expect(student).not.toContain(secret);
     }
@@ -177,6 +207,46 @@ describe("Word export", () => {
     const worksheet = makeWorksheet();
     expect(await xml(worksheet, "teacher")).not.toMatch(/\p{Script=Han}/u);
     expect(await xml(worksheet, "student", true)).toContain("美味的");
+  });
+
+  it("renders an older worksheet saved without sample answers", async () => {
+    const worksheet = makeWorksheet();
+    const old = JSON.parse(JSON.stringify(worksheet));
+    for (const node of old.sections.ideas.nodes) {
+      delete node.sampleNotes;
+    }
+    for (const stage of old.sections.plan.stages) {
+      delete stage.sampleNotes;
+      delete stage.sampleDraft;
+    }
+    const { default: JSZip } = await import("jszip");
+    for (const version of ["student", "teacher"] as const) {
+      const zip = await JSZip.loadAsync(await Packer.toBuffer(buildPrewritingDocx({ worksheet: old, version, chinese: false })));
+      const xml = await zip.file("word/document.xml")!.async("string");
+      expect(xml).toContain("Restaurant review");
+    }
+  });
+
+  it("accepts an older worksheet saved without sample answers", () => {
+    const worksheet = makeWorksheet();
+    const { sampleNotes: _i, ...node } = RAW.ideas.nodes[0];
+    const { sampleNotes: _p, sampleDraft: _d, ...stage } = RAW.plan.stages[0];
+    const old = {
+      ...worksheet,
+      sections: {
+        ...worksheet.sections,
+        ideas: { ...worksheet.sections.ideas!, nodes: [node, ...RAW.ideas.nodes.slice(1)] },
+        plan: { ...worksheet.sections.plan!, stages: [stage, ...RAW.plan.stages.slice(1)] },
+      },
+    };
+    const parsed = prewritingWorksheetSchema.parse(old);
+    expect(parsed.sections.ideas!.nodes[0].sampleNotes).toEqual([]);
+    expect(parsed.sections.plan!.stages[0].sampleDraft).toBe("");
+    const { frameAnswer: _f, ...pattern } = RAW.language.patterns[0];
+    expect(prewritingWorksheetSchema.parse({
+      ...worksheet,
+      sections: { ...worksheet.sections, language: { ...worksheet.sections.language!, patterns: [pattern] } },
+    }).sections.language!.patterns[0].frameAnswer).toBe("");
   });
 
   it("builds with any section missing and with either organiser", async () => {

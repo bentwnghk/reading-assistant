@@ -78,8 +78,17 @@ Analyse the task so that a worksheet can be built on it. Return exactly:
 "stages": 3-7 parts in writing order for this text type and task (3-4 for primary students). Include opening and closing conventions (e.g. greeting, title, sign-off) as part of the first/last stage or as their own stage when the text type depends on them. If the task offers a choice of questions, use the first one.`;
 }
 
-const MODEL_WORDS = (age: number) =>
-  age <= 9 ? "60-80" : age <= 12 ? "100-130" : age <= 14 ? "140-180" : age <= 16 ? "180-220" : "220-260";
+/** The capped length the model text aims for, before the band is applied. */
+export function modelGoal(age: number, target: number): number {
+  const cap = age <= 9 ? 100 : age <= 12 ? 160 : Infinity;
+  return Math.min(target, cap);
+}
+
+/** Length band of the annotated model text: the student's writing target, capped for young learners, from 15% under it to 10% over it. */
+export function modelWords(age: number, target: number): string {
+  const goal = modelGoal(age, target);
+  return `${Math.round(goal * 0.85)}-${Math.round(goal * 1.1)}`;
+}
 
 function patPrompt(): string {
   return `Create PART 1, "Purpose, Audience and Tone": three quick questions that make the student analyse the task.
@@ -101,7 +110,10 @@ function structurePrompt({ task, settings }: PromptArgs, brief: PrewritingBrief)
     settings.modelTopic === "same"
       ? "The model answers THE STUDENT'S OWN TASK."
       : `The model answers a PARALLEL task: the same text type, purpose and structure but a clearly DIFFERENT subject, so that no idea or sentence can be copied into the student's own text. Do not reuse the subject of "${task.title}".`;
-  return `Create PART 2, "Know the text type": a short annotated model text. Students label its parts with words from a box, then look for language features in it.
+  const target = wordTarget(task);
+  // A long task gets fewer parts when the model is capped for young learners.
+  const goal = modelGoal(settings.age, target);
+  return `Create PART 2, "Know the text type": an annotated model text. Students label its parts with words from a box, then look for language features in it.
 
 ${topic}
 
@@ -116,21 +128,21 @@ ${topic}
   ]
 }
 
-- blocks: the COMPLETE model text cut into 4-8 consecutive parts, following the structure in the analysis. Include the conventions of the text type as blocks (title, date, greeting, sign-off ...), each with its own label. Every label must be DIFFERENT and fit only one block.
-- model length: ${MODEL_WORDS(settings.age)} words in total, at the student's level.
+- blocks: the COMPLETE model text cut into ${goal >= 250 ? "5-9" : "4-8"} consecutive parts, following the structure in the analysis. Include the conventions of the text type as blocks (title, date, greeting, sign-off ...), each with its own label. Every label must be DIFFERENT and fit only one block.
+- model length: ${modelWords(settings.age, target)} words in total — about the length the student is asked to write, at the student's level.
 - features: 4-5 features typical of a ${brief.textType}. Each has 2-3 "examples" copied character for character from the block texts, 1-6 words each. Examples of different features never overlap.`;
 }
 
 const LANGUAGE_SUPPORT: Record<PrewritingSupport, string> = {
   light: `LIGHT support - for students who need only a nudge:
 - groups: 3 groups with ONE set of 5-6 ambitious but usable items. "meaning" is "" for every item; still fill in "zh".
-- patterns: 2, "frame" is "". phrases: 2-3 groups with 3 items. practice: [].`,
+- patterns: 2, "frame" and "frameAnswer" are "". phrases: 2-3 groups with 3 items. practice: [].`,
   standard: `STANDARD support:
 - groups: 3-4 groups with 5-8 items in total each. Give a short, simple English "meaning" to the harder items and "" to easy ones.
-- patterns: 3, "frame" is "". phrases: one group per main stage, 3-4 items. practice: [].`,
+- patterns: 3, "frame" and "frameAnswer" are "". phrases: one group per main stage, 3-4 items. practice: [].`,
   extra: `EXTRA support - for students who struggle to find words:
 - groups: 4 groups with 6-8 items in total each. EVERY item has a very simple English "meaning" of at most 8 words. Prefer high-frequency words the student can really use.
-- patterns: 4, each with a "frame": the same pattern as a sentence with ___ gaps about the student's OWN task, ready to complete.
+- patterns: 4, each with a "frame": the same pattern as a sentence with ___ gaps about the student's OWN task, ready to complete, and a "frameAnswer": one complete sentence that fills in every gap.
 - phrases: one group per stage, 4-5 items, simple sentence starters.
 - practice: 5 gap-fill sentences that practise items from "groups", exactly one ___ gap each; "answer" is a word or phrase from "groups" and the only one that fits.`,
 };
@@ -143,7 +155,7 @@ function languagePrompt({ settings }: PromptArgs): string {
     { "heading": "e.g. 'Words to describe food'", "headingZh": "繁體中文", "sets": [ { "label": "e.g. 'Positive' or '' when there is only one set", "items": [ { "term": "word or collocation", "meaning": "", "zh": "繁體中文" } ] } ] }
   ],
   "patterns": [
-    { "use": "what you use it for, e.g. 'Giving a reason'", "useZh": "繁體中文", "pattern": "compact formula, e.g. 'Subject + suggest + verb-ing'", "example": "one complete example sentence", "frame": "" }
+    { "use": "what you use it for, e.g. 'Giving a reason'", "useZh": "繁體中文", "pattern": "compact formula, e.g. 'Subject + suggest + verb-ing'", "example": "one complete example sentence", "frame": "", "frameAnswer": "" }
   ],
   "phrases": [ { "heading": "job in the text, e.g. 'Introducing the problem'", "headingZh": "繁體中文", "items": ["useful phrase or sentence starter ending in ..."] } ],
   "practice": [ { "sentence": "The staff were very ___ and answered all our questions.", "answer": "helpful" } ]
@@ -151,6 +163,7 @@ function languagePrompt({ settings }: PromptArgs): string {
 
 - Group words by what the student will write ABOUT. Use 2 sets per group (e.g. Positive / Negative) only when the task needs both sides.
 - Prefer collocations and chunks over single words from Secondary 1 upwards. No duplicates between groups.
+- "frameAnswer" is the teacher's-version-only model completion of "frame" (students never see it): a natural sentence at the student's level, with concrete ideas about the student's own task.
 
 ${LANGUAGE_SUPPORT[settings.support.language]}`;
 }
@@ -172,12 +185,13 @@ function ideasPrompt({ settings }: PromptArgs): string {
   "organizer": "mindmap",
   "centre": "the subject of the writing in at most 8 words",
   "nodes": [
-    { "title": "2-5 words", "titleZh": "繁體中文", "questions": ["guiding question"], "examples": ["short example idea"], "starter": "" }
+    { "title": "2-5 words", "titleZh": "繁體中文", "questions": ["guiding question"], "examples": ["short example idea"], "starter": "", "sampleNotes": ["a note a good student might write in this box"] }
   ]
 }
 
 - ${organizer}
 - The nodes together cover every content point of the task. They ask for IDEAS (facts, reasons, feelings, details), not for paragraphs.
+- "sampleNotes": 2-4 short note-form ideas a good student could write in this box (for the teacher's version only; students never see them). They must be another example, not a copy of "examples".
 
 ${IDEAS_SUPPORT[settings.support.ideas]}`;
 }
@@ -198,7 +212,9 @@ function planPrompt({ task, settings }: PromptArgs): string {
       "words": 40,
       "questions": [ { "question": "guiding question", "hint": "" } ],
       "prompts": ["beginning of a note the student completes on a line, e.g. 'I went there because'"],
-      "frames": ["We chose this restaurant because ___."]
+      "frames": ["We chose this restaurant because ___."],
+      "sampleNotes": ["a note a good student might write on the plan lines"],
+      "sampleDraft": "a model draft of this part in the student's voice"
     }
   ],
   "tips": [ { "text": "writing tip for this text type", "textZh": "繁體中文" } ],
@@ -208,6 +224,8 @@ function planPrompt({ task, settings }: PromptArgs): string {
 - stages: exactly the stages of the analysis, in the same order. "words" adds up to about ${wordTarget(task)}.
 - tips: 3. checklist: 4-6 items covering content points, structure, tone and language of this task.
 - prompts have no gap markers; frames mark every gap with ___.
+- "sampleNotes": 2-4 short note-form answers a good student could write on this stage's plan lines (for the teacher's version only; students never see them).
+- "sampleDraft": a model draft of this stage in the student's voice (first person, as the task asks), about "words" words, at the student's level. Do not simply fill in the frames word for word.
 
 ${PLAN_SUPPORT[settings.support.plan]}`;
 }

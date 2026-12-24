@@ -635,7 +635,24 @@ function languageBlocks(ctx: Ctx, language: PrewritingLanguage): Block[] {
               ]),
               para([run(p.example, { italics: true, color: C.sky, size: ctx.size })], { after: p.frame ? 20 : 0 }),
               ...(p.frame
-                ? [frameLine(ctx, WIDTH - 320, `${L.yourTurn.en}:  ${p.frame}`)]
+                ? ctx.teacher && p.frameAnswer
+                  ? [
+                      para([run(`${L.yourTurn.en}:  ${p.frame}`, { italics: true, color: C.muted, size: ctx.size })], {
+                        after: 30,
+                      }),
+                      para(
+                        [
+                          run(`${L.frameAnswer.en}${ctx.chinese ? ` ${L.frameAnswer.zh}` : ""}:  `, {
+                            bold: true,
+                            color: ANSWER,
+                            size: ctx.size,
+                          }),
+                          run(p.frameAnswer, { italics: true, color: ANSWER, size: ctx.size }),
+                        ],
+                        { after: 0 },
+                      ),
+                    ]
+                  : [frameLine(ctx, WIDTH - 320, `${L.yourTurn.en}:  ${p.frame}`)]
                 : []),
             ],
           },
@@ -694,6 +711,8 @@ function languageBlocks(ctx: Ctx, language: PrewritingLanguage): Block[] {
 // ─── 4 Ideas ─────────────────────────────────────────────────────────────────
 
 function nodeChildren(ctx: Ctx, node: PrewritingIdeas["nodes"][number], color: string, width: number): Paragraph[] {
+  // Worksheet rows saved before sample answers existed have no sampleNotes.
+  const notes = node.sampleNotes ?? [];
   return [
     para([run(node.title, { bold: true, color, size: ctx.size + 1 }), ...gloss(ctx, node.titleZh)], { after: 40 }),
     ...node.questions.map((q) => para([run(q, { size: ctx.size - 1 })], { after: 30, line: 250 })),
@@ -706,6 +725,18 @@ function nodeChildren(ctx: Ctx, node: PrewritingIdeas["nodes"][number], color: s
         ]
       : []),
     ...(node.starter ? [frameLine(ctx, width - 320, node.starter)] : []),
+    ...(ctx.teacher && notes.length
+      ? [
+          para(label(ctx, L.sampleNotes, { bold: true, color: ANSWER, size: ctx.size - 2 }), {
+            before: 100,
+            after: 20,
+            keepNext: true,
+          }),
+          ...notes.map((note) =>
+            para([run(`•  ${note}`, { color: ANSWER, size: ctx.size - 1 })], { after: 20, line: 250 }),
+          ),
+        ]
+      : []),
   ];
 }
 
@@ -824,6 +855,7 @@ function planBlocks(ctx: Ctx, plan: PrewritingPlan): Block[] {
   const gutter = 160;
   const out: Block[] = [hint(ctx, L.planHint)];
   for (const [i, stage] of plan.stages.entries()) {
+    const notes = stage.sampleNotes ?? [];
     out.push(
       grid([
         {
@@ -837,11 +869,27 @@ function planBlocks(ctx: Ctx, plan: PrewritingPlan): Block[] {
                   [run(`${i + 1}  ${stage.heading}`, { bold: true, color: color.main, size: ctx.size }), ...gloss(ctx, stage.headingZh)],
                   { after: 0 },
                 ),
-                ...stage.prompts.flatMap((p) => [
-                  ruled(ctx, left - 320, [run(`${p} `, { size: ctx.size })]),
-                  ruled(ctx, left - 320),
-                ]),
-                ...ruledLines(ctx, left - 320, planLines(stage)),
+                ...(ctx.teacher && notes.length
+                  ? [
+                      ...stage.prompts.map((p) =>
+                        para([run(`${p} …`, { italics: true, color: C.muted, size: ctx.size - 2 })], { after: 20, line: 240 }),
+                      ),
+                      gap(80),
+                      para(label(ctx, L.samplePlan, { bold: true, color: ANSWER, size: ctx.size - 2 }), {
+                        after: 20,
+                        keepNext: true,
+                      }),
+                      ...notes.map((n) =>
+                        para([run(`•  ${n}`, { color: ANSWER, size: ctx.size })], { after: 30, line: 270 }),
+                      ),
+                    ]
+                  : [
+                      ...stage.prompts.flatMap((p) => [
+                        ruled(ctx, left - 320, [run(`${p} `, { size: ctx.size })]),
+                        ruled(ctx, left - 320),
+                      ]),
+                      ...ruledLines(ctx, left - 320, planLines(stage)),
+                    ]),
               ],
             },
             {
@@ -902,7 +950,7 @@ function draftBlocks(ctx: Ctx, plan: PrewritingPlan): Block[] {
     hint(ctx, L.draftHint),
     grid(
       plan.stages.map((stage, i) => ({
-        splittable: lines[i] > 12,
+        splittable: lines[i] > 12 || (ctx.teacher && (stage.sampleDraft ?? "").length > 600),
         cells: [
           {
             from: 0,
@@ -916,11 +964,25 @@ function draftBlocks(ctx: Ctx, plan: PrewritingPlan): Block[] {
             from: side,
             to: WIDTH,
             outline: color.line,
-            children: [
-              ...stage.frames.map((f) => frameLine(ctx, width, f)),
-              ...ruledLines(ctx, width, Math.max(1, lines[i] - stage.frames.length * 2)),
-              gap(60),
-            ],
+            children:
+              ctx.teacher && stage.sampleDraft
+                ? [
+                    para(label(ctx, L.sampleDraft, { bold: true, color: ANSWER, size: ctx.size - 2 }), {
+                      after: 30,
+                      keepNext: true,
+                    }),
+                    ...(stage.sampleDraft ?? "")
+                      .split(/\n+/)
+                      .filter((x) => x.trim())
+                      .map((x) =>
+                        para([run(x, { italics: true, color: ANSWER, size: ctx.size })], { after: 40, line: 290 }),
+                      ),
+                  ]
+                : [
+                    ...stage.frames.map((f) => frameLine(ctx, width, f)),
+                    ...ruledLines(ctx, width, Math.max(1, lines[i] - stage.frames.length * 2)),
+                    gap(60),
+                  ],
           },
         ],
       })),

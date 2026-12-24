@@ -72,6 +72,11 @@ export const PREWRITING_LABELS = {
   },
   eg: { en: "e.g.", zh: "例如" },
 
+  sampleNotes: { en: "Suggested notes", zh: "建議筆記" },
+  samplePlan: { en: "Suggested plan", zh: "建議大綱" },
+  sampleDraft: { en: "Sample draft", zh: "範文初稿" },
+  frameAnswer: { en: "Suggested answer", zh: "建議答案" },
+
   plan: { en: "Plan your writing", zh: "寫作大綱" },
   planHint: {
     en: "Choose your best ideas. Use the questions on the right to plan each part.",

@@ -167,6 +167,8 @@ export const languageSchema = z.object({
       pattern: required(200),
       example: required(300),
       frame: text(300),
+      /** Teacher's version only: a model completion of the frame. */
+      frameAnswer: text(300),
     }),
     6,
   ).refine((p) => p.length >= 1, "no patterns"),
@@ -195,6 +197,8 @@ export const ideasSchema = z.object({
       questions: list(required(200), 3),
       examples: list(required(150), 4),
       starter: text(150),
+      /** Teacher's version only: sample notes a student could write in the box. */
+      sampleNotes: list(required(160), 4),
     }),
     6,
   ).refine((n) => n.length >= 3, "too few nodes"),
@@ -213,6 +217,9 @@ export const planSchema = z.object({
       prompts: list(required(150), 5),
       /** Sentence frames in the draft; only with extra support. */
       frames: list(required(250), 5),
+      /** Teacher's version only: sample note-form plan answers and a model draft of the stage. */
+      sampleNotes: list(required(160), 5),
+      sampleDraft: text(1500),
     }),
     8,
   ).refine((s) => s.length >= 2, "too few stages"),

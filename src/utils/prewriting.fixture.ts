@@ -157,8 +157,8 @@ export const RAW = {
       },
     ],
     patterns: [
-      { use: "Talking about what you ordered", useZh: "談論點了的菜", pattern: "Subject + ordered + food", example: "My brother and I ordered a large pizza.", frame: "I ordered ___ and my friend ordered ___." },
-      { use: "Describing the food", useZh: "形容食物", pattern: "Subject + tasted / looked + adjective", example: "The soup tasted spicy.", frame: "The ___ tasted ___." },
+      { use: "Talking about what you ordered", useZh: "談論點了的菜", pattern: "Subject + ordered + food", example: "My brother and I ordered a large pizza.", frame: "I ordered ___ and my friend ordered ___.", frameAnswer: "I ordered the baked salmon and my friend ordered a bowl of noodles." },
+      { use: "Describing the food", useZh: "形容食物", pattern: "Subject + tasted / looked + adjective", example: "The soup tasted spicy.", frame: "The ___ tasted ___.", frameAnswer: "The salmon tasted fresh and crispy." },
     ],
     phrases: [
       { heading: "Introducing the restaurant", headingZh: "介紹餐廳", items: ["I have always wanted to try ...", "Last weekend, I went to ...", "It is located in ..."] },
@@ -174,11 +174,11 @@ export const RAW = {
     organizer: "mindmap",
     centre: "My visit to the restaurant",
     nodes: [
-      { title: "The restaurant", titleZh: "餐廳", questions: ["What is it called?", "Where is it?"], examples: ["Tai Po", "in a mall", "near school"], starter: "The restaurant is in ..." },
-      { title: "The visit", titleZh: "到訪", questions: ["Who did you go with?", "Why did you go?"], examples: ["a birthday", "a friend's advice"], starter: "I went there because ..." },
-      { title: "The food", titleZh: "食物", questions: ["What did you order?", "How did it taste?"], examples: ["noodles", "too salty", "crispy"], starter: "The best dish was ..." },
-      { title: "The service", titleZh: "服務", questions: ["Were the staff friendly?"], examples: ["quick", "polite", "forgot our order"], starter: "The staff were ..." },
-      { title: "My opinion", titleZh: "我的意見", questions: ["Would you go again?"], examples: ["good value", "too expensive"], starter: "I would ..." },
+      { title: "The restaurant", titleZh: "餐廳", questions: ["What is it called?", "Where is it?"], examples: ["Tai Po", "in a mall", "near school"], starter: "The restaurant is in ...", sampleNotes: ["The Blue Kitchen", "in Tai Po, near the station", "about $80 each"] },
+      { title: "The visit", titleZh: "到訪", questions: ["Who did you go with?", "Why did you go?"], examples: ["a birthday", "a friend's advice"], starter: "I went there because ...", sampleNotes: ["last Saturday evening", "with my family", "to celebrate my mum's birthday"] },
+      { title: "The food", titleZh: "食物", questions: ["What did you order?", "How did it taste?"], examples: ["noodles", "too salty", "crispy"], starter: "The best dish was ...", sampleNotes: ["baked salmon with rice", "fresh and crispy", "a little too salty"] },
+      { title: "The service", titleZh: "服務", questions: ["Were the staff friendly?"], examples: ["quick", "polite", "forgot our order"], starter: "The staff were ...", sampleNotes: ["very polite", "the food came quickly"] },
+      { title: "My opinion", titleZh: "我的意見", questions: ["Would you go again?"], examples: ["good value", "too expensive"], starter: "I would ...", sampleNotes: ["go back with friends", "good value for money"] },
     ],
   },
   plan: {
@@ -190,6 +190,8 @@ export const RAW = {
         questions: [{ question: "What is the restaurant called?", hint: "" }, { question: "Where is it?", hint: "Kowloon? In a mall?" }, { question: "How much did you pay?", hint: "$50-$100 each?" }],
         prompts: ["Name:", "Location:"],
         frames: ["Name: ___", "Location: ___"],
+        sampleNotes: ["The Blue Kitchen", "in Tai Po, near the station", "about $80 each"],
+        sampleDraft: "The Blue Kitchen is a small restaurant in Tai Po, near the station. A meal costs about $80 each.",
       },
       {
         heading: "Introduction",
@@ -198,6 +200,8 @@ export const RAW = {
         questions: [{ question: "When did you go?", hint: "Yesterday? On Friday evening?" }, { question: "Who did you go with?", hint: "Family? Friends?" }, { question: "Why did you go?", hint: "" }],
         prompts: ["I went with", "I went there because"],
         frames: ["I went to this restaurant ___ with ___.", "We chose it because ___."],
+        sampleNotes: ["last Saturday evening", "with my family", "to celebrate my mum's birthday"],
+        sampleDraft: "I went to this restaurant last Saturday evening with my family. We chose it because my mum wanted to celebrate her birthday there.",
       },
       {
         heading: "Food and service",
@@ -206,6 +210,8 @@ export const RAW = {
         questions: [{ question: "What did you order?", hint: "A noodle dish? A dessert?" }, { question: "How was the food?", hint: "Delicious? Bland?" }, { question: "How was the service?", hint: "Quick? Polite?" }],
         prompts: ["I ordered", "The food was", "The staff were"],
         frames: ["We ordered ___.", "The ___ tasted ___ because ___.", "The staff were ___."],
+        sampleNotes: ["baked salmon with rice", "fresh and crispy, a little too salty", "very polite and quick"],
+        sampleDraft: "We ordered baked salmon with rice and a bowl of noodles. The salmon tasted fresh and crispy, but the noodles were a little too salty. The staff were very polite and the food came quickly.",
       },
       {
         heading: "Recommendation",
@@ -214,6 +220,8 @@ export const RAW = {
         questions: [{ question: "Would you go there again?", hint: "Why? Why not?" }],
         prompts: ["Yes / No, because"],
         frames: ["I would recommend this restaurant to ___ because ___."],
+        sampleNotes: ["would go back with friends", "good value for money"],
+        sampleDraft: "I would recommend this restaurant to my friends because the food is good value for money. I will definitely go back again.",
       },
     ],
     tips: [
