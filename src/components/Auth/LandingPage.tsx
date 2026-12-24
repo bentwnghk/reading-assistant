@@ -56,6 +56,7 @@ import {
   AssignmentDetailMockup,
   AssignmentsListMockup,
   LanguageCheckTranscribeMockup,
+  LanguageCheckPrewritingMockup,
   LanguageCheckResultsMockup,
   LanguageCheckAssessmentMockup,
   LanguageCheckEnhancedMockup,
@@ -455,14 +456,15 @@ function PracticeCarousel() {
 }
 
 /* Writing Assessment carousel (Chapter 06) — mirrors MasterCarousel, cycling the
-   11 Writing Assessment views: transcription review, the AI Writing Assessment,
-   checked results, the Enhanced Essays tab, the three "Learn from your
-   mistakes" stages, the staff student-learning overview, the Class
-   Assessment Report, the printable follow-up exercise and the per-priority
-   student handout. */
+   12 Writing Assessment views: the pre-writing worksheet, transcription review,
+   the AI Writing Assessment, checked results, the Enhanced Essays tab, the
+   three "Learn from your mistakes" stages, the staff student-learning
+   overview, the Class Assessment Report, the printable follow-up exercise and
+   the per-priority student handout. */
 function LanguageCheckCarousel() {
   const { t } = useTranslation();
   const slides = [
+    { key: "worksheet", label: t("landing.chapters.writing.carousel.worksheet"), node: <LanguageCheckPrewritingMockup /> },
     { key: "transcribe", label: t("landing.chapters.writing.carousel.transcribe"), node: <LanguageCheckTranscribeMockup /> },
     { key: "assessment", label: t("landing.chapters.writing.carousel.assessment"), node: <LanguageCheckAssessmentMockup /> },
     { key: "results", label: t("landing.chapters.writing.carousel.results"), node: <LanguageCheckResultsMockup /> },

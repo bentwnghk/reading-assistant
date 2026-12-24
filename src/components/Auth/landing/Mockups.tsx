@@ -7837,3 +7837,370 @@ export function LanguageCheckPriorityHandoutMockup() {
     </MockupFrame>
   );
 }
+
+/* ── 06 · 0. PRE-WRITING WORKSHEET — the staff worksheet page (faithful, static) ──
+   Mirrors PrewritingContainer + PrewritingSheet: back link and topic meta,
+   the Student/Teacher version tabs with the Chinese-support switch and the
+   Regenerate / Print / Word controls, above the A4 sheet itself — the cover
+   with its sky task box, then section 1 in full and sections 2–5 compressed
+   to their signature blocks, in the worksheet's fixed section colours
+   (PREWRITING_COLORS: pat pink, structure blue, language violet, ideas
+   orange, plan green). Student version, Chinese support off — the defaults. */
+
+function PrewritingStrip({
+  main,
+  soft,
+  n,
+  title,
+  children,
+}: {
+  main: string;
+  soft: string;
+  n: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-2">
+      <div className="mb-1 flex items-stretch">
+        <span className="flex w-5 shrink-0 items-center justify-center text-[10px] font-extrabold text-white" style={{ background: main }}>
+          {n}
+        </span>
+        <h4 className="flex-1 px-2 py-0.5 text-[10.5px] font-extrabold leading-snug" style={{ background: soft, color: main }}>
+          {title}
+        </h4>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function PrewritingPatRow({
+  main,
+  soft,
+  label,
+  question,
+  tick,
+  options,
+  wrap,
+}: {
+  main: string;
+  soft: string;
+  label: string;
+  question: string;
+  tick: string;
+  options: string[];
+  wrap?: boolean;
+}) {
+  return (
+    <div className="flex" style={{ background: soft }}>
+      <div className="flex w-16 shrink-0 flex-col justify-center px-2 py-1.5 font-bold text-white" style={{ background: main }}>
+        <span className="text-[8.5px]">{label}</span>
+      </div>
+      <div className="flex-1 px-2.5 py-1.5">
+        <p className="text-[8px] font-bold text-slate-900">
+          {question}
+          <span className="ml-1.5 text-[7px] font-normal italic text-slate-500">{tick}</span>
+        </p>
+        <ul className={wrap ? "mt-0.5 flex flex-wrap gap-x-3 gap-y-px" : "mt-0.5 flex flex-col gap-px"}>
+          {options.map((o) => (
+            <li key={o} className="flex items-baseline gap-1 text-[7.5px] leading-snug text-slate-700">
+              <span aria-hidden className="text-[8.5px]">
+                ☐
+              </span>
+              {o}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function PrewritingRuled({ children }: { children?: React.ReactNode }) {
+  return (
+    <div className="flex min-h-[11px] items-end">
+      {children && <span className="mr-1 max-w-[70%] text-[7.5px] text-slate-700">{children}</span>}
+      <span className="mb-px flex-1 border-b border-slate-400" />
+    </div>
+  );
+}
+
+export function LanguageCheckPrewritingMockup() {
+  return (
+    <MockupFrame label="PRE-WRITING WORKSHEET · Mr.🆖 ProReader">
+      <div className="space-y-2">
+        {/* Screen chrome — back link, title + topic meta, then the toolbar */}
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1 text-[8px] text-muted-foreground">
+              <ArrowLeft className="h-2.5 w-2.5" />
+              Back to Topic Library
+            </p>
+            <h3 className="mt-0.5 text-[14px] font-extrabold tracking-tight text-[var(--lp-ink)]">Pre-writing worksheet</h3>
+            <p className="text-[9.5px] text-muted-foreground">Restaurant review for the school magazine · 4A</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {/* Version SegmentedTabs — Student version active (the default) */}
+            <div className="flex gap-1 rounded-lg bg-muted p-0.5" role="presentation">
+              <span className="rounded-md bg-background px-1.5 py-0.5 text-[8px] font-medium shadow-sm text-foreground">Student version</span>
+              <span className="rounded-md px-1.5 py-0.5 text-[8px] font-medium text-muted-foreground">Teacher&apos;s version (with answers)</span>
+            </div>
+            {/* Chinese support switch */}
+            <span className="flex items-center gap-1 text-[8px] font-medium text-[var(--lp-ink)]">
+              <span className="relative inline-flex h-3 w-[22px] shrink-0 items-center rounded-full bg-input" aria-hidden>
+                <span className="absolute left-0.5 h-2 w-2 rounded-full bg-foreground/50" />
+              </span>
+              Chinese support
+            </span>
+            <span className="ml-auto flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-[8px] font-medium text-[var(--lp-ink)]">
+                <RefreshCw className="h-2.5 w-2.5" />
+                Regenerate
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-[8px] font-medium text-[var(--lp-ink)]">
+                <Printer className="h-2.5 w-2.5" />
+                Print
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-md bg-primary px-1.5 py-1 text-[8px] font-medium text-primary-foreground shadow-sm">
+                <Download className="h-2.5 w-2.5" />
+                Word
+                <ChevronDown className="h-2.5 w-2.5" />
+              </span>
+            </span>
+          </div>
+        </div>
+
+        {/* The A4 sheet — keeps its light print colours, like the real preview */}
+        <div className={`${SHEET} max-w-[440px] text-slate-800`}>
+          {/* Cover */}
+          <header>
+            <p className="text-[8px] font-semibold text-slate-500">Bauhinia College</p>
+            <h3 className="text-[16px] font-extrabold leading-tight text-slate-900">Pre-writing Worksheet</h3>
+            <div className="mt-1.5 mb-1 flex gap-3 text-[8px] font-semibold text-slate-600">
+              {["Name", "Class", "Date"].map((l, i) => (
+                <span key={l} className={`flex items-end ${i === 0 ? "flex-[2]" : "flex-1"}`}>
+                  {l}:<span className="mb-0.5 ml-1 flex-1 border-b border-slate-400" />
+                </span>
+              ))}
+            </div>
+            <div className="border border-sky-300 bg-sky-50 px-3 py-2">
+              <p className="text-[8px] font-bold text-sky-700">Your writing task</p>
+              <p className="text-[10px] font-bold text-slate-900">Restaurant review for the school magazine</p>
+              <p className="mt-0.5 text-[7.5px] leading-snug text-slate-700">
+                You recently visited a restaurant with your family or friends. Write a review for your school magazine.
+                Describe the food and the service, and say whether you would recommend the restaurant.
+              </p>
+              <p className="mt-1 flex flex-wrap gap-x-3 text-[7px] text-slate-500">
+                <span>S1–3 Writing</span>
+                <span className="first-letter:uppercase">restaurant review</span>
+                <span>150 words</span>
+              </p>
+            </div>
+          </header>
+
+          {/* 1 · Purpose, audience and tone (pat pink) */}
+          <PrewritingStrip main="#BE185D" soft="#FDF2F8" n="1" title="Purpose, audience and tone">
+            <p className="mb-1 text-[7.5px] italic text-slate-600">Read the task carefully. Then answer the questions.</p>
+            <div className="flex flex-col gap-1">
+              <PrewritingPatRow
+                main="#BE123C"
+                soft="#FFF1F2"
+                label="Purpose"
+                question="What is the purpose of your review?"
+                tick="Tick (✓) ONE box."
+                options={[
+                  "to help students decide if they should visit the restaurant",
+                  "to teach students how to cook the dishes at home",
+                  "to complain to the manager about the restaurant",
+                ]}
+              />
+              <PrewritingPatRow
+                main="#4338CA"
+                soft="#EEF2FF"
+                label="Audience"
+                question="Who will read your review?"
+                tick="Tick (✓) ONE box."
+                options={[
+                  "the people who work at the restaurant",
+                  "students at your school",
+                  "tourists who are visiting Hong Kong",
+                ]}
+              />
+              <PrewritingPatRow
+                main="#0F766E"
+                soft="#F0FDFA"
+                label="Tone"
+                question="What tone should you use?"
+                tick="Tick (✓) the suitable box(es)."
+                wrap
+                options={["friendly", "informative", "angry", "very formal", "secretive"]}
+              />
+            </div>
+            <div className="mt-1.5 border px-2.5 py-1" style={{ borderColor: "#F9A8D4" }}>
+              <p className="text-[8px] font-bold" style={{ color: "#BE185D" }}>
+                Remember when you write
+              </p>
+              <ul className="list-disc pl-3.5 text-[7.5px] leading-snug text-slate-700">
+                <li>Use &apos;I&apos; and &apos;we&apos; to share your own experience.</li>
+                <li>Give facts, such as the price and the location.</li>
+              </ul>
+            </div>
+          </PrewritingStrip>
+
+          {/* 2 · Know the text type (structure blue) — word box + one labelled block */}
+          <PrewritingStrip main="#1D4ED8" soft="#EFF6FF" n="2" title="Know the text type">
+            <p className="mb-1 text-[7.5px] italic text-slate-600">Read the model text. Label each part with words from the box.</p>
+            <div className="mb-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-px border px-2 py-1" style={{ borderColor: "#93C5FD", background: "#EFF6FF" }}>
+              <span className="text-[7.5px] font-bold" style={{ color: "#1D4ED8" }}>
+                Word box
+              </span>
+              {["Title", "General information", "Reason for visiting", "Description of the place", "Comment on the staff", "Final recommendation"].map((w) => (
+                <span key={w} className="text-[7px] font-semibold text-slate-700">
+                  {w}
+                </span>
+              ))}
+            </div>
+            <div className="flex border" style={{ borderColor: "#93C5FD" }}>
+              <div className="w-[30%] shrink-0 border-r px-1.5 py-1" style={{ borderColor: "#93C5FD", background: "#EFF6FF" }}>
+                <PrewritingRuled>
+                  <b className="text-[7.5px]" style={{ color: "#1D4ED8" }}>
+                    1
+                  </b>
+                </PrewritingRuled>
+              </div>
+              <p className="flex-1 px-2 py-1 text-[7.5px] leading-snug text-slate-700">A Night at Starlight Cinema</p>
+            </div>
+            <p className="mt-1 text-[8px] font-bold" style={{ color: "#1D4ED8" }}>
+              Language features
+            </p>
+            <div className="flex items-baseline gap-1.5 border px-1.5 py-1" style={{ borderColor: "#93C5FD" }}>
+              <span className="inline-block h-2 w-2 shrink-0 rounded-sm" style={{ background: "#FEF08A" }} />
+              <span className="text-[7.5px] font-bold text-slate-800">adjectives</span>
+              <span className="truncate text-[7px] text-slate-500">to describe what you see, hear and feel</span>
+              <span className="ml-auto shrink-0 text-[7px] italic text-slate-500">cosy; soft; patient and helpful</span>
+            </div>
+          </PrewritingStrip>
+
+          {/* 3 · Useful language (language violet) — vocab card + pattern frame */}
+          <PrewritingStrip main="#6D28D9" soft="#F5F3FF" n="3" title="Useful language">
+            <div className="grid grid-cols-2 gap-1.5">
+              <div className="border-l-[3px] px-2 py-1" style={{ background: "#FFF1F2", borderColor: "#BE123C" }}>
+                <p className="text-[8px] font-bold" style={{ color: "#BE123C" }}>
+                  Words to describe food
+                </p>
+                <p className="text-[7px] leading-snug text-slate-700">
+                  <b>Positive:</b> tasty · crispy · freshly made
+                  <br />
+                  <b>Negative:</b> greasy · overcooked
+                </p>
+              </div>
+              <div className="border-l-[3px] px-2 py-1" style={{ background: "#F7FEE7", borderColor: "#4D7C0F" }}>
+                <p className="text-[8px] font-bold" style={{ color: "#4D7C0F" }}>
+                  Words to talk about service
+                </p>
+                <p className="text-[7px] leading-snug text-slate-700">
+                  <b>Positive:</b> helpful · attentive
+                  <br />
+                  <b>Negative:</b> rude · slow
+                </p>
+              </div>
+            </div>
+            <div className="mt-1.5 border px-2 py-1" style={{ borderColor: "#C4B5FD" }}>
+              <p className="text-[7.5px] leading-snug text-slate-700">
+                Talking about what you ordered: <b style={{ color: "#6D28D9" }}>Subject + ordered + food</b>
+              </p>
+              <p className="text-[7px] italic text-sky-700">My brother and I ordered a large pizza.</p>
+              <PrewritingRuled>
+                <span className="text-[7.5px]">
+                  <i className="text-slate-500">Your turn:</i> I ordered
+                </span>
+              </PrewritingRuled>
+              <PrewritingRuled>
+                <span className="text-[7.5px] text-slate-700">and my friend ordered</span>
+              </PrewritingRuled>
+            </div>
+          </PrewritingStrip>
+
+          {/* 4 · Brainstorm ideas (ideas orange) — centre node + one compressed row */}
+          <PrewritingStrip main="#C2410C" soft="#FFF7ED" n="4" title="Brainstorm ideas">
+            <p className="mb-1 text-[7.5px] italic text-slate-600">
+              Write notes, not full sentences. You do not need to fill in everything.
+            </p>
+            <div aria-hidden className="mx-auto h-1.5 w-px" style={{ background: "#C2410C" }} />
+            <div className="mx-auto w-[70%] px-2 py-1 text-center text-[8.5px] font-bold text-white" style={{ background: "#C2410C" }}>
+              My visit to the restaurant
+            </div>
+            <div aria-hidden className="mx-auto h-1.5 w-px" style={{ background: "#C2410C" }} />
+            <div className="grid grid-cols-3 gap-1.5">
+              {[
+                { title: "The restaurant", qs: ["What is it called?", "Where is it?"], eg: "Tai Po / in a mall" },
+                { title: "The food", qs: ["What did you order?", "How did it taste?"], eg: "noodles / too salty" },
+                { title: "The service", qs: ["Were the staff friendly?"], eg: "quick / polite" },
+              ].map((node) => (
+                <div key={node.title} className="rounded-md border-2 px-1.5 py-1" style={{ borderColor: "#C2410C" }}>
+                  <p className="text-[7.5px] font-bold" style={{ color: "#C2410C" }}>
+                    {node.title}
+                  </p>
+                  {node.qs.map((q) => (
+                    <p key={q} className="text-[7px] leading-snug text-slate-700">
+                      {q}
+                    </p>
+                  ))}
+                  <p className="text-[6.5px] italic leading-snug text-slate-500">e.g. {node.eg}</p>
+                </div>
+              ))}
+            </div>
+          </PrewritingStrip>
+
+          {/* 5 · Plan your writing (plan green) — one stage row + draft lines */}
+          <PrewritingStrip main="#047857" soft="#ECFDF5" n="5" title="Plan your writing">
+            <p className="mb-1 text-[7.5px] italic text-slate-600">
+              Choose your best ideas. Use the questions on the right to plan each part.
+            </p>
+            <div className="flex gap-1.5">
+              <div className="w-[57%] shrink-0 border px-2 pb-1.5 pt-1" style={{ borderColor: "#047857" }}>
+                <p className="text-[8px] font-bold" style={{ color: "#047857" }}>
+                  1 Restaurant details
+                </p>
+                <PrewritingRuled>Name:</PrewritingRuled>
+                <PrewritingRuled>Location:</PrewritingRuled>
+                <PrewritingRuled />
+              </div>
+              <ul className="flex-1 px-2 py-1" style={{ background: "#ECFDF5" }}>
+                {[
+                  { q: "What is the restaurant called?", hint: "" },
+                  { q: "Where is it?", hint: "Kowloon? In a mall?" },
+                  { q: "How much did you pay?", hint: "$50–$100 each?" },
+                ].map((item) => (
+                  <li key={item.q} className="mb-0.5 text-[7px] leading-snug text-slate-800">
+                    <b>{item.q}</b>
+                    {item.hint && <span className="block text-[6.5px] italic text-slate-500">{item.hint}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="mt-1.5 text-[9px] font-extrabold" style={{ color: "#047857" }}>
+              Write your draft <span className="text-[7px] font-normal text-slate-500">(150 words)</span>
+            </p>
+            <div className="flex gap-1.5">
+              <p className="w-[24%] shrink-0 text-[7px] leading-snug text-slate-600">
+                <b style={{ color: "#047857" }}>Food and service</b>
+              </p>
+              <div className="flex-1 border px-2 pb-1" style={{ borderColor: "#6EE7B7" }}>
+                <PrewritingRuled>We ordered</PrewritingRuled>
+                <PrewritingRuled />
+              </div>
+            </div>
+            <div className="mt-1 border px-2 py-1" style={{ borderColor: "#6EE7B7", background: "#ECFDF5" }}>
+              <p className="text-[7.5px] font-bold" style={{ color: "#047857" }}>
+                Writing tips
+              </p>
+              <p className="text-[7px] leading-snug text-slate-700">• Include exact details to help your readers.</p>
+            </div>
+          </PrewritingStrip>
+        </div>
+      </div>
+    </MockupFrame>
+  );
+}
