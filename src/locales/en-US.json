@@ -5522,6 +5522,7 @@
         "newTitle": "New writing topic",
         "editTitle": "Edit writing topic",
         "desc": "The title becomes the default essay title. The topic, question image and essay type guide how the essay is marked and assessed.",
+        "descStaff": "The title becomes the default essay title. The topic, question image and essay type guide how the essay is marked and assessed — and how the pre-writing worksheet is designed.",
         "title": "Title",
         "titlePlaceholder": "e.g. 2026-27 S6 Writing 1",
         "class": "Class",

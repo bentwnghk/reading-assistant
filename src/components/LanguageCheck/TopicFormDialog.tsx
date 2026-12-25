@@ -303,7 +303,16 @@ export default function TopicFormDialog({
               onOpenChange={setHelpOpen}
             />
           </DialogTitle>
-          <DialogDescription>{t("languageCheck.topics.form.desc")}</DialogDescription>
+          {/* Staff get the worksheet mention folded into the subtitle;
+              students never see the worksheet, so they must not be told
+              about it (same rule as the guide items below). */}
+          <DialogDescription>
+            {t(
+              isStaff
+                ? "languageCheck.topics.form.descStaff"
+                : "languageCheck.topics.form.desc",
+            )}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
