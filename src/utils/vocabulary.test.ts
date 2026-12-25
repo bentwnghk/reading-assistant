@@ -129,6 +129,22 @@ describe("typed vocabulary quiz helpers", () => {
     expect(isQuizAnswerCorrect(q, undefined)).toBe(false);
   });
 
+  it("accepts typed answers missing only the hint-shown first letters", () => {
+    const single = { type: "type-blank" as const, correctAnswer: "cat" };
+    expect(isQuizAnswerCorrect(single, "at")).toBe(true);
+    expect(isQuizAnswerCorrect(single, "At")).toBe(true);
+    const phrase = { type: "type-blank" as const, correctAnswer: "ice cream" };
+    // The hint shows the first letter of EACH word, so omission is per word.
+    expect(isQuizAnswerCorrect(phrase, "ce ream")).toBe(true);
+    expect(isQuizAnswerCorrect(phrase, "ce   Cream")).toBe(true);
+    expect(isQuizAnswerCorrect(phrase, "ice ream")).toBe(true);
+    // Only the first letter of each word may be omitted — nothing more.
+    expect(isQuizAnswerCorrect(single, "a")).toBe(false);
+    expect(isQuizAnswerCorrect(phrase, "e cream")).toBe(false);
+    expect(isQuizAnswerCorrect(phrase, "ce ceam")).toBe(false);
+    expect(isQuizAnswerCorrect(single, "")).toBe(false);
+  });
+
   it("keeps multiple-choice grading exact", () => {
     const q = { type: "fill-blank" as const, correctAnswer: "Apple" };
     expect(isQuizAnswerCorrect(q, "Apple")).toBe(true);

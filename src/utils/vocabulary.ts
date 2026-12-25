@@ -157,13 +157,34 @@ export function normalizeTypedAnswer(value: string): string {
     .trim();
 }
 
+/**
+ * Grading for typed quiz answers: each word may be typed in full OR without
+ * its first letter — the letter the hint above the input already shows
+ * ("ice cream" also accepts "ce ream", "ce cream" and "ice ream"). This
+ * matches the spelling game's fill-blanks convention where shown letters are
+ * not typed.
+ */
+export function stripHintLetters(value: string): string {
+  return value
+    .split(" ")
+    .map((part) => part.slice(1))
+    .join(" ")
+    .trim();
+}
+
 export function isQuizAnswerCorrect(
   q: Pick<VocabularyQuizQuestion, "type" | "correctAnswer">,
   answer: string | undefined,
 ): boolean {
   if (answer === undefined) return false;
   if (isTypedQuizQuestion(q)) {
-    return normalizeTypedAnswer(answer) === normalizeTypedAnswer(q.correctAnswer);
+    const expectedWords = normalizeTypedAnswer(q.correctAnswer).split(" ");
+    const givenWords = normalizeTypedAnswer(answer).split(" ");
+    if (givenWords.length !== expectedWords.length) return false;
+    return givenWords.every((word, i) => {
+      const full = expectedWords[i];
+      return word === full || (word.length > 0 && word === stripHintLetters(full));
+    });
   }
   return answer === q.correctAnswer;
 }
