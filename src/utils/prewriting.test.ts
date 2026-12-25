@@ -15,6 +15,7 @@ import {
   splitFrame,
   taskChanged,
   taskSnapshot,
+  unnumberedStructure,
   wordBox,
   type PrewritingWorksheet,
 } from "@/utils/prewriting";
@@ -80,6 +81,23 @@ describe("same parts in the model text and the plan", () => {
     const stages = RAW.plan.stages.map((s) => ({ ...s, heading: "Other" }));
     expect(parseSection("structure", { ...RAW.structure, blocks }, brief).blocks.map((b) => b.label)).toEqual(names);
     expect(parseSection("plan", { ...RAW.plan, stages }, brief).stages.map((s) => s.heading)).toEqual(names);
+  });
+
+  it("hides the body numbers in the model text labels", () => {
+    const structure = parseSection("structure", RAW.structure);
+    const labels = [
+      ["Body 1: Views that agree", "正文一：贊成的觀點"],
+      ["Body paragraph 2 - reasons", "主體段落2：原因"],
+      ["Body 3", "正文三"],
+      ["Body language", "身體語言"],
+    ];
+    const blocks = labels.map(([label, labelZh]) => ({ ...structure.blocks[0], label, labelZh }));
+    expect(unnumberedStructure({ ...structure, blocks }).blocks.map((b) => [b.label, b.labelZh])).toEqual([
+      ["Views that agree", "贊成的觀點"],
+      ["Reasons", "原因"],
+      ["Body", "正文"],
+      ["Body language", "身體語言"],
+    ]);
   });
 
   it("rejects a split or merged part", () => {

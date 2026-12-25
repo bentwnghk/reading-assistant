@@ -440,6 +440,28 @@ export function annotateBlocks(
   });
 }
 
+const BODY_NUMBER = /^\s*body(?:\s+paragraph)?(?:\s*\d+\s*[:：.)\-–—]?|\s*[:：])\s*/i;
+const BODY_NUMBER_ZH = /^\s*(?:正文|主體)(?:段落?)?(?:\s*[一二三四五六\d]+\s*[:：、.\-–—]?|\s*[:：])\s*/;
+
+/**
+ * The model text without "Body 1:" and the like in its labels, which would tell
+ * students the order. The plan keeps them. Applied when drawing, so saved
+ * worksheets are covered too.
+ */
+export function unnumberedStructure(structure: PrewritingStructure): PrewritingStructure {
+  return {
+    ...structure,
+    blocks: structure.blocks.map((block) => {
+      const label = block.label.replace(BODY_NUMBER, "");
+      return {
+        ...block,
+        label: label ? label[0].toUpperCase() + label.slice(1) : "Body",
+        labelZh: block.labelZh.replace(BODY_NUMBER_ZH, "") || (block.labelZh && "正文"),
+      };
+    }),
+  };
+}
+
 /** Labels for the word box, in alphabetical order so the order gives nothing away. */
 export function wordBox(structure: PrewritingStructure): { label: string; count: number }[] {
   const counts = new Map<string, number>();

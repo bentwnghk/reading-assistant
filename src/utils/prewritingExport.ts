@@ -39,6 +39,7 @@ import {
   mindMapRows,
   planLines,
   splitFrame,
+  unnumberedStructure,
   wordBox,
   wordTarget,
   type PrewritingIdeas,
@@ -408,7 +409,8 @@ function patBlocks(ctx: Ctx, pat: PrewritingPat): Block[] {
 
 // ─── 2 Text type ─────────────────────────────────────────────────────────────
 
-function structureBlocks(ctx: Ctx, structure: PrewritingStructure): Block[] {
+function structureBlocks(ctx: Ctx, saved: PrewritingStructure): Block[] {
+  const structure = unnumberedStructure(saved);
   const color = COLORS.structure;
   const { teacher } = ctx;
   // Students get the first feature highlighted as a worked example.

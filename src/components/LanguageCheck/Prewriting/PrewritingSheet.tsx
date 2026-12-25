@@ -18,6 +18,7 @@ import {
   mindMapRows,
   planLines,
   splitFrame,
+  unnumberedStructure,
   wordBox,
   wordTarget,
   type PrewritingIdeas,
@@ -276,7 +277,8 @@ function Pat({ v, pat }: { v: View; pat: PrewritingPat }) {
   );
 }
 
-function Structure({ v, structure }: { v: View; structure: PrewritingStructure }) {
+function Structure({ v, structure: saved }: { v: View; structure: PrewritingStructure }) {
+  const structure = unnumberedStructure(saved);
   const color = PREWRITING_COLORS.structure;
   const border: CSSProperties = { borderColor: hex(color.line) };
   const segments = annotateBlocks(structure, (f) => v.teacher || f === 0);
