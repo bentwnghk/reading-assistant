@@ -189,6 +189,35 @@ export function isQuizAnswerCorrect(
   return answer === q.correctAnswer;
 }
 
+/**
+ * Restores the hint letters the quiz shows above a typed answer's input
+ * (`typedAnswerHint` — the first letter of each word) so a stored answer
+ * like "ptions" reads "options" in review dialogs. Word-by-word mirror of
+ * isQuizAnswerCorrect's lenient grading: a word typed without its hint
+ * letter gets the shown letter prepended; words typed in full — and wrong
+ * words — are kept exactly as typed.
+ */
+export function withHintLetters(
+  q: Pick<VocabularyQuizQuestion, "type" | "correctAnswer">,
+  answer: string | undefined,
+): string | undefined {
+  if (answer === undefined || !isTypedQuizQuestion(q)) return answer;
+  const expectedWords = normalizeTypedAnswer(q.correctAnswer).split(" ");
+  const givenWords = answer.trim().split(/\s+/);
+  if (givenWords.length !== expectedWords.length) return answer;
+  return givenWords
+    .map((word, i) => {
+      const full = expectedWords[i];
+      const normalized = normalizeTypedAnswer(word);
+      if (normalized === full) return word;
+      if (word.length > 0 && normalized === stripHintLetters(full)) {
+        return full.slice(0, 1) + word;
+      }
+      return word;
+    })
+    .join(" ");
+}
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

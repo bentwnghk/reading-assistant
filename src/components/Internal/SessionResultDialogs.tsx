@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { isQuizAnswerCorrect, isTypedQuizQuestion } from "@/utils/vocabulary"
+import { isQuizAnswerCorrect, isTypedQuizQuestion, withHintLetters } from "@/utils/vocabulary"
 import { scoreQuestion, isMultiPartType, parseAnswerMap, toRoman, isQuestionPartCorrect, decodeMark, markKey, PROOFREADING_TICK } from "@/utils/readingTestGrading"
 import {
   Dialog,
@@ -168,7 +168,9 @@ export function VocabQuizDrillDownDialog({
                             }`}
                           >
                             {isCorrect ? <Check className="h-3 w-3 shrink-0" /> : <X className="h-3 w-3 shrink-0" />}
-                            <span>{q.userAnswer || "—"}</span>
+                            {/* Typed answers are stored without the hint-shown
+                             *  first letter(s) — restore them for display. */}
+                            <span>{withHintLetters(q, q.userAnswer) || "—"}</span>
                           </div>
                         )}
                         {isTypedQuizQuestion(q) && !isCorrect && (

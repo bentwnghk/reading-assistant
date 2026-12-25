@@ -112,6 +112,7 @@ import {
   isQuizAnswerCorrect,
   typedAnswerHint,
   typedQuestionCount,
+  withHintLetters,
 } from "@/utils/vocabulary";
 
 describe("typed vocabulary quiz helpers", () => {
@@ -149,6 +150,25 @@ describe("typed vocabulary quiz helpers", () => {
     const q = { type: "fill-blank" as const, correctAnswer: "Apple" };
     expect(isQuizAnswerCorrect(q, "Apple")).toBe(true);
     expect(isQuizAnswerCorrect(q, "apple")).toBe(false);
+  });
+
+  it("restores hint-shown first letters for review displays", () => {
+    const single = { type: "type-blank" as const, correctAnswer: "options" };
+    expect(withHintLetters(single, "ptions")).toBe("options");
+    // Typed in full — kept exactly as typed.
+    expect(withHintLetters(single, "Options")).toBe("Options");
+    // Wrong words are never rewritten.
+    expect(withHintLetters(single, "choices")).toBe("choices");
+    const phrase = { type: "type-blank" as const, correctAnswer: "signature dish" };
+    expect(withHintLetters(phrase, "ignature ish")).toBe("signature dish");
+    // Per-word: only the missing letters are restored.
+    expect(withHintLetters({ ...phrase, correctAnswer: "ice cream" }, "ice ream")).toBe("ice cream");
+    expect(withHintLetters({ ...phrase, correctAnswer: "ice cream" }, "ce Cream")).toBe("ice Cream");
+    // Non-typed questions and missing/blank answers pass through.
+    expect(withHintLetters({ type: "fill-blank" as const, correctAnswer: "x" }, "y")).toBe("y");
+    expect(withHintLetters(single, undefined)).toBeUndefined();
+    expect(withHintLetters(single, "")).toBe("");
+    expect(withHintLetters(single, "   ")).toBe("");
   });
 
   it("blanks the word and rejects examples without it", () => {

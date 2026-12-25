@@ -47,6 +47,7 @@ import {
   typedAnswerHint,
   isTypedQuizQuestion,
   isQuizAnswerCorrect,
+  withHintLetters,
 } from "@/utils/vocabulary";
 import GuideDialog from "@/components/Internal/GuideDialog";
 import { HelpCircle, PenLine, Keyboard } from "lucide-react";
@@ -1096,7 +1097,7 @@ function VocabularyQuiz({ glossary, mergedRatings, onWordResult, onComplete, dis
                   <div className="ml-6 space-y-1 text-sm">
                     {isTypedQuizQuestion(question) && (
                       <div className={cn(isCorrect ? "text-green-600 font-medium" : "text-red-600")}>
-                        {t("reading.glossary.quiz.yourScore")}: {userAnswer?.trim() || "—"}
+                        {t("reading.glossary.quiz.yourScore")}: {withHintLetters(question, userAnswer)?.trim() || "—"}
                         {isCorrect ? " ✓" : " ✘"}
                       </div>
                     )}
