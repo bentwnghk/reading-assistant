@@ -1324,11 +1324,11 @@ function Setting({ open, onClose }: SettingProps) {
                           </SelectTrigger>
                           <SelectContent>
                             {/* Filtered by RESTRICTED_MODELS like the other
-                                model dropdowns: claude-sonnet-5-5 is admin/
+                                model dropdowns: claude-sonnet-5-6 is admin/
                                 super-admin/meter-billing only; gpt-6.2-sol
                                 (the default), gpt-6.1-sol, gpt-6.1-terra,
-                                deepseek-flash, gemini-4-hydrogen and
-                                gemini-3.8-flash are open to everyone. */}
+                                deepseek-flash, gemini-helium and
+                                gemini-4-hydrogen are open to everyone. */}
                             {readingTextModelOptions.map((m) => (
                               <SelectItem key={m} value={m}>
                                 {formatModelLabel(m)}

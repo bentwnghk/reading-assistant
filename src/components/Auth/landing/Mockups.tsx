@@ -5873,7 +5873,7 @@ export function LanguageCheckResultsMockup() {
         <p className="text-[10px] text-muted-foreground">
           <span className="font-medium text-[var(--lp-ink)]">5 corrections · 1 suggestion</span>
           <span className="mx-1.5">·</span>
-          Model: claude-sonnet-5-5
+          Model: claude-sonnet-5-6
         </p>
 
         {/* Two-tier legend — errors, then optional-expression suggestions */}

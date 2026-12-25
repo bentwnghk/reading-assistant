@@ -922,25 +922,25 @@ body.toc-noscroll{overflow:hidden}
       <table class="ref">
         <tr><th>Feature (label)</th><th>Available models</th><th>Default</th></tr>
         <tr><td>Vision (OCR) Model</td><td>claude-haiku-5-5† · gpt-6-luna</td><td>gpt-6-luna</td></tr>
-        <tr><td>Summary Model</td><td>claude-sonnet-5-5† · gpt-6-luna · deepseek-flash · gemini-4-hydrogen · gemini-3.8-flash</td><td>deepseek-flash</td></tr>
+        <tr><td>Summary Model</td><td>claude-sonnet-5-6† · gpt-6-luna · deepseek-flash · gemini-helium · gemini-4-hydrogen</td><td>deepseek-flash</td></tr>
         <tr><td>Pre-reading Model</td><td rowspan="2">same list as Summary</td><td>gpt-6-luna</td></tr>
         <tr><td>Mind Map Model</td><td>deepseek-flash</td></tr>
         <tr><td>Visualization Model</td><td>gemini-3.1-flash-lite-image · grok-imagine-image-2.0 · gemini-nano-banana-3 · gemini-nano-banana-2.1 · gemini-3.1-flash-image‡</td><td>gemini-3.1-flash-lite-image</td></tr>
         <tr><td>Adapt Text Model</td><td rowspan="2">same list as Summary</td><td>deepseek-flash</td></tr>
         <tr><td>Simplify Text Model</td><td>deepseek-flash</td></tr>
-        <tr><td>Reading Test Model</td><td>claude-sonnet-5-5† · gpt-6.1-terra · deepseek-flash · gemini-4-hydrogen · gemini-3.8-flash</td><td>gpt-6.1-terra</td></tr>
+        <tr><td>Reading Test Model</td><td>claude-sonnet-5-6† · gpt-6.1-terra · deepseek-flash · gemini-helium · gemini-4-hydrogen</td><td>gpt-6.1-terra</td></tr>
         <tr><td>Glossary Model</td><td rowspan="4">same list as Summary</td><td>deepseek-flash</td></tr>
         <tr><td>Suggest Vocabulary Model</td><td>gpt-6-luna</td></tr>
         <tr><td>Collocations Model</td><td>gpt-6-luna</td></tr>
         <tr><td>Sentence Analysis Model</td><td>deepseek-flash</td></tr>
         <tr><td>Grammar Model</td><td>same list as Summary</td><td>gpt-6-luna</td></tr>
         <tr><td>OCR Model (Writing Assessment)</td><td>claude-haiku-5-5† · gpt-6-luna</td><td>gpt-6-luna</td></tr>
-        <tr><td>Writing Assessment Model</td><td>claude-sonnet-5-5† · gpt-6.2-sol · gpt-6.1-sol · gpt-6.1-terra · deepseek-flash · gemini-4-hydrogen · gemini-3.8-flash</td><td>gpt-6.2-sol</td></tr>
-        <tr><td>Reading Text Generator Model</td><td>claude-sonnet-5-5† · gpt-6.2-sol · gpt-6.1-sol · gpt-6.1-terra · deepseek-flash · gemini-4-hydrogen · gemini-3.8-flash</td><td>gpt-6.2-sol</td></tr>
-        <tr><td>AI Tutor Model</td><td>deepseek-flash · step-3.7-flash · gpt-6-luna · claude-haiku-5-5† · claude-sonnet-5-5† · gemini-4-hydrogen · gemini-3.8-flash</td><td>gpt-6-luna</td></tr>
+        <tr><td>Writing Assessment Model</td><td>claude-sonnet-5-6† · gpt-6.2-sol · gpt-6.1-sol · gpt-6.1-terra · deepseek-flash · gemini-helium · gemini-4-hydrogen</td><td>gpt-6.2-sol</td></tr>
+        <tr><td>Reading Text Generator Model</td><td>claude-sonnet-5-6† · gpt-6.2-sol · gpt-6.1-sol · gpt-6.1-terra · deepseek-flash · gemini-helium · gemini-4-hydrogen</td><td>gpt-6.2-sol</td></tr>
+        <tr><td>AI Tutor Model</td><td>deepseek-flash · step-3.7-flash · gpt-6-luna · claude-haiku-5-5† · claude-sonnet-5-6† · gemini-helium · gemini-4-hydrogen</td><td>gpt-6-luna</td></tr>
         <tr><td>TTS Model</td><td>tts-1 · gemini-3.8-flash-lite-tts · x-ai/grok-voice-tts-1.0</td><td>x-ai/grok-voice-tts-1.0</td></tr>
       </table>
-      <div class="callout tip"><strong>Which to pick?</strong> Defaults are balanced for cost and quality. For the AI Tutor, <code>gpt-6-luna</code> is the recommended all-rounder; <code>gemini-3.8-flash</code> is a strong option open to everyone; <code>claude-haiku-5-5</code>† and <code>claude-sonnet-5-5</code>† are only offered to admins/super-admins and Meter users — <code>claude-sonnet-5-5</code> is the strongest (and costliest).</div>
+      <div class="callout tip"><strong>Which to pick?</strong> Defaults are balanced for cost and quality. For the AI Tutor, <code>gpt-6-luna</code> is the recommended all-rounder; <code>gemini-4-hydrogen</code> is a strong option open to everyone; <code>claude-haiku-5-5</code>† and <code>claude-sonnet-5-6</code>† are only offered to admins/super-admins and Meter users — <code>claude-sonnet-5-6</code> is the strongest (and costliest).</div>
 
       <h3>3.3 TTS tab — text-to-speech</h3>
       <table class="ref">
@@ -3159,7 +3159,7 @@ body.toc-noscroll{overflow:hidden}
         <li><b>Original scan</b> and <b>Mark again</b> live in the <b>&ldquo;More actions&rdquo;</b> menu.</li>
         <li>The <b>Learn from mistakes</b> button in the same toolbar turns the corrections into lessons — see §11.10.</li>
       </ul>
-      <div class="callout"><strong>Choosing the model</strong> Pick the <b>Writing Assessment Model</b> in Settings &rarr; Models (<code>gpt-6.2-sol</code> by default; <code>gpt-6.1-sol</code>, <code>gpt-6.1-terra</code>, <code>deepseek-flash</code>, <code>gemini-4-hydrogen</code> and <code>gemini-3.8-flash</code> are also available to every user. <code>claude-sonnet-5-5</code> is a preview model — offered only to admins/super-admins and Meter users). Corrections follow HKDSE Writing &ldquo;Language&rdquo; expectations and favour minimal edits that keep the student's own meaning and voice.</div>
+      <div class="callout"><strong>Choosing the model</strong> Pick the <b>Writing Assessment Model</b> in Settings &rarr; Models (<code>gpt-6.2-sol</code> by default; <code>gpt-6.1-sol</code>, <code>gpt-6.1-terra</code>, <code>deepseek-flash</code>, <code>gemini-helium</code> and <code>gemini-4-hydrogen</code> are also available to every user. <code>claude-sonnet-5-6</code> is a preview model — offered only to admins/super-admins and Meter users). Corrections follow HKDSE Writing &ldquo;Language&rdquo; expectations and favour minimal edits that keep the student's own meaning and voice.</div>
 
       <h3>11.10 Learn from your mistakes</h3>
       <p>On a checked essay's results page, press <b>Learn from mistakes</b> to turn the corrections into a study plan built from your own writing. Set up the session:</p>
@@ -3569,12 +3569,12 @@ body.toc-noscroll{overflow:hidden}
         <tr><td><b>Vision</b> (OCR)</td><td>claude-haiku-5-5† · gpt-6-luna</td><td>gpt-6-luna</td></tr>
         <tr><td><b>OCR</b> (Writing Assessment)</td><td>claude-haiku-5-5† · gpt-6-luna</td><td>gpt-6-luna</td></tr>
         <tr><td><b>Image</b> (visualization)</td><td>gemini-3.1-flash-lite-image · grok-imagine-image-2.0 · gemini-nano-banana-3 · gemini-nano-banana-2.1 · gemini-3.1-flash-image‡</td><td>gemini-3.1-flash-lite-image</td></tr>
-        <tr><td><b>Available</b> — default <code>deepseek-flash</code> (summary, mind map, adapt, simplify, glossary, sentence-analysis)</td><td>claude-sonnet-5-5† · gpt-6-luna · deepseek-flash · gemini-4-hydrogen · gemini-3.8-flash</td><td>deepseek-flash</td></tr>
+        <tr><td><b>Available</b> — default <code>deepseek-flash</code> (summary, mind map, adapt, simplify, glossary, sentence-analysis)</td><td>claude-sonnet-5-6† · gpt-6-luna · deepseek-flash · gemini-helium · gemini-4-hydrogen</td><td>deepseek-flash</td></tr>
         <tr><td><b>Available</b> — default <code>gpt-6-luna</code> (pre-reading, suggest vocabulary, collocations, grammar)</td><td>same list as above</td><td>gpt-6-luna</td></tr>
-        <tr><td><b>Reading Test</b> (comprehension questions)</td><td>claude-sonnet-5-5† · gpt-6.1-terra · deepseek-flash · gemini-4-hydrogen · gemini-3.8-flash</td><td>gpt-6.1-terra</td></tr>
-        <tr><td><b>Writing Assessment</b> (error correction, AI Writing Assessment &amp; enhanced essays)</td><td>claude-sonnet-5-5† · gpt-6.2-sol · gpt-6.1-sol · gpt-6.1-terra · deepseek-flash · gemini-4-hydrogen · gemini-3.8-flash</td><td>gpt-6.2-sol</td></tr>
-        <tr><td><b>Reading Text</b> (AI text generator)</td><td>claude-sonnet-5-5† · gpt-6.2-sol · gpt-6.1-sol · gpt-6.1-terra · deepseek-flash · gemini-4-hydrogen · gemini-3.8-flash</td><td>gpt-6.2-sol</td></tr>
-        <tr><td><b>AI Tutor</b></td><td>deepseek-flash · step-3.7-flash · gpt-6-luna · claude-haiku-5-5† · claude-sonnet-5-5† · gemini-4-hydrogen · gemini-3.8-flash</td><td>gpt-6-luna</td></tr>
+        <tr><td><b>Reading Test</b> (comprehension questions)</td><td>claude-sonnet-5-6† · gpt-6.1-terra · deepseek-flash · gemini-helium · gemini-4-hydrogen</td><td>gpt-6.1-terra</td></tr>
+        <tr><td><b>Writing Assessment</b> (error correction, AI Writing Assessment &amp; enhanced essays)</td><td>claude-sonnet-5-6† · gpt-6.2-sol · gpt-6.1-sol · gpt-6.1-terra · deepseek-flash · gemini-helium · gemini-4-hydrogen</td><td>gpt-6.2-sol</td></tr>
+        <tr><td><b>Reading Text</b> (AI text generator)</td><td>claude-sonnet-5-6† · gpt-6.2-sol · gpt-6.1-sol · gpt-6.1-terra · deepseek-flash · gemini-helium · gemini-4-hydrogen</td><td>gpt-6.2-sol</td></tr>
+        <tr><td><b>AI Tutor</b></td><td>deepseek-flash · step-3.7-flash · gpt-6-luna · claude-haiku-5-5† · claude-sonnet-5-6† · gemini-helium · gemini-4-hydrogen</td><td>gpt-6-luna</td></tr>
         <tr><td><b>TTS</b> (text-to-speech)</td><td>tts-1 · gemini-3.8-flash-lite-tts · x-ai/grok-voice-tts-1.0</td><td>x-ai/grok-voice-tts-1.0</td></tr>
       </table>
       <p class="small"><b>Note:</b> The actual model list visible to you may differ if your deployment has set <code>NEXT_PUBLIC_MODEL_LIST</code> (allow/deny syntax like <code>-all,+gpt-5.4-mini</code>) or disabled providers via <code>NEXT_PUBLIC_DISABLED_AI_PROVIDER</code>. <b>†</b> Preview model — hidden from the Settings dropdowns unless you are an admin/super-admin or on Meter billing; stored selections auto-reset to the feature default. <b>‡</b> Premium image model — shown in Settings → Models → Visualization Model only to admins/super-admins and Meter (API key) users; other accounts are silently served the default model.</p>

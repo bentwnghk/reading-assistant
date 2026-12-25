@@ -115,8 +115,8 @@ let _fallbackModelPromise: Promise<string> | null = null;
 function getFallbackModel(): Promise<string> {
   if (!_fallbackModelPromise) {
     _fallbackModelPromise = fetchAppConfig()
-      .then((data) => data.fallbackModel || "gemini-3.8-flash")
-      .catch(() => "gemini-3.8-flash");
+      .then((data) => data.fallbackModel || "gemini-4-hydrogen")
+      .catch(() => "gemini-4-hydrogen");
   }
   return _fallbackModelPromise;
 }
