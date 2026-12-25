@@ -287,11 +287,37 @@ function shuffled<T>(items: T[]): T[] {
   return out;
 }
 
+/**
+ * The model text and the plan must show the same parts as the analysis, under
+ * the same names; a different number of parts is rejected like any bad reply.
+ */
+function alignToStages<T>(items: T[], brief: PrewritingBrief, rename: (item: T, stage: PrewritingBrief["stages"][number]) => T): T[] {
+  if (items.length !== brief.stages.length) throw new SyntaxError("parts do not match the analysis");
+  return items.map((item, i) => rename(item, brief.stages[i]));
+}
+
 export function parseSection<K extends PrewritingSection>(
   section: K,
   json: unknown,
+  brief?: PrewritingBrief,
 ): PrewritingSections[K] {
   const parsed = PREWRITING_SECTION_SCHEMAS[section].parse(json);
+  if (brief && section === "structure") {
+    const structure = parsed as PrewritingStructure;
+    structure.blocks = alignToStages(structure.blocks, brief, (block, stage) => ({
+      ...block,
+      label: stage.name.slice(0, 60).trim(),
+      labelZh: stage.nameZh.slice(0, 60) || block.labelZh,
+    }));
+  }
+  if (brief && section === "plan") {
+    const plan = parsed as PrewritingPlan;
+    plan.stages = alignToStages(plan.stages, brief, (part, stage) => ({
+      ...part,
+      heading: stage.name,
+      headingZh: stage.nameZh || part.headingZh,
+    }));
+  }
   if (section === "pat") {
     // Models tend to put the right answer first.
     const pat = parsed as PrewritingPat;

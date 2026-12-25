@@ -136,7 +136,7 @@ export default function usePrewriting() {
         PREWRITING_SECTIONS.map(async (section) => {
           const value = await ask(
             prewritingSectionPrompt(section, args, brief),
-            (json) => parseSection(section, json),
+            (json) => parseSection(section, json, brief),
             signal,
             image,
           );
@@ -194,7 +194,7 @@ export default function usePrewriting() {
       const image = (sameImage && topic.questionImage) || undefined;
       const value = await ask(
         prewritingSectionPrompt(section, { task: worksheet.task, settings, hasImage: !!image }, worksheet.brief),
-        (json) => parseSection(section, json) as PrewritingSections[PrewritingSection],
+        (json) => parseSection(section, json, worksheet.brief) as PrewritingSections[PrewritingSection],
         signal,
         image,
       );

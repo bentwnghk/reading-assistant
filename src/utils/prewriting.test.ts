@@ -71,6 +71,25 @@ describe("parsing", () => {
   });
 });
 
+describe("same parts in the model text and the plan", () => {
+  const brief = prewritingBriefSchema.parse(RAW_BRIEF);
+  const names = brief.stages.map((s) => s.name);
+
+  it("names both after the analysis", () => {
+    const blocks = RAW.structure.blocks.map((b) => ({ ...b, label: "Other" }));
+    const stages = RAW.plan.stages.map((s) => ({ ...s, heading: "Other" }));
+    expect(parseSection("structure", { ...RAW.structure, blocks }, brief).blocks.map((b) => b.label)).toEqual(names);
+    expect(parseSection("plan", { ...RAW.plan, stages }, brief).stages.map((s) => s.heading)).toEqual(names);
+  });
+
+  it("rejects a split or merged part", () => {
+    const blocks = [...RAW.structure.blocks, RAW.structure.blocks[2]];
+    const stages = RAW.plan.stages.slice(1);
+    expect(() => parseSection("structure", { ...RAW.structure, blocks }, brief)).toThrow(SyntaxError);
+    expect(() => parseSection("plan", { ...RAW.plan, stages }, brief)).toThrow(SyntaxError);
+  });
+});
+
 describe("annotateBlocks", () => {
   const structure = parseSection("structure", RAW.structure);
 
@@ -90,7 +109,7 @@ describe("layout helpers", () => {
     const structure = parseSection("structure", RAW.structure);
     const labels = wordBox(structure).map((x) => x.label);
     expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
-    expect(wordBox({ ...structure, blocks: [...structure.blocks, structure.blocks[0]] }).find((x) => x.label === "Title")?.count).toBe(2);
+    expect(wordBox({ ...structure, blocks: [...structure.blocks, structure.blocks[0]] }).find((x) => x.label === "Restaurant details")?.count).toBe(2);
   });
 
   it("offers enough draft lines for the word target", () => {
@@ -172,8 +191,7 @@ describe("prompts", () => {
     const long = prompt({ ...TASK, suggestedWords: 400 }, 17);
     expect(long).toContain("Suggested length: about 400 words");
     expect(long).toContain("model length: 340-440 words");
-    expect(long).toContain("cut into 5-9 consecutive parts");
-    expect(prompt(TASK, 18)).toContain("cut into 4-8 consecutive parts");
+    expect(long).toContain("in EXACTLY 4 parts");
   });
 });
 

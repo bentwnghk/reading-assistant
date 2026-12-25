@@ -111,8 +111,6 @@ function structurePrompt({ task, settings }: PromptArgs, brief: PrewritingBrief)
       ? "The model answers THE STUDENT'S OWN TASK."
       : `The model answers a PARALLEL task: the same text type, purpose and structure but a clearly DIFFERENT subject, so that no idea or sentence can be copied into the student's own text. Do not reuse the subject of "${task.title}".`;
   const target = wordTarget(task);
-  // A long task gets fewer parts when the model is capped for young learners.
-  const goal = modelGoal(settings.age, target);
   return `Create PART 2, "Know the text type": an annotated model text. Students label its parts with words from a box, then look for language features in it.
 
 ${topic}
@@ -128,7 +126,7 @@ ${topic}
   ]
 }
 
-- blocks: the COMPLETE model text cut into ${goal >= 250 ? "5-9" : "4-8"} consecutive parts, following the structure in the analysis. Include the conventions of the text type as blocks (title, date, greeting, sign-off ...), each with its own label. Every label must be DIFFERENT and fit only one block.
+- blocks: the COMPLETE model text in EXACTLY ${brief.stages.length} parts, one for each part of the structure in the analysis, in the same order. "label" is that part's name, word for word. Never split a part into two blocks or merge two parts: the student plans the same parts later. A body part is ONE paragraph, with its reasons and examples together. Conventions that belong to a part (date, greeting, sign-off ...) stay inside its block, on their own lines.
 - model length: ${modelWords(settings.age, target)} words in total — about the length the student is asked to write, at the student's level.
 - features: 4-5 features typical of a ${brief.textType}. Each has 2-3 "examples" copied character for character from the block texts, 1-6 words each. Examples of different features never overlap.`;
 }
@@ -222,7 +220,7 @@ function planPrompt({ task, settings }: PromptArgs): string {
   "checklist": [ { "text": "I have ... (something the student can check in the draft)", "textZh": "繁體中文" } ]
 }
 
-- stages: exactly the stages of the analysis, in the same order. "words" adds up to about ${wordTarget(task)}.
+- stages: exactly the stages of the analysis, in the same order, with "heading" being the stage name word for word. "words" adds up to about ${wordTarget(task)}.
 - tips: 3. checklist: 4-6 items covering content points, structure, tone and language of this task.
 - prompts have no gap markers; frames mark every gap with ___.
 - "sampleNotes": 2-4 short note-form answers a good student could write on this stage's plan lines (for the teacher's version only; students never see them).
