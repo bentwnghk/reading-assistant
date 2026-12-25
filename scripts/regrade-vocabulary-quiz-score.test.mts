@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { isQuizAnswerCorrect } from "@/utils/vocabulary";
-import { regradeQuiz } from "./regrade-vocabulary-quiz-score.mts";
+import {
+  planReviewRepair,
+  regradeQuiz,
+  type ReviewSessionCandidate,
+} from "./regrade-vocabulary-quiz-score.mts";
 
 /** A stored `type-blank` question as written by setVocabularyQuiz (vocabulary_quiz JSONB). */
 function typed(word: string, userAnswer?: string) {
@@ -74,5 +78,76 @@ describe("regradeQuiz", () => {
     }).length;
     const lenientCorrect = Math.round((result.lenientScore / 100) * result.total);
     expect(lenientCorrect).toBe(viaApp);
+  });
+
+  it("keeps the typed answer in the flip report", () => {
+    const result = regradeQuiz([typed("cat", "at")]);
+    expect(result.flips).toEqual([{ word: "cat", answer: "at" }]);
+  });
+});
+
+describe("planReviewRepair", () => {
+  const attempt = {
+    userId: "u1",
+    completedAt: 1_000_000,
+    questions: [
+      { word: "cat", answer: "at", strictCorrect: false, lenientCorrect: true },
+      { word: "dog", strictCorrect: true, lenientCorrect: true },
+    ],
+  };
+
+  function candidate(overrides: Partial<ReviewSessionCandidate> = {}): ReviewSessionCandidate {
+    return {
+      id: "rs-1",
+      completedAt: 1_000_000 + 2_000,
+      totalWords: 2,
+      correctCount: 1,
+      accuracy: 50,
+      words: ["cat", "dog"],
+      flags: { cat: false, dog: true },
+      ...overrides,
+    };
+  }
+
+  it("matches by identical word set within the window and plans the repair", () => {
+    const plan = planReviewRepair(attempt, [candidate()]);
+    expect(plan).toEqual({
+      reviewSessionId: "rs-1",
+      userId: "u1",
+      oldCorrectCount: 1,
+      newCorrectCount: 2,
+      oldAccuracy: 50,
+      newAccuracy: 100,
+      changedWords: [{ word: "cat", from: false, to: true }],
+      totalWords: 2,
+    });
+  });
+
+  it("picks the candidate closest to the attempt's completion time", () => {
+    const near = candidate({ id: "rs-near", completedAt: 1_000_000 + 1_000 });
+    const far = candidate({ id: "rs-far", completedAt: 1_000_000 + 9 * 60_000 });
+    expect(planReviewRepair(attempt, [far, near])?.reviewSessionId).toBe("rs-near");
+  });
+
+  it("rejects candidates outside the window or with a different word set", () => {
+    expect(planReviewRepair(attempt, [candidate({ completedAt: 1_000_000 + 11 * 60_000 })])).toBeNull();
+    expect(planReviewRepair(attempt, [candidate({ words: ["cat", "fox"] })])).toBeNull();
+    expect(planReviewRepair(attempt, [candidate({ completedAt: 1_000_000 - 60_000 })])).toBeNull();
+  });
+
+  it("rejects attempts without a completion timestamp or with duplicate words", () => {
+    expect(planReviewRepair({ ...attempt, completedAt: 0 }, [candidate()])).toBeNull();
+    expect(
+      planReviewRepair(
+        { ...attempt, questions: [{ ...attempt.questions[0] }, { ...attempt.questions[0] }] },
+        [candidate()],
+      ),
+    ).toBeNull();
+  });
+
+  it("plans an empty word change when only counts drift", () => {
+    const plan = planReviewRepair(attempt, [candidate({ correctCount: 2, accuracy: 100, flags: { cat: true, dog: true } })]);
+    expect(plan?.changedWords).toEqual([]);
+    expect(plan?.newCorrectCount).toBe(2);
   });
 });
