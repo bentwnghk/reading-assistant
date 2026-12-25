@@ -7529,7 +7529,7 @@ export function LanguageCheckClassReportMockup() {
         </div>
 
         <p className="text-center text-[7px] text-muted-foreground">
-          AI-generated from the students&apos; marked essays (gpt-6.1-sol). Review before sharing.
+          AI-generated from the students&apos; marked essays (gpt-6.2-sol). Review before sharing.
         </p>
       </div>
     </MockupFrame>

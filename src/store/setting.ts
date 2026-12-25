@@ -81,7 +81,6 @@ export type TutorModel = (typeof TUTOR_MODELS)[number];
 export const READING_TEXT_MODELS = [
   "claude-sonnet-5-6",
   "gpt-6.2-sol",
-  "gpt-6.1-sol",
   "gpt-6.1-terra",
   "deepseek-flash",
   "gemini-helium",
@@ -109,8 +108,9 @@ export const RESTRICTED_TUTOR_MODELS: string[] = [
 // are handled by validateSettings falling back to defaultValues instead.
 // Keep in sync with scripts/migrate-deepseek-flash-rename.sql,
 // scripts/migrate-unified-tutor-model.sql,
-// scripts/migrate-sonnet-5-6-helium-rename.sql and
-// scripts/migrate-gemini-4-hydrogen-rename.sql.
+// scripts/migrate-sonnet-5-6-helium-rename.sql,
+// scripts/migrate-gemini-4-hydrogen-rename.sql and
+// scripts/migrate-gpt-6-1-sol-retire.sql.
 const RENAMED_MODELS: Record<string, string> = {
   "deepseek-v4-flash": "deepseek-flash",
   "deepseek-v4-flash-vision-exp": "deepseek-flash",
@@ -119,7 +119,8 @@ const RENAMED_MODELS: Record<string, string> = {
   "gemini-3.7-flash": "gemini-4-hydrogen",
   "gemini-3.8-flash": "gemini-4-hydrogen",
   "gemini-4-hydrogen": "gemini-helium",
-  "gpt-5.1": "gpt-6.1-sol",
+  "gpt-5.1": "gpt-6.2-sol",
+  "gpt-6.1-sol": "gpt-6.2-sol",
   "gpt-5.6-luna": "gpt-6-luna",
 };
 
@@ -144,8 +145,8 @@ const TTS_MODEL_REPLACEMENTS: Record<string, TtsModel> = {
 // users (everyone except admins/super-admins/meter-billing).
 // languageCheckModel follows the standard policy: claude-sonnet-5-6 (in
 // RESTRICTED_MODELS) is premium there too, while gpt-6.2-sol (its default),
-// gpt-6.1-sol, gpt-6.1-terra, deepseek-flash, gemini-helium and
-// gemini-4-hydrogen stay selectable by everyone.
+// gpt-6.1-terra, deepseek-flash, gemini-helium and gemini-4-hydrogen stay
+// selectable by everyone.
 export const RESTRICTED_MODEL_FIELD_NAMES = [
   "visionModel",
   "ocrModel",
