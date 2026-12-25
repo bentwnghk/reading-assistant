@@ -1190,9 +1190,10 @@ export default function TeacherDataView({ isSuperAdmin, isAdmin: _isAdmin, initi
                 </Badge>
               )}
             </DialogTitle>
-            {viewingQuiz?.teacher && (
-              <DialogDescription>{viewingQuiz.teacher}</DialogDescription>
-            )}
+            <DialogDescription>
+              {t("userManagement.studentData.assessmentTypes.vocabQuiz")}
+              {viewingQuiz?.teacher ? ` · ${viewingQuiz.teacher}` : ""}
+            </DialogDescription>
           </DialogHeader>
           <div className="flex-1 overflow-y-auto mt-2 space-y-3">
             {viewingQuiz?.questions === undefined ? (
@@ -1266,9 +1267,10 @@ export default function TeacherDataView({ isSuperAdmin, isAdmin: _isAdmin, initi
                 </Badge>
               )}
             </DialogTitle>
-            {viewingGrammarQuiz?.teacher && (
-              <DialogDescription>{viewingGrammarQuiz.teacher}</DialogDescription>
-            )}
+            <DialogDescription>
+              {t("userManagement.studentData.assessmentTypes.grammarQuiz")}
+              {viewingGrammarQuiz?.teacher ? ` · ${viewingGrammarQuiz.teacher}` : ""}
+            </DialogDescription>
           </DialogHeader>
           <div className="flex-1 overflow-y-auto mt-2 space-y-3">
             {viewingGrammarQuiz?.questions === undefined ? (
@@ -1348,9 +1350,10 @@ export default function TeacherDataView({ isSuperAdmin, isAdmin: _isAdmin, initi
                 </Badge>
               )}
             </DialogTitle>
-            {viewingReadingTest?.teacher && (
-              <DialogDescription>{viewingReadingTest.teacher}</DialogDescription>
-            )}
+            <DialogDescription>
+              {t("userManagement.studentData.assessmentTypes.readingTest")}
+              {viewingReadingTest?.teacher ? ` · ${viewingReadingTest.teacher}` : ""}
+            </DialogDescription>
           </DialogHeader>
           <div className="flex-1 overflow-y-auto mt-2 space-y-3">
             {viewingReadingTest?.questions === undefined ? (
@@ -1437,9 +1440,10 @@ export default function TeacherDataView({ isSuperAdmin, isAdmin: _isAdmin, initi
               )}
               <BattleSourceBadge results={viewingSpelling?.results} />
             </DialogTitle>
-            {viewingSpelling?.teacher && (
-              <DialogDescription>{viewingSpelling.teacher}</DialogDescription>
-            )}
+            <DialogDescription>
+              {t("userManagement.studentData.assessmentTypes.spelling")}
+              {viewingSpelling?.teacher ? ` · ${viewingSpelling.teacher}` : ""}
+            </DialogDescription>
           </DialogHeader>
           <div className="flex-1 overflow-y-auto mt-2 space-y-3">
             {viewingSpelling?.results === undefined ? (
@@ -1515,9 +1519,10 @@ export default function TeacherDataView({ isSuperAdmin, isAdmin: _isAdmin, initi
                 </Badge>
               )}
             </DialogTitle>
-            {viewingGrammarGame?.teacher && (
-              <DialogDescription>{viewingGrammarGame.teacher}</DialogDescription>
-            )}
+            <DialogDescription>
+              {t("userManagement.studentData.assessmentTypes.grammarGame")}
+              {viewingGrammarGame?.teacher ? ` · ${viewingGrammarGame.teacher}` : ""}
+            </DialogDescription>
           </DialogHeader>
           <div className="flex-1 overflow-y-auto mt-2 space-y-3">
             {viewingGrammarGame?.results === undefined ? (

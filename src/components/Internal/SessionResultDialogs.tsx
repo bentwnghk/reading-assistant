@@ -140,9 +140,10 @@ export function VocabQuizDrillDownDialog({
               </Badge>
             )}
           </DialogTitle>
-          {data?.student && (
-            <DialogDescription>{data.student}</DialogDescription>
-          )}
+          <DialogDescription>
+            {t("userManagement.studentData.assessmentTypes.vocabQuiz")}
+            {data?.student ? ` · ${data.student}` : ""}
+          </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto mt-2 space-y-3">
           {data?.questions === undefined ? (
@@ -247,9 +248,10 @@ export function GrammarQuizDrillDownDialog({
               </Badge>
             )}
           </DialogTitle>
-          {data?.student && (
-            <DialogDescription>{data.student}</DialogDescription>
-          )}
+          <DialogDescription>
+            {t("userManagement.studentData.assessmentTypes.grammarQuiz")}
+            {data?.student ? ` · ${data.student}` : ""}
+          </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto mt-2 space-y-3">
           {data?.questions === undefined ? (
@@ -340,9 +342,10 @@ export function ReadingTestDrillDownDialog({
               </Badge>
             )}
           </DialogTitle>
-          {data?.student && (
-            <DialogDescription>{data.student}</DialogDescription>
-          )}
+          <DialogDescription>
+            {t("userManagement.studentData.assessmentTypes.readingTest")}
+            {data?.student ? ` · ${data.student}` : ""}
+          </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto mt-2 space-y-3">
           {data?.questions === undefined ? (
@@ -461,9 +464,10 @@ export function SpellingDrillDownDialog({
             )}
             <BattleSourceBadge results={data?.results} />
           </DialogTitle>
-          {data?.student && (
-            <DialogDescription>{data.student}</DialogDescription>
-          )}
+          <DialogDescription>
+            {t("userManagement.studentData.assessmentTypes.spelling")}
+            {data?.student ? ` · ${data.student}` : ""}
+          </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto mt-2 space-y-3">
           {data?.results === undefined ? (
@@ -550,9 +554,10 @@ export function GrammarGameDrillDownDialog({
               </Badge>
             )}
           </DialogTitle>
-          {data?.student && (
-            <DialogDescription>{data.student}</DialogDescription>
-          )}
+          <DialogDescription>
+            {t("userManagement.studentData.assessmentTypes.grammarGame")}
+            {data?.student ? ` · ${data.student}` : ""}
+          </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto mt-2 space-y-3">
           {data?.results === undefined ? (

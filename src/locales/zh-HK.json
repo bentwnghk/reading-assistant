@@ -4063,6 +4063,13 @@
       "noReadingTest": "沒有可用的閱讀測驗數據",
       "noSpellingResults": "沒有可用的拼字挑戰數據",
       "noGrammarGameResults": "沒有可用的語法遊戲數據",
+      "assessmentTypes": {
+        "readingTest": "閱讀測驗",
+        "vocabQuiz": "詞彙測驗",
+        "spelling": "拼字",
+        "grammarQuiz": "語法測驗",
+        "grammarGame": "語法遊戲"
+      },
       "noAnswer": "未作答",
       "yourAnswer": "你的答案",
       "correctAnswer": "正確答案",

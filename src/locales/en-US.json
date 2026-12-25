@@ -4068,6 +4068,13 @@
       "noReadingTest": "No reading test data available",
       "noSpellingResults": "No spelling challenge details available",
       "noGrammarGameResults": "No grammar game details available",
+      "assessmentTypes": {
+        "readingTest": "Reading Test",
+        "vocabQuiz": "Vocab Quiz",
+        "spelling": "Spelling",
+        "grammarQuiz": "Grammar Quiz",
+        "grammarGame": "Grammar Game"
+      },
       "noAnswer": "Not answered",
       "yourAnswer": "Your answer",
       "correctAnswer": "Correct answer",
