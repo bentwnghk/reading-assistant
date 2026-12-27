@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
@@ -9,6 +10,7 @@ import ServiceWorkerRegistrar from "@/components/ServiceWorkerRegistrar";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import { ClassBattlePoller } from "@/components/ClassBattlePoller";
 import { AuthErrorNotifier } from "@/components/Auth/AuthErrorNotifier";
+import { SignedOutNotice } from "@/components/Auth/SignedOutNotice";
 import Debugger from "@/components/Internal/Debugger";
 import { Toaster } from "@/components/ui/sonner";
 import {
@@ -154,6 +156,12 @@ export default function RootLayout({
           </AuthProvider>
         </ThemeProvider>
         <Toaster richColors toastOptions={{ duration: 3000 }} />
+        {/* After the Toaster, which it uses: sonner drops a toast fired
+            before the Toaster has subscribed, and effects run in this order.
+            Its own boundary — it reads the query string via useSearchParams. */}
+        <Suspense fallback={null}>
+          <SignedOutNotice />
+        </Suspense>
       </body>
     </html>
   );

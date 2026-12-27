@@ -44,7 +44,8 @@ import { formatModelLabel } from "@/utils/model";
 import locales from "@/constants/locales";
 import { cn } from "@/utils/style";
 import { CircleHelp, Settings, Sparkles, Volume2, Bell, Trash2, User } from "lucide-react";
-import { useSession, signOut } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react"
+import { forgetSession } from "@/utils/signed-out-notice";
 import { toast } from "sonner";
 import AgeSlider from "@/components/Internal/AgeSlider";
 import ReminderPreferences from "@/components/ReminderPreferences";
@@ -301,6 +302,7 @@ function Setting({ open, onClose }: SettingProps) {
         return;
       }
       toast.success(t("setting.deleteAccountSuccess"));
+      forgetSession();
       signOut({ callbackUrl: "/" });
     } catch {
       toast.error(t("setting.deleteAccountError"));

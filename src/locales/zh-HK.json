@@ -4790,7 +4790,9 @@
     }
   },
   "idle": {
-    "warning": "您將因長時間未操作而被自動登出。"
+    "warning": "您將因長時間未操作而被自動登出。",
+    "signedOut": "您因 {{minutes}} 分鐘沒有活動而被自動登出。",
+    "sessionExpired": "您的登入已過期，或在另一部裝置上被登出。"
   },
   "assignments": {
     "navTitle": "我的功課",

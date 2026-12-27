@@ -21,6 +21,7 @@ import { useGlobalStore } from "@/store/global"
 import { useSharingStore, setShareCheckComplete } from "@/store/sharing"
 import { useVocabularyStore, setStudyPlanDialogChecked } from "@/store/vocabulary"
 import { useIdleTimer } from "@/hooks/useIdleTimer"
+import { noteSessionActive } from "@/utils/signed-out-notice"
 import { useLanguageCheckStore } from "@/store/languageCheck"
 import { useDailyWordStore } from "@/store/dailyWord"
 
@@ -36,6 +37,12 @@ function AuthStateManager() {
   useEffect(() => {
     const isAuthenticated = status === "authenticated"
     const userId = session?.user?.id || null
+
+    // Remember that this browser has a session, so a session the server
+    // later rejects (expired, or ended on another device) can be told apart
+    // from a visitor who was never signed in — and lands on /?reason=expired
+    // (see src/utils/signed-out-notice.ts).
+    if (isAuthenticated) noteSessionActive()
 
     setUserId(userId)
     setAuthState(isAuthenticated, userId)

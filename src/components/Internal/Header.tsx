@@ -44,6 +44,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useSession, signOut, signIn } from "next-auth/react";
 import { cn } from "@/utils/style";
+import { forgetSession } from "@/utils/signed-out-notice";
 import { Button } from "@/components/Internal/Button";
 import { Button as UiButton } from "@/components/ui/button";
 import SectionNavSheet from "@/components/Internal/SectionNavSheet";
@@ -602,7 +603,9 @@ function Header() {
                     {t("userManual")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => signOut()}>
+                  {/* forgetSession(): an explicit sign-out is not an expired session
+                      — the landing page has nothing to explain. */}
+                  <DropdownMenuItem onClick={() => { forgetSession(); signOut(); }}>
                     <LogOut className="h-4 w-4" />
                     {t("header.auth.signOut")}
                   </DropdownMenuItem>
