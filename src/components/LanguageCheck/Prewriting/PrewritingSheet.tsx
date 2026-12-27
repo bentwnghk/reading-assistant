@@ -100,8 +100,9 @@ function Lines({ v, count }: { v: View; count: number }) {
 /** A sentence frame whose gaps share the free space on their line. */
 function Frame({ v, children }: { v: View; children: string }) {
   const parts = splitFrame(children);
+  const young = isYoung(v.worksheet.settings);
   return (
-    <p className={cn("flex flex-wrap items-end gap-x-[0.3em]", isYoung(v.worksheet.settings) ? "leading-[10mm]" : "leading-[8mm]")}>
+    <p className={cn("flex flex-wrap items-end gap-x-[0.3em]", young ? "leading-[10mm]" : "leading-[8mm]")}>
       {parts.map((part, i) => (
         <Fragment key={i}>
           {part
@@ -110,7 +111,20 @@ function Frame({ v, children }: { v: View; children: string }) {
             .map((word, w) => (
               <span key={w}>{word}</span>
             ))}
-          {i < parts.length - 1 && <span className="mb-[2mm] min-w-[7em] flex-1 border-b border-slate-400" />}
+          {i < parts.length - 1 && (
+            // The gap is an empty span: wrapped onto a flex line of its own it
+            // would open a line only its 2mm margin box tall, gluing the rule
+            // to the text above. Reserve the leading height so every line is a
+            // full writing line, and lift the rule 2mm off the line bottom the
+            // way the margin used to when the gap shared a line with words.
+            <span
+              className={cn(
+                "relative min-w-[7em] flex-1 border-b border-slate-400",
+                young ? "min-h-[10mm]" : "min-h-[8mm]",
+              )}
+              style={{ top: "-2mm" }}
+            />
+          )}
         </Fragment>
       ))}
     </p>
