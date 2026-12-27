@@ -286,6 +286,13 @@ export default function UsefulLanguageView({
                     {a.item.phrase}
                   </span>
                 </button>
+                {(a.item.partOfSpeech || a.item.syllabification) && (
+                  <p className="mt-1 text-xs text-muted-foreground" lang="en">
+                    {[a.item.partOfSpeech, a.item.syllabification]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
                 <p className="mt-1 leading-relaxed">{meaningOf(a.item)}</p>
                 {a.item.pattern && (
                   <NoteField label={t("languageCheck.useful.pattern")}>

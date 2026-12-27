@@ -2883,8 +2883,8 @@ export function usefulLanguageSystemPrompt(): string {
 - "phrase": copied EXACTLY, character for character, from the essay, within one paragraph. Keep it short: for "pattern" and "grammar" quote only the part that shows the structure (at most about 12 words).
 - Two "vocabulary"/"expression" phrases must not overlap, and two "pattern"/"grammar" phrases must not overlap.
 - "headword": for vocabulary and expression, the dictionary form (at most 8 words, e.g. "develop team spirit"); otherwise "".
-- "syllabification": for vocabulary and expression, the headword split into syllables with "·" between syllables and the stressed syllable in UPPERCASE (e.g. "im·POR·tant", "de·VEL·op TEAM SPI·rit"); otherwise "".
-- "partOfSpeech": for vocabulary and expression (e.g. "verb", "phrase"); otherwise "".
+- "syllabification": for EVERY vocabulary and expression item, the headword split into syllables with "·" between syllables and the stressed syllable in UPPERCASE (e.g. "im·POR·tant", "de·VEL·op TEAM SPI·rit"); "" only for pattern and grammar.
+- "partOfSpeech": for EVERY vocabulary and expression item (e.g. "verb", "phrasal verb", "phrase"); "" only for pattern and grammar.
 - "meaning": what it means here, or what the structure does, in simple English (one sentence).
 - "tip": why it is worth learning or when to use it in DSE writing (one sentence).
 - "pattern": the reusable form, e.g. "be honoured to + verb" or "Not only + auxiliary + S + V, but S also + V".
