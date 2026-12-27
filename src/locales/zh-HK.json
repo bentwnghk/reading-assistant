@@ -5977,6 +5977,7 @@
       "error": "無法標示實用語言，請再試一次。",
       "saveError": "無法儲存標示。",
       "legend": "標示類別",
+      "tierLabel": "學習筆記",
       "hint": "點按標示可查看筆記。",
 
       "categories": {

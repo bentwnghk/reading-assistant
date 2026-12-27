@@ -5988,6 +5988,7 @@
       "error": "Could not highlight the useful language. Please try again.",
       "saveError": "The highlights could not be saved.",
       "legend": "Highlight categories",
+      "tierLabel": "Learning Note",
       "hint": "Tap a highlight to see its note.",
 
       "categories": {

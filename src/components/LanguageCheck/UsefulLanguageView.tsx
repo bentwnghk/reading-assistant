@@ -116,6 +116,9 @@ export default function UsefulLanguageView({
         aria-label={t("languageCheck.useful.legend")}
         className="flex flex-wrap items-center gap-1.5"
       >
+        <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          {t("languageCheck.useful.tierLabel")}
+        </span>
         {USEFUL_LANGUAGE_CATEGORIES.map((category) => {
           const count = all.filter((a) => a.item.category === category).length;
           if (count === 0) return null;
