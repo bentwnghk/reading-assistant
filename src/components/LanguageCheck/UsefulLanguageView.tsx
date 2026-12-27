@@ -40,7 +40,9 @@ export default function UsefulLanguageView({
 }: UsefulLanguageViewProps) {
   const { t } = useTranslation();
   const language = useLanguageCheckStore((s) => s.explanationLanguage);
-  const [hidden, setHidden] = useState<ReadonlySet<UsefulLanguageCategory>>(new Set());
+  const [hidden, setHidden] = useState<ReadonlySet<UsefulLanguageCategory>>(
+    new Set(),
+  );
   const [active, setActive] = useState<number | null>(null);
   const [listOpen, setListOpen] = useState(false);
 
@@ -53,9 +55,14 @@ export default function UsefulLanguageView({
   const reviewWords = useMemo(() => {
     const seen = new Set<string>();
     return all
-      .filter((a) => USEFUL_LANGUAGE_STYLES[a.item.category].layer === "lexical")
+      .filter(
+        (a) => USEFUL_LANGUAGE_STYLES[a.item.category].layer === "lexical",
+      )
       .flatMap(({ item }) => {
-        const word = (item.headword || item.phrase).replace(/\s+/g, " ").trim().toLowerCase();
+        const word = (item.headword || item.phrase)
+          .replace(/\s+/g, " ")
+          .trim()
+          .toLowerCase();
         if (!word || seen.has(word)) return [];
         seen.add(word);
         return [
@@ -66,7 +73,8 @@ export default function UsefulLanguageView({
             englishDefinition: item.meaning,
             chineseDefinition: item.meaningZh,
             example: item.example,
-            entryType: (word.includes(" ") ? "phrase" : "word") as "word" | "phrase",
+            entryType: (word.includes(" ") ? "phrase" : "word") as
+              "word" | "phrase",
           },
         ];
       });
@@ -74,7 +82,8 @@ export default function UsefulLanguageView({
 
   const meaningOf = (i: UsefulLanguageItem) =>
     (language === "zh" ? i.meaningZh : i.meaning) || i.meaning;
-  const tipOf = (i: UsefulLanguageItem) => (language === "zh" ? i.tipZh : i.tip) || i.tip;
+  const tipOf = (i: UsefulLanguageItem) =>
+    (language === "zh" ? i.tipZh : i.tip) || i.tip;
 
   function toggle(category: UsefulLanguageCategory) {
     setHidden((prev) => {
@@ -85,7 +94,9 @@ export default function UsefulLanguageView({
   }
 
   function scrollTo(id: string) {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   /** Wide layouts jump to the note card; the popover shell handles the rest. */
@@ -124,17 +135,23 @@ export default function UsefulLanguageView({
               <span
                 className={cn(
                   "h-2.5 w-2.5 rounded-full",
-                  on ? USEFUL_LANGUAGE_STYLES[category].dot : "border border-muted-foreground/60",
+                  on
+                    ? USEFUL_LANGUAGE_STYLES[category].dot
+                    : "border border-muted-foreground/60",
                 )}
               />
               <span className={cn(!on && "line-through")}>
                 {t(`languageCheck.useful.categories.${category}`)}
               </span>
-              <span className="font-semibold tabular-nums text-muted-foreground">{count}</span>
+              <span className="font-semibold tabular-nums text-muted-foreground">
+                {count}
+              </span>
             </button>
           );
         })}
-        <span className="text-xs text-muted-foreground">{t("languageCheck.useful.hint")}</span>
+        <span className="text-xs text-muted-foreground">
+          {t("languageCheck.useful.hint")}
+        </span>
         {canAddToList && reviewWords.length > 0 && (
           <Button
             type="button"
@@ -156,19 +173,30 @@ export default function UsefulLanguageView({
       />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_23rem]">
-        <div className={cn("min-w-0 rounded-xl border bg-card p-5 sm:p-8", PANE)}>
-          <p className="whitespace-pre-wrap break-words text-lg leading-[2.4rem]" lang="en">
+        <div
+          className={cn("min-w-0 rounded-xl border bg-card p-5 sm:p-8", PANE)}
+        >
+          <p
+            className="whitespace-pre-wrap break-words text-lg leading-[2.4rem]"
+            lang="en"
+          >
             {segments.map((seg, i) => {
               const primary = seg.lexical ?? seg.structural;
               if (!primary) return <span key={i}>{seg.text}</span>;
               const first = segments.findIndex(
                 (s) => (s.lexical ?? s.structural)?.number === primary.number,
               );
-              const label = t(`languageCheck.useful.categories.${primary.item.category}`);
+              const label = t(
+                `languageCheck.useful.categories.${primary.item.category}`,
+              );
               return (
                 <HighlightPopover
                   key={i}
-                  id={first === i ? `${idPrefix}-mark-${primary.number}` : undefined}
+                  id={
+                    first === i
+                      ? `${idPrefix}-mark-${primary.number}`
+                      : undefined
+                  }
                   ariaLabel={`${label} (${primary.number})`}
                   active={active === primary.number}
                   onSelect={() => selectNote(primary.number)}
@@ -191,16 +219,19 @@ export default function UsefulLanguageView({
                           ({primary.number})
                         </span>
                       </p>
-                      {(primary.item.partOfSpeech || primary.item.syllabification) &&
-                        !primary.item.pattern && (
-                          <div className="mt-2 rounded-lg bg-muted px-3 py-2 text-sm">
-                            <span className="text-muted-foreground" lang="en">
-                              {[primary.item.partOfSpeech, primary.item.syllabification]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </span>
-                          </div>
-                        )}
+                      {(primary.item.partOfSpeech ||
+                        primary.item.syllabification) && (
+                        <div className="mt-2 rounded-lg bg-muted px-3 py-2 text-sm">
+                          <span className="text-muted-foreground" lang="en">
+                            {[
+                              primary.item.partOfSpeech,
+                              primary.item.syllabification,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </div>
+                      )}
                       <p className="mt-2 text-sm leading-relaxed">
                         {meaningOf(primary.item)}
                       </p>
@@ -221,7 +252,10 @@ export default function UsefulLanguageView({
                       )}
                       {primary.item.example && (
                         <>
-                          <p className="mt-2 text-sm italic leading-relaxed" lang="en">
+                          <p
+                            className="mt-2 text-sm italic leading-relaxed"
+                            lang="en"
+                          >
                             {primary.item.example}
                           </p>
                           {language === "zh" && primary.item.exampleZh && (
@@ -236,7 +270,9 @@ export default function UsefulLanguageView({
                 >
                   {seg.lexical && seg.structural ? (
                     <span
-                      className={USEFUL_LANGUAGE_STYLES[seg.lexical.item.category].mark}
+                      className={
+                        USEFUL_LANGUAGE_STYLES[seg.lexical.item.category].mark
+                      }
                     >
                       {seg.text}
                     </span>
@@ -279,10 +315,16 @@ export default function UsefulLanguageView({
                   className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className={cn("h-2.5 w-2.5 rounded-full", style.dot)} />
-                    {a.number} · {t(`languageCheck.useful.categories.${a.item.category}`)}
+                    <span
+                      className={cn("h-2.5 w-2.5 rounded-full", style.dot)}
+                    />
+                    {a.number} ·{" "}
+                    {t(`languageCheck.useful.categories.${a.item.category}`)}
                   </span>
-                  <span className="mt-1 block break-words text-base font-semibold" lang="en">
+                  <span
+                    className="mt-1 block break-words text-base font-semibold"
+                    lang="en"
+                  >
                     {a.item.phrase}
                   </span>
                 </button>
@@ -296,7 +338,10 @@ export default function UsefulLanguageView({
                 <p className="mt-1 leading-relaxed">{meaningOf(a.item)}</p>
                 {a.item.pattern && (
                   <NoteField label={t("languageCheck.useful.pattern")}>
-                    <p className="rounded-md bg-muted px-2 py-1 font-medium" lang="en">
+                    <p
+                      className="rounded-md bg-muted px-2 py-1 font-medium"
+                      lang="en"
+                    >
                       {a.item.pattern}
                     </p>
                   </NoteField>
@@ -327,7 +372,13 @@ export default function UsefulLanguageView({
   );
 }
 
-function NoteField({ label, children }: { label: string; children: React.ReactNode }) {
+function NoteField({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="mt-2">
       <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
