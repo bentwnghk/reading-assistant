@@ -99,12 +99,14 @@ export default function UsefulLanguageView({
       ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  /** Wide layouts jump to the note card; the popover shell handles the rest. */
+  /**
+   * Every path that reaches here should scroll to the note card: on wide
+   * layouts it is the highlight tap itself; on stacked (<lg) touch layouts
+   * the shell defers the jump to the popover tap, which also lands here.
+   */
   function selectNote(number: number) {
     setActive(number);
-    if (window.matchMedia("(min-width: 1024px)").matches) {
-      scrollTo(`${idPrefix}-note-${number}`);
-    }
+    scrollTo(`${idPrefix}-note-${number}`);
   }
 
   return (
