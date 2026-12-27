@@ -660,7 +660,7 @@ Secure login with Google OAuth integration and three-layer session protection.
 |-------|-----------|---------|--------------|
 | ⏱️ **Session max lifetime** | `SESSION_MAX_AGE` | 3 days | Hard ceiling — no extension on activity |
 | 🚫 **Concurrent session limit** | `MAX_CONCURRENT_SESSIONS` | 3 | Prunes oldest sessions on new sign-in |
-| ⏰ **Client-side idle timeout** | `SESSION_IDLE_TIMEOUT_MINUTES` | 30 min | Auto sign-out after inactivity; multi-tab sync via BroadcastChannel; shows warning toast 1 minute before |
+| ⏰ **Client-side idle timeout** | `SESSION_IDLE_TIMEOUT_MINUTES` | 30 min | Auto sign-out after inactivity; multi-tab sync via BroadcastChannel; shows warning toast 1 minute before; refreshes the client session so the page redirects |
 
 The idle timeout is configurable at deployment time (server-side env var exposed via `/api/config`, not a build-time `NEXT_PUBLIC_*` variable).
 
