@@ -402,10 +402,15 @@ function Glossary() {
           rating: r.rating,
           attempts: r.attempts,
         }));
+        // Attribute the round to the open session: when it is an assignment
+        // working copy, the server resolves its assignment_id (from the
+        // caller's own row) and dashboards keep the round with the assigning
+        // teacher instead of every teacher the student belongs to.
+        const readingSessionId = useReadingStore.getState().id || undefined;
         fetch("/api/vocabulary/review-sessions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mode, results: reviewResults, ratingCounts }),
+          body: JSON.stringify({ mode, results: reviewResults, ratingCounts, readingSessionId }),
         }).catch((_err) => {});
       },
     [],

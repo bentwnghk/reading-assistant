@@ -43,8 +43,11 @@ export async function GET(
     )
 
     const userIds = [...new Set(sessions.map((s) => s.userId))]
+    // getTeacherDashboardDataForStudents applies teacher session-visibility
+    // unconditionally — mirror it so assignment-linked review sessions
+    // (vocab quiz / spelling / flashcards) stay with the assigning teacher.
     const [reviewSessions, vocabCounts, skillAverages, dailyWordDays] = await Promise.all([
-      getReviewSessionsForUsers(userIds),
+      getReviewSessionsForUsers(userIds, session.user.id),
       getVocabularyCountsForUsers(userIds),
       getSkillAveragesForUsers(userIds),
       getDailyWordLearnedDays(userIds),

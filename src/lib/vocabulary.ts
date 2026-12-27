@@ -689,11 +689,32 @@ export async function createReviewSession(
   mode: VocabularyReviewMode,
   results: VocabularyReviewResult[],
   ratingCounts?: VocabularyRatingCounts,
-  entryType: "word" | "phrase" = "word"
+  entryType: "word" | "phrase" = "word",
+  /**
+   * The reading session the round was completed on (main-page glossary
+   * games). When that session is an assignment working copy the review is
+   * attributed to its assignment, so teacher dashboards can apply the same
+   * session-visibility rule to vocab-quiz / spelling / flashcard activity as
+   * to the working copy itself. The link is resolved SERVER-side from the
+   * caller's own session row — the client never names the assignment.
+   */
+  readingSessionId?: string
 ): Promise<string> {
   const pool = getPool();
   const now = Date.now();
   const sessionId = crypto.randomUUID();
+
+  // Resolve the assignment attribution from the owned session row. A session
+  // the caller does not own (or one without an assignment) attributes to
+  // nothing — same soft-link semantics as reading_sessions.assignment_id.
+  let assignmentId: string | null = null;
+  if (readingSessionId) {
+    const { rows: linkRows } = await pool.query(
+      `SELECT assignment_id FROM reading_sessions WHERE id = $1 AND user_id = $2`,
+      [readingSessionId, userId]
+    );
+    assignmentId = (linkRows[0]?.assignment_id as string | undefined) ?? null;
+  }
 
   // Clients can't reliably know each word's mastery level — the main-page
   // glossary games and spelling battles review words that live in
@@ -737,9 +758,9 @@ export async function createReviewSession(
       : null;
 
   await pool.query(
-    `INSERT INTO vocabulary_review_sessions (id, user_id, mode, total_words, correct_count, accuracy, rating_counts, entry_type, started_at, completed_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-    [sessionId, userId, mode, totalWords, correctCount, accuracy, counts ? JSON.stringify(counts) : null, entryType, now - 60000, now]
+    `INSERT INTO vocabulary_review_sessions (id, user_id, mode, total_words, correct_count, accuracy, rating_counts, entry_type, started_at, completed_at, assignment_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+    [sessionId, userId, mode, totalWords, correctCount, accuracy, counts ? JSON.stringify(counts) : null, entryType, now - 60000, now, assignmentId]
   );
 
   if (enrichedResults.length > 0) {
@@ -788,6 +809,8 @@ export interface ReviewSessionRecord {
   accuracy: number;
   totalWords: number;
   completedAt: number;
+  /** Assignment the round was completed on, if any (see createReviewSession). */
+  assignmentId?: string | null;
 }
 
 export async function getSpellingReviewSessionCount(userId: string): Promise<number> {
@@ -820,16 +843,32 @@ export async function getSpellingReviewSessionCountsForUsers(
 }
 
 export async function getReviewSessionsForUsers(
-  userIds: string[]
+  userIds: string[],
+  /**
+   * When set (teacher session-visibility scopes), review sessions linked to
+   * assignments this viewer did not create are excluded — the mirror of
+   * `teacherSessionVisibilitySql` for reading sessions, so a student's
+   * vocab-quiz / spelling / flashcard activity from another teacher's
+   * assignment stays with the assigning teacher instead of leaking into
+   * every aggregate the student belongs to. Omitted for school-wide /
+   * all-scope admin aggregates, where sessions are unfiltered too.
+   */
+  viewerId?: string
 ): Promise<ReviewSessionRecord[]> {
   if (userIds.length === 0) return [];
   const pool = getPool();
+  const assignmentVisibility = viewerId
+    ? `AND (vrs.assignment_id IS NULL OR EXISTS (
+         SELECT 1 FROM assignments avis
+         WHERE avis.id = vrs.assignment_id AND avis.teacher_id = $2))`
+    : "";
   const { rows } = await pool.query(
-    `SELECT user_id, mode, accuracy, total_words, completed_at
-     FROM vocabulary_review_sessions
+    `SELECT user_id, mode, accuracy, total_words, completed_at, assignment_id
+     FROM vocabulary_review_sessions vrs
      WHERE user_id = ANY($1::text[])
+     ${assignmentVisibility}
      ORDER BY completed_at ASC`,
-    [userIds]
+    viewerId ? [userIds, viewerId] : [userIds]
   );
   return rows.map((r) => ({
     userId: r.user_id as string,
@@ -837,6 +876,7 @@ export async function getReviewSessionsForUsers(
     accuracy: Number(r.accuracy),
     totalWords: Number(r.total_words),
     completedAt: Number(r.completed_at),
+    assignmentId: (r.assignment_id as string | undefined) ?? null,
   }));
 }
 

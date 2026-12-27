@@ -26,6 +26,12 @@ export async function GET(
 
   try {
     let sessions: Awaited<ReturnType<typeof getTeacherDashboardData>> = []
+    // Review sessions linked to assignments follow the SAME visibility rule
+    // as the working-copy sessions themselves: the assigning teacher sees
+    // them, other teachers' aggregates do not. Set exactly where session
+    // visibility applies below (mine / teacher scopes); admin school-wide
+    // and all-schools aggregates apply no session filter, so none here.
+    let reviewViewerId: string | undefined = undefined
 
     if (id === "mine") {
       // The classes the viewer teaches (any staff role) — same aggregation
@@ -37,6 +43,7 @@ export async function GET(
         ownClasses.map((c) => c.id),
         session.user.id
       )
+      reviewViewerId = session.user.id
     } else if (id === "all") {
       if (role === "super-admin") {
         if (schoolId && schoolId !== "all") {
@@ -57,17 +64,21 @@ export async function GET(
           teacherClasses.map((c) => c.id),
           session.user.id
         )
+        reviewViewerId = session.user.id
       }
     } else {
       if (!await canAccessClass(session.user.id, role, id)) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 })
       }
       sessions = await getTeacherDashboardData(id, { id: session.user.id, role })
+      // getTeacherDashboardData applies the visibility rule for teachers only
+      // (admins browsing a single class see everything) — mirror that here.
+      if (role === "teacher") reviewViewerId = session.user.id
     }
 
     const userIds = [...new Set(sessions.map((s) => s.userId))]
     const [reviewSessions, vocabCounts, skillAverages, dailyWordDays] = await Promise.all([
-      getReviewSessionsForUsers(userIds),
+      getReviewSessionsForUsers(userIds, reviewViewerId),
       getVocabularyCountsForUsers(userIds),
       getSkillAveragesForUsers(userIds),
       getDailyWordLearnedDays(userIds),

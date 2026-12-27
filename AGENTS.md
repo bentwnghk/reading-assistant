@@ -309,7 +309,7 @@ A dedicated auth-gated page for systematic vocabulary review across all reading 
 ### Database Tables
 
 - **`user_vocabulary`**: Per-user word bank. Columns: `user_id`, `word` (unique per user), `entry_type` (`'word'` | `'phrase'`, default `'word'` — drives the Words vs. Phrases tab split), `syllabification`, `part_of_speech`, `english_definition`, `chinese_definition`, `example`, `source_session_ids` (JSONB), `shared_by` (FK to `users.id`, NULL = "own"), `srs_counts` (JSONB `{"hard":N,"medium":N}`), `rating` (derived: easy/hard/medium), `mastery_level` (0-5), `review_count`, `correct_count`, `last_reviewed_at`, `next_review_at`.
-- **`vocabulary_review_sessions`**: Review session history. Columns: `id`, `user_id`, `mode` (flashcard/quiz/spelling), `entry_type` (`'word'` | `'phrase'` — review sessions are type-scoped so phrases get their own queue), `word_count`, `correct_count`, `rating_counts` (JSONB `{"again":N,"hard":N,"good":N,"easy":N}`), `results` (JSONB array), `created_at`.
+- **`vocabulary_review_sessions`**: Review session history. Columns: `id`, `user_id`, `mode` (flashcard/quiz/spelling), `entry_type` (`'word'` | `'phrase'` — review sessions are type-scoped so phrases get their own queue), `word_count`, `correct_count`, `rating_counts` (JSONB `{"again":N,"hard":N,"good":N,"easy":N}`), `results` (JSONB array), `assignment_id` (TEXT soft link — set when the round was completed on an assignment working copy; resolved server-side from the caller's own `reading_sessions` row), `created_at`.
 - **`review_lists`**: Named word lists. Columns: `id`, `name`, `words` (JSONB array of `ReviewListWord`), `word_count`, `created_by`, `created_at`, `updated_at`.
 - **`shared_review_lists`**: Pending/accepted/rejected review list shares. Columns: `id`, `sender_id`, `recipient_id`, `review_list_id`, `review_list_name`, `word_count`, `status`, `created_at`, `updated_at`.
 
@@ -324,6 +324,7 @@ A dedicated auth-gated page for systematic vocabulary review across all reading 
 7. `scripts/add-phrases.sql` — adds `entry_type` to `user_vocabulary`/`vocabulary_review_sessions` + `collocations` columns on `reading_sessions`
 8. `scripts/migrate-multi-word-to-phrases.sql` — reclassifies legacy multi-word entries (containing a space) from `'word'` to `'phrase'`; hyphenated compounds stay `'word'`
 9. `scripts/backfill-user-vocabulary.sql` — backfills words from existing sessions
+10. `scripts/add-review-session-assignment.sql` — adds `assignment_id` to `vocabulary_review_sessions` (attribution for teacher dashboards)
 
 `scripts/init-db.sql` includes all tables for fresh installs.
 
@@ -375,6 +376,7 @@ A dedicated auth-gated page for systematic vocabulary review across all reading 
 
 ### Important Implementation Notes
 
+- **Review sessions follow the assignment's teacher visibility**: rounds completed on an assignment working copy (main-page glossary games — flashcard / vocab quiz / spelling) are attributed to that assignment: `Glossary.handleGameComplete` sends `readingSessionId` (the open session's id), and `createReviewSession` resolves `assignment_id` server-side from the caller's own `reading_sessions` row (the client never names the assignment; other users' session ids attribute to nothing). Dashboard routes pass the viewer id to `getReviewSessionsForUsers(userIds, viewerId)` exactly where session visibility applies (`mine` / teacher scopes; never on admin school-wide aggregates, mirroring `getTeacherDashboardData*`), and the query excludes rounds whose assignment belongs to another teacher — the mirror of `teacherSessionVisibilitySql`. So assignment quiz/spelling/flashcard activity appears under All Classes / the assigning teacher only, matching reading-test and grammar activity; vocabulary-page, battle and daily-word rounds stay untagged and visible wherever the student is visible.
 - `recordSRSAction` uses `jsonb_set(srs_counts, ARRAY[$3], ...)` — the `ARRAY[]` wrapper is required to avoid PostgreSQL `text vs text[]` type conflict.
 - `loadReviewListIntoQueue` deduplicates by word text (case-insensitive), not by ID, to prevent duplicate entries.
 - Accepted shared review list words are persisted to `user_vocabulary` on accept (not deferred to first review), so source attribution is correct immediately.

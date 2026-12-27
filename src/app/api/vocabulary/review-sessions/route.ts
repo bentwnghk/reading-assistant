@@ -28,6 +28,11 @@ const createSchema = z.object({
     easy: z.number().int().min(0),
   }).optional(),
   entryType: z.enum(["word", "phrase"]).optional(),
+  // The reading session the round was completed on (main-page glossary
+  // games). The server resolves its assignment (if any) server-side from the
+  // caller's own row, so assignment rounds follow the session's teacher
+  // visibility on dashboards. Vocabulary-page / battle rounds omit it.
+  readingSessionId: z.string().min(1).optional(),
 });
 
 export async function POST(request: Request) {
@@ -51,7 +56,8 @@ export async function POST(request: Request) {
       parsed.data.mode,
       parsed.data.results,
       parsed.data.ratingCounts,
-      parsed.data.entryType
+      parsed.data.entryType,
+      parsed.data.readingSessionId
     );
     return NextResponse.json({ id });
   } catch (error) {

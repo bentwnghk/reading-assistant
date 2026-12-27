@@ -756,7 +756,8 @@ CREATE TABLE vocabulary_review_sessions (
   rating_counts JSONB,
   entry_type TEXT NOT NULL DEFAULT 'word',
   started_at BIGINT NOT NULL DEFAULT 0,
-  completed_at BIGINT NOT NULL DEFAULT 0
+  completed_at BIGINT NOT NULL DEFAULT 0,
+  assignment_id TEXT
 );
 
 CREATE TABLE vocabulary_review_results (
@@ -771,6 +772,7 @@ CREATE TABLE vocabulary_review_results (
 );
 
 CREATE INDEX idx_review_sessions_user_date ON vocabulary_review_sessions(user_id, completed_at DESC);
+CREATE INDEX idx_review_sessions_assignment ON vocabulary_review_sessions(assignment_id);
 CREATE INDEX idx_review_results_session ON vocabulary_review_results(session_id);
 
 -- Vocabulary activity ledger (staff analytics on /vocabulary)
