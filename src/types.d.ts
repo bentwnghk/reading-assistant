@@ -1421,6 +1421,8 @@ interface UsefulLanguageItem {
   tipZh: string;
   pattern: string;
   example: string;
+  /** Traditional Chinese translation of `example` (absent on older highlights). */
+  exampleZh?: string;
 }
 
 interface LanguageCheckEssay {

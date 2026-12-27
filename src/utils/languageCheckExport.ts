@@ -567,6 +567,7 @@ export async function exportLanguageCheckDocx({
                     : []),
                   ...(tip ? [line(`${t("languageCheck.useful.tip")}: ${tip}`)] : []),
                   ...(item.example ? [line(item.example, { italics: true })] : []),
+                  ...(zh && item.exampleZh ? [line(item.exampleZh)] : []),
                 ]),
               ],
             });

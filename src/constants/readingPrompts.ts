@@ -2889,10 +2889,11 @@ export function usefulLanguageSystemPrompt(): string {
 - "tip": why it is worth learning or when to use it in DSE writing (one sentence).
 - "pattern": the reusable form, e.g. "be honoured to + verb" or "Not only + auxiliary + S + V, but S also + V".
 - "example": ONE new example sentence on a different topic that uses it.
+- "exampleZh": the Traditional Chinese (Hong Kong written style) translation of "example" — natural, not word-for-word.
 - "meaningZh" and "tipZh": Traditional Chinese (Hong Kong written style) versions of "meaning" and "tip".
 
 Return ONLY JSON (no markdown fences):
-{"items":[{"category":"expression","phrase":"","headword":"","syllabification":"","partOfSpeech":"","meaning":"","meaningZh":"","tip":"","tipZh":"","pattern":"","example":""}]}`;
+{"items":[{"category":"expression","phrase":"","headword":"","syllabification":"","partOfSpeech":"","meaning":"","meaningZh":"","tip":"","tipZh":"","pattern":"","example":"","exampleZh":""}]}`;
 }
 
 export function usefulLanguagePrompt(text: string, task?: LanguageCheckTask): string {

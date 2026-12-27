@@ -25,6 +25,7 @@ export const usefulLanguageItemSchema = z.object({
   tipZh: text(600),
   pattern: text(300),
   example: text(600),
+  exampleZh: text(600),
 });
 
 export interface AnchoredUsefulLanguage {

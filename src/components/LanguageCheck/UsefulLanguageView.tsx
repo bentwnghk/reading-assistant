@@ -220,9 +220,16 @@ export default function UsefulLanguageView({
                         </p>
                       )}
                       {primary.item.example && (
-                        <p className="mt-2 text-sm italic leading-relaxed" lang="en">
-                          {primary.item.example}
-                        </p>
+                        <>
+                          <p className="mt-2 text-sm italic leading-relaxed" lang="en">
+                            {primary.item.example}
+                          </p>
+                          {language === "zh" && primary.item.exampleZh && (
+                            <p className="text-sm leading-relaxed text-muted-foreground">
+                              {primary.item.exampleZh}
+                            </p>
+                          )}
+                        </>
                       )}
                     </>
                   }
@@ -297,6 +304,11 @@ export default function UsefulLanguageView({
                     <p className="italic leading-relaxed" lang="en">
                       {a.item.example}
                     </p>
+                    {language === "zh" && a.item.exampleZh && (
+                      <p className="leading-relaxed text-muted-foreground">
+                        {a.item.exampleZh}
+                      </p>
+                    )}
                   </NoteField>
                 )}
               </li>
