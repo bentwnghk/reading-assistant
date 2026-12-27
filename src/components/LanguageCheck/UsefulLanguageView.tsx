@@ -306,34 +306,39 @@ export default function UsefulLanguageView({
               <li
                 key={a.number}
                 id={`${idPrefix}-note-${a.number}`}
-                className={cn(
-                  "shrink-0 rounded-xl border border-l-4 bg-card p-4 text-sm",
-                  style.border,
-                  active === a.number && "ring-2 ring-primary",
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => {
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  setActive(a.number);
+                  scrollTo(`${idPrefix}-mark-${a.number}`);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
                     setActive(a.number);
                     scrollTo(`${idPrefix}-mark-${a.number}`);
-                  }}
-                  className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span
-                      className={cn("h-2.5 w-2.5 rounded-full", style.dot)}
-                    />
-                    {a.number} ·{" "}
-                    {t(`languageCheck.useful.categories.${a.item.category}`)}
-                  </span>
+                  }
+                }}
+                className={cn(
+                  "shrink-0 cursor-pointer rounded-xl border border-l-4 bg-card p-4 text-sm transition-all hover:shadow-md",
+                  style.border,
+                  active === a.number && "ring-2 ring-primary",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                )}
+              >
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">
                   <span
-                    className="mt-1 block break-words text-base font-semibold"
-                    lang="en"
-                  >
-                    {a.item.phrase}
-                  </span>
-                </button>
+                    className={cn("h-2.5 w-2.5 rounded-full", style.dot)}
+                  />
+                  {a.number} ·{" "}
+                  {t(`languageCheck.useful.categories.${a.item.category}`)}
+                </span>
+                <span
+                  className="mt-1 block break-words text-base font-semibold"
+                  lang="en"
+                >
+                  {a.item.phrase}
+                </span>
                 {(a.item.partOfSpeech || a.item.syllabification) && (
                   <p className="mt-1 text-xs text-muted-foreground" lang="en">
                     {[a.item.partOfSpeech, a.item.syllabification]
