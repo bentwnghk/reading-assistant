@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/table";
 import { useReadingStore, type ReadingStore } from "@/store/reading";
 import { useHistoryStore, type ReadingHistory } from "@/store/history";
-import { markLastOpenedSession } from "@/store/setting";
+import { markLastOpenedSession, clearLastOpenedSession } from "@/store/setting";
 import { downloadFile } from "@/utils/file";
 import { calculateProgress } from "@/utils/progress";
 import { grammarGameBestScore, formatScore } from "@/utils/sessionMetrics";
@@ -226,8 +226,17 @@ function SessionsTab({ onClose, onChildDialogOpenChange }: SessionsTabProps) {
     }
   }
 
-  function removeHistory(id: string) {
-    remove(id);
+  async function removeHistory(id: string) {
+    const ok = await remove(id);
+    if (!ok) return;
+    // Deleting the session that is currently open must not leave it on the
+    // main page behind this dialog: clear the reading store so closing the
+    // dialog lands on a blank page instead of the deleted session. A failed
+    // server delete keeps everything untouched — the row still exists.
+    if (useReadingStore.getState().id === id) {
+      reset();
+      clearLastOpenedSession(id);
+    }
   }
 
   // --- Inline title rename (Name column) -------------------------------

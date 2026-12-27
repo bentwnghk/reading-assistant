@@ -703,6 +703,17 @@ export function markLastOpenedSession(sessionId: string) {
   update({ lastOpenedSessionId: sessionId });
 }
 
+/** Clears the "last opened session" marker, but only when it still points at
+ * the given session (never stomps a marker for a different session). */
+export function clearLastOpenedSession(sessionId: string) {
+  if (!sessionId) return;
+
+  const { lastOpenedSessionId, update } = useSettingStore.getState();
+  if (lastOpenedSessionId !== sessionId) return;
+
+  update({ lastOpenedSessionId: "" });
+}
+
 export function getRestrictedModelResets(
   state: SettingStore,
   isPrivileged: boolean
