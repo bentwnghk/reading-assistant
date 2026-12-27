@@ -223,16 +223,17 @@ export default function UsefulLanguageView({
                       </p>
                       {(primary.item.partOfSpeech ||
                         primary.item.syllabification) && (
-                        <div className="mt-2 rounded-lg bg-muted px-3 py-2 text-sm">
-                          <span className="text-muted-foreground" lang="en">
-                            {[
-                              primary.item.partOfSpeech,
-                              primary.item.syllabification,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                        </div>
+                        <p
+                          className="mt-1.5 text-xs text-muted-foreground"
+                          lang="en"
+                        >
+                          {[
+                            primary.item.partOfSpeech,
+                            primary.item.syllabification,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
                       )}
                       <p className="mt-2 text-sm leading-relaxed">
                         {meaningOf(primary.item)}
