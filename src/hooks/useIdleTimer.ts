@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useCallback, useState } from "react"
-import { useSession } from "next-auth/react"
+import { useSession, signOut } from "next-auth/react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { fetchAppConfig } from "@/utils/app-config"
@@ -140,6 +140,28 @@ export function useIdleTimer() {
       }
       return
     }
+
+    // The server session is gone; now make the client session cache agree.
+    // next-auth's SessionProvider only refetches on visibilitychange, so
+    // `useSession().status` would otherwise stay "authenticated" — and every
+    // page's own `status === "unauthenticated"` guard (`router.replace("/")`)
+    // would never fire, leaving a frozen/thawed tab sitting on the old page
+    // when the hard navigation below is missed. `signOut({ redirect: false })`
+    // posts /api/auth/signout (a no-op for the already-deleted session),
+    // tells the other tabs, then refetches /api/auth/session -> null ->
+    // status "unauthenticated". It never navigates, and a failure here must
+    // not stop the hard navigation below.
+    try {
+      await signOut({ redirect: false })
+    } catch (e) {
+      console.error("[idle-timer] client session refresh failed", e)
+    }
+    // Confirmed sign-out is not final: release the guard so that if the
+    // browser misses the navigation below (e.g. the tab was frozen while the
+    // fetch resolved), the next 10s tick retries the whole path instead of
+    // being blocked by the guard forever.
+    signingOutRef.current = false
+    signOutAttemptsRef.current = 0
     window.location.href = "/"
   }, [])
 

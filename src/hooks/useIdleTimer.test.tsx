@@ -10,13 +10,21 @@ import { useIdleTimer } from "./useIdleTimer";
 //  3. failed sign-out POSTs must be retried, with a hard-navigation
 //     fallback after repeated failures;
 //  4. a discarded/relaunched page must resume the persisted idle clock;
-//  5. genuine activity must keep the session alive indefinitely.
+//  5. genuine activity must keep the session alive indefinitely;
+//  6. after a confirmed sign-out the client session cache must flip to
+//     "unauthenticated" (so page-level guards redirect), and a missed
+//     navigation must be retried on the next tick.
+
+const { signOutMock } = vi.hoisted(() => ({
+  signOutMock: vi.fn(async (_options?: { redirect?: boolean }) => ({})),
+}));
 
 vi.mock("next-auth/react", () => ({
   useSession: () => ({
     status: "authenticated",
     data: { user: { id: "user-1" } },
   }),
+  signOut: (options?: { redirect?: boolean }) => signOutMock(options),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -52,6 +60,8 @@ beforeEach(() => {
   localStorage.clear();
   postOk = true;
   idlePostCount = 0;
+  signOutMock.mockReset();
+  signOutMock.mockResolvedValue({});
 
   sendBeaconMock = vi.fn();
   Object.defineProperty(navigator, "sendBeacon", {
@@ -173,5 +183,51 @@ describe("useIdleTimer", () => {
 
     expect(idlePostCount).toBe(0);
     expect(locationMock.href).toBe("");
+  });
+
+  it("flips the client session cache after a confirmed sign-out (the page's own guard can redirect)", async () => {
+    renderHook(() => useIdleTimer());
+    await flush();
+
+    await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS + 20_000);
+    await flush();
+
+    expect(idlePostCount).toBeGreaterThanOrEqual(1);
+    // signOut({ redirect: false }) refetches /api/auth/session -> null ->
+    // status "unauthenticated", which is what the per-page
+    // `router.replace("/")` guards watch for.
+    expect(signOutMock).toHaveBeenCalledWith({ redirect: false });
+    expect(locationMock.href).toBe("/");
+  });
+
+  it("retries the sign-out on the next tick when the page did not actually leave", async () => {
+    renderHook(() => useIdleTimer());
+    await flush();
+
+    await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS + 20_000);
+    await flush();
+    expect(locationMock.href).toBe("/");
+    const postsAfterFirstSignOut = idlePostCount;
+
+    // The browser missed the navigation (the page is still alive): the next
+    // 10s tick must retry — the sign-out guard must not block it forever.
+    await vi.advanceTimersByTimeAsync(20_000);
+    await flush();
+
+    expect(idlePostCount).toBeGreaterThan(postsAfterFirstSignOut);
+    expect(signOutMock).toHaveBeenCalledWith({ redirect: false });
+    expect(locationMock.href).toBe("/");
+  });
+
+  it("still navigates to / when refreshing the client session fails", async () => {
+    signOutMock.mockRejectedValueOnce(new Error("boom"));
+    renderHook(() => useIdleTimer());
+    await flush();
+
+    await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS + 20_000);
+    await flush();
+
+    expect(idlePostCount).toBeGreaterThanOrEqual(1);
+    expect(locationMock.href).toBe("/");
   });
 });
