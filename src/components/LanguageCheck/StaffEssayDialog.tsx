@@ -330,12 +330,13 @@ export default function StaffEssayDialog({ essayId, onClose, onChanged }: StaffE
                   />
                 ) : detailEssay ? (
                   // Same view students see (ResultsView never reads `images`).
-                  // The summary line (counts · model · warnings · re-check
-                  // spinner) sits inside the card, like the workspace.
+                  // The summary line (counts · warnings · re-check spinner)
+                  // sits inside the card, like the workspace; each pane keeps
+                  // its own `lg` scroller while the dialog still scrolls
+                  // outermost when the whole card is taller than it.
                   <ResultsView
                     essay={detailEssay}
                     language={language}
-                    embedded
                     summary={
                       <ResultsSummary essay={detailEssay} checking={checkRunning} />
                     }

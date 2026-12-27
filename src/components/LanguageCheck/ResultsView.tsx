@@ -22,15 +22,6 @@ interface ResultsViewProps {
   essay: LanguageCheckEssay;
   language: ExplanationLanguage;
   /**
-   * Embedded in the staff essay-details dialog: plain flow with NO internal
-   * pane scrolling — the corrections card grows with its content and the
-   * dialog body scrolls as one, exactly like the Enhanced Essays tab (so a
-   * cross-link jump scrolls the whole dialog). Default false keeps the
-   * full-page workspace behaviour, where each column gets its own `lg`
-   * viewport scroller so cross-link clicks scroll only the pane.
-   */
-  embedded?: boolean;
-  /**
    * Optional metadata line (counts · model · warnings), drawn inside the
    * card right below the title/subtitle header. The caller owns it because
    * it depends on container state (e.g. the re-check spinner).
@@ -39,10 +30,15 @@ interface ResultsViewProps {
 }
 
 /**
- * Essay with inline highlights (left) and a scrollable column of correction
- * cards (right). Highlights ↔ cards are cross-linked.
+ * Essay with inline highlights (left) and a column of correction cards
+ * (right). Highlights ↔ cards are cross-linked. At `lg`+ each pane scrolls
+ * INSIDE itself (bounded to a viewport) so cross-link clicks scroll only
+ * the pane; the card itself stays in normal flow, so the surrounding
+ * container (workspace column or staff dialog body) still scrolls
+ * outermost whenever the whole card is taller than the viewport — the same
+ * outermost scrolling the Enhanced Essays tab uses.
  */
-export default function ResultsView({ essay, language, embedded = false, summary }: ResultsViewProps) {
+export default function ResultsView({ essay, language, summary }: ResultsViewProps) {
   const { t } = useTranslation();
   const categoryLabel = useCategoryLabel();
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -121,16 +117,7 @@ export default function ResultsView({ essay, language, embedded = false, summary
       : null;
 
   return (
-    <div
-      className={cn(
-        // Filled colored card, matching the AI Writing Assessment (violet)
-        // and Enhanced Essays (amber) tabs; corrections use emerald.
-        // Both modes are plain flow — the nearest scroll container (the
-        // workspace column or the staff dialog body) scrolls as one;
-        // `shrink-0` guards the flow mode against the flex-squeeze collapse.
-        "flex shrink-0 flex-col gap-3 overflow-hidden rounded-xl border bg-gradient-to-br from-emerald-50 to-teal-50 p-4 dark:from-emerald-950/30 dark:to-teal-950/30",
-      )}
-    >
+    <div className="flex shrink-0 flex-col gap-3 overflow-hidden rounded-xl border bg-gradient-to-br from-emerald-50 to-teal-50 p-4 dark:from-emerald-950/30 dark:to-teal-950/30">
       <div className="flex flex-wrap items-center gap-2">
         <SpellCheck className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
         <div className="min-w-0">
@@ -222,16 +209,7 @@ export default function ResultsView({ essay, language, embedded = false, summary
       )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <div
-          className={cn(
-            "min-w-0 rounded-xl border bg-card p-5 sm:p-8",
-            // Full page only: each column gets its own `lg` viewport so
-            // cross-link clicks scroll this pane alone. Embedded (staff
-            // dialog): plain flow — the dialog body scrolls as one, like
-            // the Enhanced Essays tab.
-            !embedded && "lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto",
-          )}
-        >
+        <div className="min-w-0 rounded-xl border bg-card p-5 sm:p-8 lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto">
           <p
             className="whitespace-pre-wrap break-words text-lg leading-[2.4rem]"
             lang="en"
@@ -254,12 +232,7 @@ export default function ResultsView({ essay, language, embedded = false, summary
           </p>
         </div>
 
-        <div
-          className={cn(
-            "flex min-w-0 flex-col gap-3 lg:pr-1",
-            !embedded && "lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto",
-          )}
-        >
+        <div className="flex min-w-0 flex-col gap-3 lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto lg:pr-1">
           {essay.corrections.map((error, i) =>
             hidden.has(error.category) ? null : (
               <CorrectionCard
