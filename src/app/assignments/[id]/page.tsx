@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import dynamic from "next/dynamic"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
+import { signedOutLandingUrl } from "@/utils/signed-out-notice"
 import { useTranslation } from "react-i18next"
 import Link from "next/link"
 import { toast } from "sonner"
@@ -194,7 +195,7 @@ export default function AssignmentDetailPage({
 
   // Graceful auth redirect: bounce unauthenticated visitors to home.
   useEffect(() => {
-    if (status === "unauthenticated") router.replace("/")
+    if (status === "unauthenticated") router.replace(signedOutLandingUrl())
   }, [status, router])
 
   const role = session?.user?.role

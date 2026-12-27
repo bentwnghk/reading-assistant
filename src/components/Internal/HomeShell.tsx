@@ -15,6 +15,7 @@ import { isShareCheckComplete } from "@/store/sharing";
 import useAutoSave from "@/hooks/useAutoSave";
 import { useVocabularySync } from "@/hooks/useVocabularySync";
 import useReadingAssistant from "@/hooks/useReadingAssistant";
+import { signedOutLandingUrl } from "@/utils/signed-out-notice";
 
 // NOTE (SEO): the landing page is rendered while the auth session is still
 // "loading" — that is exactly the state Next.js static prerendering runs in,
@@ -201,6 +202,7 @@ function scrollAndSettle(element: HTMLElement) {
 
 export default function HomeShell() {
   const { status } = useSession();
+  const router = useRouter();
   const { theme } = useSettingStore();
   const { setTheme } = useTheme();
   const { extractedText, docTitle } = useReadingStore();
@@ -208,6 +210,17 @@ export default function HomeShell() {
 
   useAutoSave();
   useVocabularySync();
+
+  // Sitting on the app's home page when the server rejects the session
+  // (SESSION_MAX_AGE reached, or ended by a sign-in on another device) shows
+  // up as useSession flipping to "unauthenticated" — the landing page then
+  // replaces this one. Say why via /?reason=expired (SignedOutNotice reads
+  // it); a visitor who was never signed in stays on plain /.
+  useEffect(() => {
+    if (status !== "unauthenticated") return;
+    const target = signedOutLandingUrl();
+    if (target !== "/") router.replace(target);
+  }, [status, router]);
 
   const [restoreReady, setRestoreReady] = useState(false);
   const [stuckLoading, setStuckLoading] = useState(false);

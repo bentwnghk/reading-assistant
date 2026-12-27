@@ -2,6 +2,7 @@
 
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
+import { signedOutLandingUrl } from "@/utils/signed-out-notice"
 import { useEffect } from "react"
 import dynamic from "next/dynamic"
 import { useSettingStore } from "@/store/setting"
@@ -27,7 +28,7 @@ export default function AssignmentsPage() {
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.replace("/")
+      router.replace(signedOutLandingUrl())
     }
   }, [status, router])
 

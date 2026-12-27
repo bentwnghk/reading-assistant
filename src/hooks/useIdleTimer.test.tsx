@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, cleanup } from "@testing-library/react";
 import { useIdleTimer } from "./useIdleTimer";
+import {
+  noteSessionActive,
+  signedOutLandingUrl,
+  takeIdleSignOut,
+} from "@/utils/signed-out-notice";
 
 // Regression tests for the client-side idle session timeout. Each test maps
 // to a production failure mode that previously kept users signed in:
@@ -58,6 +63,7 @@ beforeEach(() => {
   // real console.error would flood the output with expected stderr noise.
   vi.spyOn(console, "error").mockImplementation(() => {});
   localStorage.clear();
+  sessionStorage.clear();
   postOk = true;
   idlePostCount = 0;
   signOutMock.mockReset();
@@ -119,6 +125,22 @@ describe("useIdleTimer", () => {
     expect(idlePostCount).toBeGreaterThanOrEqual(1);
     await flush();
     expect(locationMock.href).toBe("/");
+    // The landing page is told why the user is there: the timeout that was hit.
+    expect(takeIdleSignOut()).toEqual({ minutes: 30 });
+  });
+
+  it("marks the idle sign-out for the landing page, not as an expired session", async () => {
+    noteSessionActive();
+    renderHook(() => useIdleTimer());
+    await flush();
+
+    await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS + 20_000);
+    await flush();
+
+    // The explanation is the idle one — the session flag was forgotten, so
+    // no /?reason=expired ("ended on another device") notice afterwards.
+    expect(signedOutLandingUrl()).toBe("/");
+    expect(takeIdleSignOut()).toEqual({ minutes: 30 });
   });
 
   it("signs out on the returning gesture after the page was frozen (lock/suspend race)", async () => {

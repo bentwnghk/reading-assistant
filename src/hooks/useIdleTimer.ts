@@ -5,6 +5,7 @@ import { useSession, signOut } from "next-auth/react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { fetchAppConfig } from "@/utils/app-config"
+import { rememberIdleSignOut } from "@/utils/signed-out-notice"
 
 const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000
 const WARNING_MS = 60 * 1000
@@ -98,6 +99,11 @@ export function useIdleTimer() {
   const doSignOut = useCallback(async () => {
     if (signingOutRef.current) return
     signingOutRef.current = true
+    // The landing page reads this marker to say why the user is back on it
+    // (`SignedOutNotice`). Written before any navigation: sessionStorage is
+    // per tab and outlives the hard load. It also forgets the session flag,
+    // so this expected sign-out is never explained as an expired session.
+    rememberIdleSignOut(Math.round(idleTimeoutMsRef.current / 60_000))
     // Drop the persisted clock so the next sign-in starts fresh, never
     // tripping on this session's stale idle timestamp.
     clearLastActivity()

@@ -4795,7 +4795,9 @@
     }
   },
   "idle": {
-    "warning": "You will be signed out soon due to inactivity."
+    "warning": "You will be signed out soon due to inactivity.",
+    "signedOut": "You were signed out after {{minutes}} minutes of inactivity.",
+    "sessionExpired": "Your session has expired or was ended on another device."
   },
   "assignments": {
     "navTitle": "My Assignments",
