@@ -18,6 +18,7 @@ import ExportDialog from "@/components/LanguageCheck/ExportDialog";
 import LearnSetupDialog from "@/components/LanguageCheck/Learn/LearnSetupDialog";
 import {
   ExplanationLanguageToggle,
+  ResultsSummary,
   SegmentedTabs,
   STATUS_TONE,
 } from "@/components/LanguageCheck/shared";
@@ -329,7 +330,16 @@ export default function StaffEssayDialog({ essayId, onClose, onChanged }: StaffE
                   />
                 ) : detailEssay ? (
                   // Same view students see (ResultsView never reads `images`).
-                  <ResultsView essay={detailEssay} language={language} embedded />
+                  // The summary line (counts · model · warnings · re-check
+                  // spinner) sits inside the card, like the workspace.
+                  <ResultsView
+                    essay={detailEssay}
+                    language={language}
+                    embedded
+                    summary={
+                      <ResultsSummary essay={detailEssay} checking={checkRunning} />
+                    }
+                  />
                 ) : null}
               </div>
             ) : (

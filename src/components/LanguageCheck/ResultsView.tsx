@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SpellCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,23 +22,27 @@ interface ResultsViewProps {
   essay: LanguageCheckEssay;
   language: ExplanationLanguage;
   /**
-   * Embedded in the staff essay-details dialog. At `lg`+ the pane grid fills
-   * the dialog's remaining height and each column scrolls INSIDE itself, so
-   * cross-linking a mistake scrolls only its pane — never the whole dialog.
-   * Below `lg` (phones / iPad portrait) both modes are plain flow inside the
-   * nearest scroll container: per-pane scrollers would be tiny and would trap
-   * iOS touch chaining, so there the dialog scrolls as one (expected when the
-   * panes are stacked). Default false keeps the full-page workspace
-   * behaviour, where each column gets its own `lg` viewport.
+   * Embedded in the staff essay-details dialog: plain flow with NO internal
+   * pane scrolling — the corrections card grows with its content and the
+   * dialog body scrolls as one, exactly like the Enhanced Essays tab (so a
+   * cross-link jump scrolls the whole dialog). Default false keeps the
+   * full-page workspace behaviour, where each column gets its own `lg`
+   * viewport scroller so cross-link clicks scroll only the pane.
    */
   embedded?: boolean;
+  /**
+   * Optional metadata line (counts · model · warnings), drawn inside the
+   * card right below the title/subtitle header. The caller owns it because
+   * it depends on container state (e.g. the re-check spinner).
+   */
+  summary?: ReactNode;
 }
 
 /**
  * Essay with inline highlights (left) and a scrollable column of correction
  * cards (right). Highlights ↔ cards are cross-linked.
  */
-export default function ResultsView({ essay, language, embedded = false }: ResultsViewProps) {
+export default function ResultsView({ essay, language, embedded = false, summary }: ResultsViewProps) {
   const { t } = useTranslation();
   const categoryLabel = useCategoryLabel();
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -121,12 +125,10 @@ export default function ResultsView({ essay, language, embedded = false }: Resul
       className={cn(
         // Filled colored card, matching the AI Writing Assessment (violet)
         // and Enhanced Essays (amber) tabs; corrections use emerald.
-        "flex min-h-0 shrink-0 flex-col gap-3 overflow-hidden rounded-xl border bg-gradient-to-br from-emerald-50 to-teal-50 p-4 dark:from-emerald-950/30 dark:to-teal-950/30",
-        // Embedded at `lg`: become the flex-filling region of the dialog
-        // body (which then has no overflow of its own), so the panes can own
-        // the scrolling. `shrink-0` still guards the stacked (<lg) flow mode
-        // against the flex-squeeze collapse.
-        embedded && "lg:shrink lg:flex-1",
+        // Both modes are plain flow — the nearest scroll container (the
+        // workspace column or the staff dialog body) scrolls as one;
+        // `shrink-0` guards the flow mode against the flex-squeeze collapse.
+        "flex shrink-0 flex-col gap-3 overflow-hidden rounded-xl border bg-gradient-to-br from-emerald-50 to-teal-50 p-4 dark:from-emerald-950/30 dark:to-teal-950/30",
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -140,6 +142,7 @@ export default function ResultsView({ essay, language, embedded = false }: Resul
           </p>
         </div>
       </div>
+      {summary}
 
       {counts.length > 0 && (
         <div className="flex flex-col gap-2" aria-label={t("languageCheck.results.legend")}>
@@ -218,24 +221,15 @@ export default function ResultsView({ essay, language, embedded = false }: Resul
         </div>
       )}
 
-      {/* Embedded at `lg`: the grid fills the remaining dialog height
-          (min height guards short viewports, where the dialog scrolls again)
-          and the row is constrained so the columns stretch to it. */}
-      <div
-        className={cn(
-          "grid min-h-0 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]",
-          embedded && "lg:min-h-[16rem] lg:flex-1 lg:grid-rows-[minmax(0,1fr)]",
-        )}
-      >
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div
           className={cn(
             "min-w-0 rounded-xl border bg-card p-5 sm:p-8",
-            // Full page: own fixed viewport. Embedded: stretch to the grid
-            // row (bounded by the dialog) and scroll internally, so
-            // cross-link clicks scroll this pane only.
-            embedded
-              ? "lg:min-h-0 lg:overflow-y-auto"
-              : "lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto",
+            // Full page only: each column gets its own `lg` viewport so
+            // cross-link clicks scroll this pane alone. Embedded (staff
+            // dialog): plain flow — the dialog body scrolls as one, like
+            // the Enhanced Essays tab.
+            !embedded && "lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto",
           )}
         >
           <p
@@ -263,9 +257,7 @@ export default function ResultsView({ essay, language, embedded = false }: Resul
         <div
           className={cn(
             "flex min-w-0 flex-col gap-3 lg:pr-1",
-            embedded
-              ? "lg:min-h-0 lg:overflow-y-auto"
-              : "lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto",
+            !embedded && "lg:max-h-[calc(100vh-15rem)] lg:overflow-y-auto",
           )}
         >
           {essay.corrections.map((error, i) =>

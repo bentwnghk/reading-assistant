@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Popover, PopoverAnchor } from "@/components/ui/popover";
 import {
   DEFAULT_CATEGORY_STYLE,
+  isExpressionCategory,
   LANGUAGE_CHECK_CATEGORY_STYLES,
   type CategoryStyle,
   type LanguageCheckCategory,
@@ -50,6 +51,55 @@ export function ExplanationLanguageToggle({
 
 const OPEN_DELAY = 120;
 const CLOSE_DELAY = 180;
+
+/**
+ * Metadata line for the Corrections & Explanations card: correction /
+ * suggestion counts, dropped-count and edited-transcript warnings, and the
+ * re-check spinner. Rendered inside the card below the header (workspace,
+ * staff essay dialog). The checking model is NOT shown here — the staff
+ * dialog header already carries it next to the created date.
+ */
+export function ResultsSummary({
+  essay,
+  checking,
+  className,
+}: {
+  essay: LanguageCheckEssay;
+  checking: boolean;
+  /** Extra classes for the wrapping line (e.g. `justify-center` in the empty card). */
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  const suggestionTotal = essay.corrections.filter((e) =>
+    isExpressionCategory(e.category),
+  ).length;
+  const errorTotal = essay.corrections.length - suggestionTotal;
+  return (
+    <p
+      className={cn(
+        "flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground",
+        className,
+      )}
+    >
+      {checking && <LoaderCircle className="h-4 w-4 animate-spin" />}
+      <span className="font-medium text-foreground">
+        {t("languageCheck.results.errorsFound", { count: errorTotal })}
+        {suggestionTotal > 0 &&
+          ` · ${t("languageCheck.results.suggestionsFound", { count: suggestionTotal })}`}
+      </span>
+      {essay.droppedCount > 0 && (
+        <span className="text-amber-700 dark:text-amber-400">
+          {t("languageCheck.check.dropped", { count: essay.droppedCount })}
+        </span>
+      )}
+      {essay.transcript !== essay.checkedText && (
+        <span className="text-amber-700 dark:text-amber-400">
+          {t("languageCheck.review.changedSince")}
+        </span>
+      )}
+    </p>
+  );
+}
 
 /**
  * Shared interaction shell for the inline study highlights (the error chips

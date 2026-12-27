@@ -49,6 +49,7 @@ import StudentCombobox from "@/components/LanguageCheck/StudentCombobox";
 import { ClassCombobox } from "@/components/Internal/ClassCombobox";
 import {
   ExplanationLanguageToggle,
+  ResultsSummary,
   SegmentedTabs,
 } from "@/components/LanguageCheck/shared";
 import useLanguageCheck from "@/hooks/useLanguageCheck";
@@ -62,7 +63,6 @@ import {
   LANGUAGE_CHECK_MAX_PAGES,
   LANGUAGE_CHECK_RETENTION_DAYS,
   LANGUAGE_CHECK_STAGING_MAX_SIDE,
-  isExpressionCategory,
 } from "@/constants/languageCheck";
 import { downscaleImage, readFileAsDataURL } from "@/utils/image";
 import { processPdfFile } from "@/utils/parser/pdfParser";
@@ -859,22 +859,28 @@ function Workspace({ essay }: { essay: LanguageCheckEssay }) {
               }
               canAddToList={ownedByViewer}
             />
+          ) : essay.corrections.length === 0 ? (
+            // Same filled colored card as ResultsView, for an empty tab.
+            // The summary stays inside so the re-check spinner and the
+            // "changed since check" warnings remain visible.
+            <div className="flex flex-col items-center gap-2 rounded-xl border bg-gradient-to-br from-emerald-50 to-teal-50 p-10 text-center dark:from-emerald-950/30 dark:to-teal-950/30">
+              <SpellCheck className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+              <p className="font-medium">{t("languageCheck.results.noErrors")}</p>
+              <p className="max-w-md text-sm text-muted-foreground">
+                {t("languageCheck.results.noErrorsHint")}
+              </p>
+              <ResultsSummary
+                essay={essay}
+                checking={checkRunning}
+                className="justify-center"
+              />
+            </div>
           ) : (
-            <>
-              <ResultsSummary essay={essay} checking={checkRunning} />
-              {essay.corrections.length === 0 ? (
-                // Same filled colored card as ResultsView, for an empty tab.
-                <div className="flex flex-col items-center gap-2 rounded-xl border bg-gradient-to-br from-emerald-50 to-teal-50 p-10 text-center dark:from-emerald-950/30 dark:to-teal-950/30">
-                  <SpellCheck className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
-                  <p className="font-medium">{t("languageCheck.results.noErrors")}</p>
-                  <p className="max-w-md text-sm text-muted-foreground">
-                    {t("languageCheck.results.noErrorsHint")}
-                  </p>
-                </div>
-              ) : (
-                <ResultsView essay={essay} language={language} />
-              )}
-            </>
+            <ResultsView
+              essay={essay}
+              language={language}
+              summary={<ResultsSummary essay={essay} checking={checkRunning} />}
+            />
           )}
         </>
       ) : (
@@ -912,42 +918,5 @@ function Workspace({ essay }: { essay: LanguageCheckEssay }) {
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function ResultsSummary({
-  essay,
-  checking,
-}: {
-  essay: LanguageCheckEssay;
-  checking: boolean;
-}) {
-  const { t } = useTranslation();
-  const suggestionTotal = essay.corrections.filter((e) =>
-    isExpressionCategory(e.category),
-  ).length;
-  const errorTotal = essay.corrections.length - suggestionTotal;
-  return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-      {checking && <LoaderCircle className="h-4 w-4 animate-spin" />}
-      <span className="font-medium text-foreground">
-        {t("languageCheck.results.errorsFound", { count: errorTotal })}
-        {suggestionTotal > 0 &&
-          ` · ${t("languageCheck.results.suggestionsFound", { count: suggestionTotal })}`}
-      </span>
-      {essay.checkModel && (
-        <span>{t("languageCheck.results.checkedWith", { model: essay.checkModel })}</span>
-      )}
-      {essay.droppedCount > 0 && (
-        <span className="text-amber-700 dark:text-amber-400">
-          {t("languageCheck.check.dropped", { count: essay.droppedCount })}
-        </span>
-      )}
-      {essay.transcript !== essay.checkedText && (
-        <span className="text-amber-700 dark:text-amber-400">
-          {t("languageCheck.review.changedSince")}
-        </span>
-      )}
-    </p>
   );
 }
