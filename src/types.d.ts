@@ -1403,6 +1403,24 @@ interface LanguageCheckEnhanced {
   heavy: string;
   generatedAt: number;
   model: string;
+  /** "Useful language" notes per version; absent until requested. */
+  highlights?: { light?: UsefulLanguageItem[]; heavy?: UsefulLanguageItem[] };
+}
+
+/** One highlighted word, phrase, sentence pattern or grammar structure. */
+interface UsefulLanguageItem {
+  category: "vocabulary" | "expression" | "pattern" | "grammar";
+  phrase: string;
+  headword: string;
+  /** Syllables of the headword with · and a capitalised stressed syllable. */
+  syllabification: string;
+  partOfSpeech: string;
+  meaning: string;
+  meaningZh: string;
+  tip: string;
+  tipZh: string;
+  pattern: string;
+  example: string;
 }
 
 interface LanguageCheckEssay {

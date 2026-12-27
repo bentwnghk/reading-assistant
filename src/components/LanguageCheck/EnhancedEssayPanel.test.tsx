@@ -17,10 +17,13 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
 }));
 
+const findMock = vi.hoisted(() => vi.fn());
+
 // Mock the hook module so the test never pulls in the AI SDK provider chain.
 vi.mock("@/hooks/useLanguageCheck", () => ({
   default: () => ({
     enhanceEssay: vi.fn(),
+    findUsefulLanguage: findMock,
     assessLanguage: vi.fn(),
     runCheck: vi.fn(),
     runStaffCheck: vi.fn(),
@@ -136,5 +139,55 @@ describe("EnhancedEssayPanel load into Reading Assistant", () => {
     fireEvent.click(screen.getByText("history.confirmSwitch"));
     expect(useReadingStore.getState().source).toBe("writing");
     expect(pushMock).toHaveBeenCalledWith("/?goto=section-upload");
+  });
+});
+
+
+describe("EnhancedEssayPanel useful language", () => {
+  afterEach(() => {
+    useReadingStore.setState({ source: "upload", extractedText: "" });
+  });
+
+  const items = [
+    { category: "expression", phrase: "Cleaned up", meaning: "Made tidy." },
+  ] as UsefulLanguageItem[];
+
+  it("highlights in one click, saves, toggles off, and keeps the reading text plain", async () => {
+    findMock.mockResolvedValue(items);
+    const onSaveHighlights = vi.fn();
+    render(
+      <EnhancedEssayPanel
+        essay={essay(SAVED)}
+        allowRegenerate={false}
+        onSave={vi.fn()}
+        onSaveHighlights={onSaveHighlights}
+      />,
+    );
+    fireEvent.click(screen.getByText("languageCheck.useful.button"));
+    expect(await screen.findByText("Made tidy.")).toBeTruthy();
+    expect(onSaveHighlights).toHaveBeenCalledWith("light", items, SAVED.generatedAt);
+    // Students cannot search again once highlights exist.
+    expect(screen.queryByText("languageCheck.useful.again")).toBeNull();
+
+    fireEvent.click(screen.getByText("languageCheck.enhanced.loadToReading"));
+    expect(useReadingStore.getState().extractedText).toContain("Cleaned up.");
+    expect(useReadingStore.getState().extractedText).not.toContain("Made tidy.");
+
+    fireEvent.click(screen.getByText("languageCheck.useful.on"));
+    expect(screen.queryByText("Made tidy.")).toBeNull();
+    expect(screen.getByText("Cleaned up.")).toBeTruthy();
+  });
+
+  it("shows saved highlights for their own version only", () => {
+    render(
+      <EnhancedEssayPanel
+        essay={essay({ ...SAVED, highlights: { light: items } })}
+        onSave={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Made tidy.")).toBeTruthy();
+    fireEvent.click(screen.getByText("languageCheck.enhanced.heavy"));
+    expect(screen.queryByText("Made tidy.")).toBeNull();
+    expect(screen.getByText("languageCheck.useful.button")).toBeTruthy();
   });
 });

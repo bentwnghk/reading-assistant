@@ -9,6 +9,7 @@ import {
   isExpressionCategory,
 } from "@/constants/languageCheck";
 import useModelProvider from "@/hooks/useAiProvider";
+import { parseUsefulLanguage } from "@/utils/usefulLanguage";
 import { useSettingStore } from "@/store/setting";
 import {
   useLanguageCheckStore,
@@ -27,6 +28,8 @@ import {
   tsaAssessmentSystemPrompt,
   enhancedEssayPrompt,
   enhancedEssaySystemPrompt,
+  usefulLanguagePrompt,
+  usefulLanguageSystemPrompt,
   topicAiReportSystemPrompt,
   topicAiReportPrompt,
   learnSystemPrompt,
@@ -677,6 +680,31 @@ export default function useLanguageCheck() {
   }
 
 
+  /** Stateless AI notes on the useful language in one enhanced essay. */
+  async function findUsefulLanguage(
+    text: string,
+    essay: Parameters<typeof taskOf>[0],
+  ): Promise<UsefulLanguageItem[]> {
+    const { languageCheckModel } = useSettingStore.getState();
+    try {
+      const output = await generateWithFallback(
+        languageCheckModel,
+        usefulLanguageSystemPrompt(),
+        usefulLanguagePrompt(text, taskOf(essay)),
+        new AbortController().signal,
+      );
+      const items = parseUsefulLanguage(JSON.parse(stripJsonFences(output)), text);
+      if (items.length === 0) throw new SyntaxError("no usable highlights");
+      return items;
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+      if (error instanceof SyntaxError) {
+        throw new Error(i18next.t("languageCheck.check.parseError"));
+      }
+      throw new Error(describeGenerationError(error));
+    }
+  }
+
   /**
    * Staff: generate the comprehensive AI assessment report for a writing topic.
    * Evidence (anonymous class corrections) comes from the server; the result is
@@ -968,6 +996,7 @@ export default function useLanguageCheck() {
     runStaffCheck,
     assessLanguage,
     enhanceEssay,
+    findUsefulLanguage,
     generate: generateWithFallback,
   };
 }

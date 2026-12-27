@@ -1,3 +1,4 @@
+import type { SaveHighlights } from "@/utils/languageCheckEnhanced"
 import { getPool } from "./db"
 import { getSchoolForUser } from "./users"
 import { getTopic, type TopicViewer } from "./language-check-topics"
@@ -867,6 +868,53 @@ export async function setStaffEnhanced(
     [JSON.stringify(enhanced), id],
   )
   return true
+}
+
+const SET_HIGHLIGHTS_SQL = `UPDATE language_check_essays
+     SET enhanced = jsonb_set(
+       enhanced,
+       '{highlights}',
+       COALESCE(enhanced->'highlights', '{}'::jsonb) || jsonb_build_object($2::text, $3::jsonb)
+     )
+   WHERE id = $1 AND enhanced->>'generatedAt' = $4`
+
+const highlightValues = (id: string, data: SaveHighlights) => [
+  id,
+  data.version,
+  JSON.stringify(data.items),
+  String(data.generatedAt),
+]
+
+/**
+ * Adds one version's highlights without touching the essays themselves (owner /
+ * staff uploader). False when the essays have since been regenerated, or when
+ * that version already has highlights and `overwrite` is off (students).
+ */
+export async function setEssayHighlights(
+  userId: string,
+  id: string,
+  data: SaveHighlights,
+  overwrite: boolean,
+): Promise<boolean> {
+  const { rowCount } = await getPool().query(
+    `${SET_HIGHLIGHTS_SQL}
+       AND (user_id = $5 OR uploaded_by = $5)
+       AND ($6::boolean OR enhanced->'highlights'->($2::text) IS NULL)`,
+    [...highlightValues(id, data), userId, overwrite],
+  )
+  return (rowCount ?? 0) > 0
+}
+
+/** Highlights for an essay the staff member can see (scope-checked). */
+export async function setStaffHighlights(
+  scope: LanguageCheckStaffScope,
+  id: string,
+  data: SaveHighlights,
+): Promise<boolean> {
+  const essay = await getStaffEssay(scope, id)
+  if (!essay) return false
+  const { rowCount } = await getPool().query(SET_HIGHLIGHTS_SQL, highlightValues(id, data))
+  return (rowCount ?? 0) > 0
 }
 
 /**

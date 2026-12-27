@@ -290,6 +290,28 @@ export default function StaffEssayDialog({ essayId, onClose, onChanged }: StaffE
                 ) : detailTab === "enhanced" ? (
                   <EnhancedEssayPanel
                     essay={detail}
+                    onSaveHighlights={async (version, items, generatedAt) => {
+                      const res = await fetch(
+                        `/api/writing-assessment/staff/${detail.id}/highlights`,
+                        {
+                          method: "PUT",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ version, generatedAt, items }),
+                        },
+                      );
+                      if (!res.ok) throw new Error("save failed");
+                      setDetail((d) =>
+                        d && d.id === detail.id && d.enhanced?.generatedAt === generatedAt
+                          ? {
+                              ...d,
+                              enhanced: {
+                                ...d.enhanced,
+                                highlights: { ...d.enhanced.highlights, [version]: items },
+                              },
+                            }
+                          : d,
+                      );
+                    }}
                     onSave={async (enhanced) => {
                       const res = await fetch(
                         `/api/writing-assessment/staff/${detail.id}/enhanced`,

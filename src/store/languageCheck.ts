@@ -124,6 +124,13 @@ interface LanguageCheckActions {
   /** PATCH to the server and mirror into the open essay + list summary. */
   save: (id: string, patch: Partial<LanguageCheckEssay>) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Save one enhanced version's highlights and mirror them into the open essay. */
+  saveHighlights: (
+    id: string,
+    version: "light" | "heavy",
+    generatedAt: number,
+    items: UsefulLanguageItem[],
+  ) => Promise<void>;
   reset: () => void;
 }
 
@@ -469,6 +476,28 @@ export const useLanguageCheckStore = create(
           essays: s.essays.filter((e) => e.id !== id),
           active: s.active?.id === id ? null : s.active,
         }));
+      },
+
+      saveHighlights: async (id, version, generatedAt, items) => {
+        const res = await fetch(`${BASE}/${id}/highlights`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ version, generatedAt, items }),
+        });
+        if (!res.ok) throw new Error(await readError(res));
+        set((s) => {
+          const enhanced = s.active?.id === id ? s.active.enhanced : null;
+          if (!s.active || enhanced?.generatedAt !== generatedAt) return {};
+          return {
+            active: {
+              ...s.active,
+              enhanced: {
+                ...enhanced,
+                highlights: { ...enhanced.highlights, [version]: items },
+              },
+            },
+          };
+        });
       },
 
       // Called on sign-out / account switch so one account's essays never

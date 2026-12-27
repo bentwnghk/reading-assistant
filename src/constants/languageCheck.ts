@@ -592,3 +592,53 @@ export type LanguageCheckLearnEventType =
   (typeof LANGUAGE_CHECK_LEARN_EVENT_TYPES)[number];
 export type LanguageCheckLearnClientEventType =
   (typeof LANGUAGE_CHECK_LEARN_CLIENT_EVENT_TYPES)[number];
+
+/**
+ * "Useful language" highlights on the Enhanced Essays. Words and phrases are
+ * drawn as a tint, sentence patterns and grammar as an underline, so the two
+ * layers stay readable when one sits inside the other.
+ */
+export const USEFUL_LANGUAGE_CATEGORIES = [
+  "vocabulary",
+  "expression",
+  "pattern",
+  "grammar",
+] as const;
+
+export type UsefulLanguageCategory = (typeof USEFUL_LANGUAGE_CATEGORIES)[number];
+
+export const USEFUL_LANGUAGE_MAX_ITEMS = 40;
+
+export const USEFUL_LANGUAGE_STYLES: Record<
+  UsefulLanguageCategory,
+  { layer: "lexical" | "structural"; mark: string; dot: string; border: string; docx: string }
+> = {
+  vocabulary: {
+    layer: "lexical",
+    mark: "bg-amber-200/70 dark:bg-amber-500/30",
+    dot: "bg-amber-500",
+    border: "border-l-amber-500",
+    docx: "FDE68A",
+  },
+  expression: {
+    layer: "lexical",
+    mark: "bg-sky-200/70 dark:bg-sky-500/30",
+    dot: "bg-sky-500",
+    border: "border-l-sky-500",
+    docx: "BAE6FD",
+  },
+  pattern: {
+    layer: "structural",
+    mark: "border-b-[3px] border-violet-500",
+    dot: "bg-violet-500",
+    border: "border-l-violet-500",
+    docx: "7C3AED",
+  },
+  grammar: {
+    layer: "structural",
+    mark: "border-b-[3px] border-dashed border-emerald-600 dark:border-emerald-400",
+    dot: "bg-emerald-600",
+    border: "border-l-emerald-600",
+    docx: "059669",
+  },
+};

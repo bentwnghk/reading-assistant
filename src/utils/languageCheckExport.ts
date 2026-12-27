@@ -4,7 +4,11 @@ import {
   HeadingLevel,
   Packer,
   Paragraph,
+  Table,
+  TableCell,
+  TableRow,
   TextRun,
+  WidthType,
   UnderlineType,
   type ParagraphChild,
 } from "docx";
@@ -31,7 +35,9 @@ import {
   TSA_LANGUAGE_DIMENSIONS,
   TSA_ORGANIZATION_DIMENSIONS,
 } from "@/constants/readingPrompts";
+import { USEFUL_LANGUAGE_STYLES } from "@/constants/languageCheck";
 import { applyCorrections, buildSegments } from "@/utils/languageCheck";
+import { anchorUsefulLanguage, usefulLanguageSegments } from "@/utils/usefulLanguage";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -484,8 +490,94 @@ export async function exportLanguageCheckDocx({
       ],
     });
 
+  // An enhanced essay, with its highlights and study notes when generated.
+  const enhancedBody = (
+    text: string,
+    items: UsefulLanguageItem[] | undefined,
+  ): (Paragraph | Table)[] => {
+    const anchored = anchorUsefulLanguage(text, items ?? []);
+    const parts = usefulLanguageSegments(text, anchored).flatMap((seg) => [
+      {
+        text: seg.text,
+        make: (x: string) =>
+          new TextRun({
+            text: x,
+            shading: seg.lexical
+              ? { fill: USEFUL_LANGUAGE_STYLES[seg.lexical.item.category].docx }
+              : undefined,
+            underline: seg.structural
+              ? {
+                  type:
+                    seg.structural.item.category === "grammar"
+                      ? UnderlineType.DASH
+                      : UnderlineType.SINGLE,
+                  color: USEFUL_LANGUAGE_STYLES[seg.structural.item.category].docx,
+                }
+              : undefined,
+          }),
+      },
+      ...seg.ending.map((a) => ({
+        text: String(a.number),
+        make: (x: string) => new TextRun({ text: x, superScript: true }),
+      })),
+    ]);
+    const body = toParagraphs(parts);
+    if (anchored.length === 0) return body;
+
+    const cell = (width: number, children: Paragraph[]) =>
+      new TableCell({
+        width: { size: width, type: WidthType.PERCENTAGE },
+        margins: { top: 60, bottom: 60, left: 100, right: 100 },
+        children,
+      });
+    const line = (value: string, options: { bold?: boolean; italics?: boolean } = {}) =>
+      new Paragraph({ children: [new TextRun({ text: value, size: 20, ...options })] });
+    const zh = language === "zh";
+    return [
+      ...body,
+      new Paragraph({
+        text: t("languageCheck.useful.exportTitle"),
+        heading: HeadingLevel.HEADING_2,
+        spacing: { before: 200, after: 120 },
+      }),
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        columnWidths: [2700, 6300],
+        rows: [
+          new TableRow({
+            tableHeader: true,
+            children: [
+              cell(30, [line(t("languageCheck.useful.exportItem"), { bold: true })]),
+              cell(70, [line(t("languageCheck.useful.exportNote"), { bold: true })]),
+            ],
+          }),
+          ...anchored.map(({ item, number }) => {
+            const tip = (zh ? item.tipZh : item.tip) || item.tip;
+            return new TableRow({
+              cantSplit: true,
+              children: [
+                cell(30, [
+                  line(`${number}. ${item.phrase}`, { bold: true }),
+                  line(t(`languageCheck.useful.categories.${item.category}`), { italics: true }),
+                ]),
+                cell(70, [
+                  line((zh ? item.meaningZh : item.meaning) || item.meaning),
+                  ...(item.pattern
+                    ? [line(`${t("languageCheck.useful.pattern")}: ${item.pattern}`, { bold: true })]
+                    : []),
+                  ...(tip ? [line(`${t("languageCheck.useful.tip")}: ${tip}`)] : []),
+                  ...(item.example ? [line(item.example, { italics: true })] : []),
+                ]),
+              ],
+            });
+          }),
+        ],
+      }),
+    ];
+  };
+
   const enhanced = essay.enhanced;
-  const sectionBlocks = new Map<LanguageCheckExportSection, Paragraph[]>();
+  const sectionBlocks = new Map<LanguageCheckExportSection, (Paragraph | Table)[]>();
   sectionBlocks.set("assessment", assessmentBlocks);
   sectionBlocks.set("marked", [
     sectionHeading(t("languageCheck.export.marked")),
@@ -507,14 +599,14 @@ export async function exportLanguageCheckDocx({
   if (enhanced && enhanced.light.trim().length > 0) {
     sectionBlocks.set("enhanced-light", [
       sectionHeading(t("languageCheck.export.enhancedLight")),
-      ...toParagraphs([{ text: enhanced.light, make: (x) => new TextRun({ text: x }) }]),
+      ...enhancedBody(enhanced.light, enhanced.highlights?.light),
       enhancedFootnote(enhanced),
     ]);
   }
   if (enhanced && enhanced.heavy.trim().length > 0) {
     sectionBlocks.set("enhanced-heavy", [
       sectionHeading(t("languageCheck.export.enhancedHeavy")),
-      ...toParagraphs([{ text: enhanced.heavy, make: (x) => new TextRun({ text: x }) }]),
+      ...enhancedBody(enhanced.heavy, enhanced.highlights?.heavy),
       enhancedFootnote(enhanced),
     ]);
   }
@@ -524,7 +616,7 @@ export async function exportLanguageCheckDocx({
   const requested = sections ?? LANGUAGE_CHECK_EXPORT_SECTIONS;
   const sectionChildren = requested
     .filter((s) => sectionBlocks.has(s))
-    .flatMap((s) => sectionBlocks.get(s) as Paragraph[]);
+    .flatMap((s) => sectionBlocks.get(s) as (Paragraph | Table)[]);
 
   const doc = new Document({
     styles: {

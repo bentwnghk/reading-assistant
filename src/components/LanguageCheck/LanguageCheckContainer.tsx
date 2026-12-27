@@ -852,6 +852,12 @@ function Workspace({ essay }: { essay: LanguageCheckEssay }) {
               onSave={(enhanced) =>
                 useLanguageCheckStore.getState().save(essay.id, { enhanced })
               }
+              onSaveHighlights={(version, items, generatedAt) =>
+                useLanguageCheckStore
+                  .getState()
+                  .saveHighlights(essay.id, version, generatedAt, items)
+              }
+              canAddToList={ownedByViewer}
             />
           ) : (
             <>

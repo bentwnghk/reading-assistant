@@ -2,7 +2,14 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "next/navigation";
-import { BookOpen, LoaderCircle, Sparkles, Wand2 } from "lucide-react";
+import {
+  BookOpen,
+  Highlighter,
+  LoaderCircle,
+  RefreshCw,
+  Sparkles,
+  Wand2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +23,8 @@ import {
 import useLanguageCheck from "@/hooks/useLanguageCheck";
 import { useReadingStore } from "@/store/reading";
 import { SegmentedTabs } from "@/components/LanguageCheck/shared";
+import UsefulLanguageView from "@/components/LanguageCheck/UsefulLanguageView";
+import { useLanguageCheckStore } from "@/store/languageCheck";
 
 interface EnhancedEssayPanelProps {
   essay: Pick<
@@ -37,6 +46,14 @@ interface EnhancedEssayPanelProps {
    * the FIRST generation is always allowed. Defaults to true (staff log).
    */
   allowRegenerate?: boolean;
+  /** Persists one version's highlights; throwing shows a toast (still shown). */
+  onSaveHighlights?: (
+    version: Version,
+    items: UsefulLanguageItem[],
+    generatedAt: number,
+  ) => Promise<void>;
+  /** Let the viewer add the highlighted words and phrases to a new review list. */
+  canAddToList?: boolean;
 }
 
 type Version = "light" | "heavy";
@@ -49,10 +66,12 @@ export default function EnhancedEssayPanel({
   essay,
   allowRegenerate = true,
   onSave,
+  onSaveHighlights,
+  canAddToList = false,
 }: EnhancedEssayPanelProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { enhanceEssay } = useLanguageCheck();
+  const { enhanceEssay, findUsefulLanguage } = useLanguageCheck();
   const loadFromWriting = useReadingStore((s) => s.loadFromWriting);
   const [fresh, setFresh] = useState<{
     id: string;
@@ -64,6 +83,46 @@ export default function EnhancedEssayPanel({
   const [confirmLoad, setConfirmLoad] = useState(false);
   // Once enhanced essays exist, running again is a staff-only action.
   const canRun = !result || allowRegenerate;
+
+  const [showHighlights, setShowHighlights] = useState(true);
+  const [found, setFound] = useState<Record<string, UsefulLanguageItem[]>>({});
+  const highlightKey = `${essay.id}-${result?.generatedAt}-${version}`;
+  const saved =
+    essay.enhanced && essay.enhanced.generatedAt === result?.generatedAt
+      ? essay.enhanced.highlights
+      : result?.highlights;
+  const highlights = found[highlightKey] ?? saved?.[version];
+  // Store-level so the spinner survives leaving and reopening the tab.
+  const jobKey = `highlight:${essay.id}:${version}`;
+  const finding = useLanguageCheckStore((s) => !!s.activeGenerations[jobKey]);
+
+  async function findHighlights() {
+    if (!result || finding) return;
+    const setFinding = (active: boolean) =>
+      useLanguageCheckStore.setState((s) => ({
+        activeGenerations: { ...s.activeGenerations, [jobKey]: active },
+      }));
+    const key = highlightKey;
+    const target = version;
+    const { generatedAt } = result;
+    setFinding(true);
+    try {
+      const items = await findUsefulLanguage(result[target], essay);
+      setFound((prev) => ({ ...prev, [key]: items }));
+      setShowHighlights(true);
+      try {
+        await onSaveHighlights?.(target, items, generatedAt);
+      } catch {
+        toast.error(t("languageCheck.useful.saveError"));
+      }
+    } catch (e) {
+      if (!(e instanceof Error && e.name === "AbortError")) {
+        toast.error(e instanceof Error ? e.message : t("languageCheck.useful.error"));
+      }
+    } finally {
+      setFinding(false);
+    }
+  }
 
   async function run() {
     if (loading) return;
@@ -166,26 +225,83 @@ export default function EnhancedEssayPanel({
                 { value: "heavy", label: t("languageCheck.enhanced.heavy") },
               ]}
             />
-            <Button
-              size="sm"
-              onClick={handleLoadToReading}
-              className="gap-1.5 transition-shadow duration-300 shadow-[0_0_10px_2px_rgba(56,189,248,0.5)] dark:shadow-[0_0_10px_2px_rgba(125,211,252,0.6)] hover:shadow-[0_0_14px_4px_rgba(56,189,248,0.6)] dark:hover:shadow-[0_0_14px_4px_rgba(125,211,252,0.7)]"
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              {t("languageCheck.enhanced.loadToReading")}
-            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={finding}
+                aria-pressed={highlights ? showHighlights : undefined}
+                onClick={() =>
+                  highlights ? setShowHighlights((v) => !v) : void findHighlights()
+                }
+                className={
+                  highlights && showHighlights
+                    ? "gap-1.5 border-amber-500 bg-amber-100 hover:bg-amber-200 dark:bg-amber-950 dark:hover:bg-amber-900"
+                    : "gap-1.5"
+                }
+              >
+                {finding ? (
+                  <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Highlighter className="h-3.5 w-3.5" />
+                )}
+                {t(
+                  finding
+                    ? "languageCheck.useful.working"
+                    : !highlights
+                      ? "languageCheck.useful.button"
+                      : showHighlights
+                        ? "languageCheck.useful.on"
+                        : "languageCheck.useful.off",
+                )}
+              </Button>
+              {highlights && allowRegenerate && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={finding}
+                  onClick={() => void findHighlights()}
+                  className="gap-1.5"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  {t("languageCheck.useful.again")}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                onClick={handleLoadToReading}
+                className="gap-1.5 transition-shadow duration-300 shadow-[0_0_10px_2px_rgba(56,189,248,0.5)] dark:shadow-[0_0_10px_2px_rgba(125,211,252,0.6)] hover:shadow-[0_0_14px_4px_rgba(56,189,248,0.6)] dark:hover:shadow-[0_0_14px_4px_rgba(125,211,252,0.7)]"
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                {t("languageCheck.enhanced.loadToReading")}
+              </Button>
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">
             {t(`languageCheck.enhanced.${version}Desc`)}
           </p>
-          <div className="rounded-xl border bg-card p-5 sm:p-8">
-            <p
-              className="whitespace-pre-wrap break-words text-lg leading-[2.4rem]"
-              lang="en"
-            >
-              {result[version]}
-            </p>
-          </div>
+          {highlights && showHighlights ? (
+            <UsefulLanguageView
+              key={highlightKey}
+              idPrefix={`useful-${version}`}
+              text={result[version]}
+              items={highlights}
+              canAddToList={canAddToList}
+              listName={t("languageCheck.useful.listName", {
+                title: essay.title?.trim() || t("languageCheck.list.untitled"),
+                version: t(`languageCheck.enhanced.${version}`),
+              })}
+            />
+          ) : (
+            <div className="rounded-xl border bg-card p-5 sm:p-8">
+              <p
+                className="whitespace-pre-wrap break-words text-lg leading-[2.4rem]"
+                lang="en"
+              >
+                {result[version]}
+              </p>
+            </div>
+          )}
         </div>
       )}
 
