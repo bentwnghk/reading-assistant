@@ -6010,6 +6010,7 @@
       "tabsLabel": "Results sections",
       "tabAssessment": "AI Writing Assessment",
       "tabCorrections": "Corrections & Explanations",
+      "correctionsSubtitle": "Inline highlights on your essay, each numbered and paired with an explanation card",
       "tabEnhanced": "Enhanced Essays",
       "tierErrors": "Errors",
       "tierSuggestions": "Suggestions",

@@ -863,8 +863,9 @@ function Workspace({ essay }: { essay: LanguageCheckEssay }) {
             <>
               <ResultsSummary essay={essay} checking={checkRunning} />
               {essay.corrections.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-xl border bg-card p-10 text-center">
-                  <SpellCheck className="h-8 w-8 text-green-600" />
+                // Same filled colored card as ResultsView, for an empty tab.
+                <div className="flex flex-col items-center gap-2 rounded-xl border bg-gradient-to-br from-emerald-50 to-teal-50 p-10 text-center dark:from-emerald-950/30 dark:to-teal-950/30">
+                  <SpellCheck className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
                   <p className="font-medium">{t("languageCheck.results.noErrors")}</p>
                   <p className="max-w-md text-sm text-muted-foreground">
                     {t("languageCheck.results.noErrorsHint")}

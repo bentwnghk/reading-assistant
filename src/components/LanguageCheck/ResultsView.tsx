@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SpellCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/utils/style";
 import { buildSegments } from "@/utils/languageCheck";
@@ -118,7 +119,9 @@ export default function ResultsView({ essay, language, embedded = false }: Resul
   return (
     <div
       className={cn(
-        "flex min-h-0 shrink-0 flex-col gap-3",
+        // Filled colored card, matching the AI Writing Assessment (violet)
+        // and Enhanced Essays (amber) tabs; corrections use emerald.
+        "flex min-h-0 shrink-0 flex-col gap-3 overflow-hidden rounded-xl border bg-gradient-to-br from-emerald-50 to-teal-50 p-4 dark:from-emerald-950/30 dark:to-teal-950/30",
         // Embedded at `lg`: become the flex-filling region of the dialog
         // body (which then has no overflow of its own), so the panes can own
         // the scrolling. `shrink-0` still guards the stacked (<lg) flow mode
@@ -126,6 +129,18 @@ export default function ResultsView({ essay, language, embedded = false }: Resul
         embedded && "lg:shrink lg:flex-1",
       )}
     >
+      <div className="flex flex-wrap items-center gap-2">
+        <SpellCheck className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">
+            {t("languageCheck.results.tabCorrections")}
+          </p>
+          <p className="break-words text-xs text-muted-foreground">
+            {t("languageCheck.results.correctionsSubtitle")}
+          </p>
+        </div>
+      </div>
+
       {counts.length > 0 && (
         <div className="flex flex-col gap-2" aria-label={t("languageCheck.results.legend")}>
           {[

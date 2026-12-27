@@ -5999,6 +5999,7 @@
       "tabsLabel": "結果分頁",
       "tabAssessment": "AI 寫作評估",
       "tabCorrections": "更正及說明",
+      "correctionsSubtitle": "文章上以編號標示更正，每項配有一張說明卡",
       "tabEnhanced": "優化文章",
       "tierErrors": "錯誤",
       "tierSuggestions": "表達建議",
