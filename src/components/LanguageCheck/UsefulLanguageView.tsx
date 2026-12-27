@@ -191,26 +191,26 @@ export default function UsefulLanguageView({
                           ({primary.number})
                         </span>
                       </p>
-                      {(primary.item.pattern ||
-                        primary.item.partOfSpeech ||
-                        primary.item.syllabification) && (
-                        <div className="mt-2 rounded-lg bg-muted px-3 py-2 text-sm">
-                          {primary.item.pattern ? (
-                            <span className="font-semibold" lang="en">
-                              {primary.item.pattern}
-                            </span>
-                          ) : (
+                      {(primary.item.partOfSpeech || primary.item.syllabification) &&
+                        !primary.item.pattern && (
+                          <div className="mt-2 rounded-lg bg-muted px-3 py-2 text-sm">
                             <span className="text-muted-foreground" lang="en">
                               {[primary.item.partOfSpeech, primary.item.syllabification]
                                 .filter(Boolean)
                                 .join(" · ")}
                             </span>
-                          )}
-                        </div>
-                      )}
+                          </div>
+                        )}
                       <p className="mt-2 text-sm leading-relaxed">
                         {meaningOf(primary.item)}
                       </p>
+                      {primary.item.pattern && (
+                        <div className="mt-2 rounded-lg bg-muted px-3 py-2 text-sm">
+                          <span className="font-semibold" lang="en">
+                            {primary.item.pattern}
+                          </span>
+                        </div>
+                      )}
                       {tipOf(primary.item) && (
                         <p className="mt-2 text-sm leading-relaxed">
                           <span className="font-semibold">
