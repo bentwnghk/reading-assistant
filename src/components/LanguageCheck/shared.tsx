@@ -1,6 +1,9 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight } from "lucide-react";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
+import { Popover, PopoverAnchor } from "@/components/ui/popover";
 import {
   DEFAULT_CATEGORY_STYLE,
   LANGUAGE_CHECK_CATEGORY_STYLES,
@@ -42,6 +45,142 @@ export function ExplanationLanguageToggle({
         繁體中文
       </span>
     </div>
+  );
+}
+
+const OPEN_DELAY = 120;
+const CLOSE_DELAY = 180;
+
+/**
+ * Shared interaction shell for the inline study highlights (the error chips
+ * on Corrections & Explanations and the useful-language marks on Enhanced
+ * Essays). Mouse: hover-intent opens the popover above the span, leaving
+ * either closes it. Touch / keyboard: tap, Enter or Space toggles. The
+ * popover never steals focus, so hovering over text does not scroll the page.
+ *
+ * On the stacked (<lg) layout with touch/pen input, tapping the highlight
+ * only opens the popover — the notes live below the essay there, so an
+ * immediate jump would scroll the text being read off-screen. Tapping the
+ * popover then performs the `onSelect` jump (and closes it).
+ */
+export function HighlightPopover({
+  id,
+  ariaLabel,
+  active,
+  onSelect,
+  className,
+  children,
+  popoverChildren,
+}: {
+  id?: string;
+  ariaLabel: string;
+  active: boolean;
+  onSelect: () => void;
+  /** Styling of the highlight itself (colour, underline, padding). */
+  className?: string;
+  children: React.ReactNode;
+  popoverChildren: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointerType = useRef<string>("mouse");
+
+  const clearTimer = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  const schedule = (next: boolean, delay: number) => {
+    clearTimer();
+    timer.current = setTimeout(() => setOpen(next), delay);
+  };
+  useEffect(() => clearTimer, []);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverAnchor asChild>
+        <span
+          ref={anchorRef}
+          id={id}
+          role="button"
+          tabIndex={0}
+          aria-label={ariaLabel}
+          className={cn(
+            "cursor-pointer box-decoration-clone rounded-sm py-0.5 transition-shadow",
+            className,
+            (active || open) && "ring-2 ring-primary ring-offset-1 ring-offset-background",
+          )}
+          onPointerDown={(e) => {
+            pointerType.current = e.pointerType;
+          }}
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") schedule(true, OPEN_DELAY);
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType === "mouse") schedule(false, CLOSE_DELAY);
+          }}
+          onClick={() => {
+            clearTimer();
+            const isMouse = pointerType.current === "mouse";
+            // Stacked (<lg) layout + touch/pen: jumping on tap would scroll
+            // the whole page away from the word being read. Open the popover
+            // only — the jump fires when the popover itself is tapped.
+            const stackedTouch =
+              !isMouse && !window.matchMedia("(min-width: 1024px)").matches;
+            if (!stackedTouch) onSelect();
+            setOpen((o) => (isMouse ? true : !o));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onSelect();
+              setOpen((o) => !o);
+            }
+          }}
+        >
+          {children}
+        </span>
+      </PopoverAnchor>
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content
+          side="top"
+          align="center"
+          sideOffset={8}
+          collisionPadding={12}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+          onInteractOutside={(e) => {
+            // Clicking the anchor itself must not dismiss-then-reopen.
+            if (anchorRef.current?.contains(e.target as Node)) e.preventDefault();
+          }}
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") clearTimer();
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType === "mouse") schedule(false, CLOSE_DELAY);
+          }}
+          onPointerDown={(e) => {
+            // Keep the ref accurate when the popover, not the span, is the
+            // interaction target (hybrid devices: mouse open, finger tap).
+            pointerType.current = e.pointerType;
+          }}
+          onClick={() => {
+            // Deferred jump from the highlight tap on the stacked layout;
+            // on wide layouts this just re-centers the note card.
+            onSelect();
+            if (pointerType.current !== "mouse") setOpen(false);
+          }}
+          className="z-[60] w-[min(26rem,calc(100vw-1.5rem))] rounded-xl border bg-popover p-4 text-popover-foreground shadow-xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+        >
+          {popoverChildren}
+          <PopoverPrimitive.Arrow
+            width={16}
+            height={9}
+            className="fill-popover stroke-border"
+          />
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </Popover>
   );
 }
 

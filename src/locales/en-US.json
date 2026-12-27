@@ -5989,7 +5989,7 @@
       "saveError": "The highlights could not be saved.",
       "legend": "Highlight categories",
       "hint": "Tap a highlight to see its note.",
-      "seeNote": "See full note",
+
       "categories": {
         "vocabulary": "Vocabulary",
         "expression": "Phrases & Expressions",

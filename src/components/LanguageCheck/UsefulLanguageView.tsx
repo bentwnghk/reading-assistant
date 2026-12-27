@@ -3,19 +3,18 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ListPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import {
   USEFUL_LANGUAGE_CATEGORIES,
   USEFUL_LANGUAGE_STYLES,
   type UsefulLanguageCategory,
 } from "@/constants/languageCheck";
 import { useLanguageCheckStore } from "@/store/languageCheck";
+import AddToReviewListDialog from "@/components/Vocabulary/AddToReviewListDialog";
+import { HighlightPopover } from "@/components/LanguageCheck/shared";
 import {
   anchorUsefulLanguage,
   usefulLanguageSegments,
-  type AnchoredUsefulLanguage,
 } from "@/utils/usefulLanguage";
-import AddToReviewListDialog from "@/components/Vocabulary/AddToReviewListDialog";
 import { cn } from "@/utils/style";
 
 interface UsefulLanguageViewProps {
@@ -43,7 +42,6 @@ export default function UsefulLanguageView({
   const language = useLanguageCheckStore((s) => s.explanationLanguage);
   const [hidden, setHidden] = useState<ReadonlySet<UsefulLanguageCategory>>(new Set());
   const [active, setActive] = useState<number | null>(null);
-  const [popup, setPopup] = useState<number | null>(null);
   const [listOpen, setListOpen] = useState(false);
 
   const all = useMemo(() => anchorUsefulLanguage(text, items), [text, items]);
@@ -79,7 +77,6 @@ export default function UsefulLanguageView({
   const tipOf = (i: UsefulLanguageItem) => (language === "zh" ? i.tipZh : i.tip) || i.tip;
 
   function toggle(category: UsefulLanguageCategory) {
-    setPopup(null);
     setHidden((prev) => {
       const next = new Set(prev);
       if (!next.delete(category)) next.add(category);
@@ -91,14 +88,11 @@ export default function UsefulLanguageView({
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  function selectMark(a: AnchoredUsefulLanguage) {
-    setActive(a.number);
-    // Stacked layout: the notes are below the essay, so jumping straight there
-    // would lose the reader's place. Show a short popup first.
+  /** Wide layouts jump to the note card; the popover shell handles the rest. */
+  function selectNote(number: number) {
+    setActive(number);
     if (window.matchMedia("(min-width: 1024px)").matches) {
-      scrollTo(`${idPrefix}-note-${a.number}`);
-    } else {
-      setPopup(a.number);
+      scrollTo(`${idPrefix}-note-${number}`);
     }
   }
 
@@ -167,85 +161,90 @@ export default function UsefulLanguageView({
             {segments.map((seg, i) => {
               const primary = seg.lexical ?? seg.structural;
               if (!primary) return <span key={i}>{seg.text}</span>;
-              const isActive =
-                active !== null &&
-                (seg.lexical?.number === active || seg.structural?.number === active);
               const first = segments.findIndex(
                 (s) => (s.lexical ?? s.structural)?.number === primary.number,
               );
+              const label = t(`languageCheck.useful.categories.${primary.item.category}`);
               return (
-                <Popover
+                <HighlightPopover
                   key={i}
-                  open={popup === primary.number && first === i}
-                  onOpenChange={(open) => !open && setPopup(null)}
-                >
-                  <PopoverAnchor asChild>
-                    <span
-                      className={cn(
-                        seg.structural &&
-                          cn(
-                            "box-decoration-clone pb-0.5",
-                            USEFUL_LANGUAGE_STYLES[seg.structural.item.category].mark,
-                          ),
-                      )}
-                    >
-                      <span
-                        id={first === i ? `${idPrefix}-mark-${primary.number}` : undefined}
-                        role="button"
-                        tabIndex={0}
-                        data-useful={primary.item.category}
-                        onClick={() => selectMark(primary)}
-                        onKeyDown={(e) => {
-                          if (e.key !== "Enter" && e.key !== " ") return;
-                          e.preventDefault();
-                          selectMark(primary);
-                        }}
-                        className={cn(
-                          "cursor-pointer box-decoration-clone rounded-sm py-0.5",
-                          seg.lexical && USEFUL_LANGUAGE_STYLES[seg.lexical.item.category].mark,
-                          isActive && "ring-2 ring-primary",
-                        )}
-                      >
-                        {seg.text}
-                      </span>
-                      {seg.ending.map((a) => (
-                        <sup key={a.number}>
-                          <button
-                            type="button"
-                            onClick={() => selectMark(a)}
-                            aria-label={`${t(`languageCheck.useful.categories.${a.item.category}`)} ${a.number}`}
-                            className="ml-0.5 text-[0.65em] font-semibold text-muted-foreground hover:text-foreground"
-                          >
-                            {a.number}
-                          </button>
-                        </sup>
-                      ))}
-                    </span>
-                  </PopoverAnchor>
-                  {popup === primary.number && first === i && (
-                    <PopoverContent
-                      side="top"
-                      collisionPadding={12}
-                      onOpenAutoFocus={(e) => e.preventDefault()}
-                      onCloseAutoFocus={(e) => e.preventDefault()}
-                      className="z-[60] w-[min(20rem,calc(100vw-1.5rem))] space-y-2 text-sm"
-                    >
-                      <p className="font-semibold">{primary.item.phrase}</p>
-                      <p>{meaningOf(primary.item)}</p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setPopup(null);
-                          scrollTo(`${idPrefix}-note-${primary.number}`);
-                        }}
-                      >
-                        {t("languageCheck.useful.seeNote")}
-                      </Button>
-                    </PopoverContent>
+                  id={first === i ? `${idPrefix}-mark-${primary.number}` : undefined}
+                  ariaLabel={`${label} (${primary.number})`}
+                  active={active === primary.number}
+                  onSelect={() => selectNote(primary.number)}
+                  className={cn(
+                    // The highlight style of whichever layer is on the
+                    // outside (a lexical phrase nested in a pattern keeps
+                    // its tint on an inner span below).
+                    primary === seg.lexical
+                      ? USEFUL_LANGUAGE_STYLES[primary.item.category].mark
+                      : cn(
+                          "pb-0.5",
+                          USEFUL_LANGUAGE_STYLES[primary.item.category].mark,
+                        ),
                   )}
-                </Popover>
+                  popoverChildren={
+                    <>
+                      <p className="text-xs font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
+                        {label}{" "}
+                        <span className="font-semibold text-indigo-400">
+                          ({primary.number})
+                        </span>
+                      </p>
+                      {(primary.item.pattern ||
+                        primary.item.partOfSpeech ||
+                        primary.item.syllabification) && (
+                        <div className="mt-2 rounded-lg bg-muted px-3 py-2 text-sm">
+                          {primary.item.pattern ? (
+                            <span className="font-semibold" lang="en">
+                              {primary.item.pattern}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground" lang="en">
+                              {[primary.item.partOfSpeech, primary.item.syllabification]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <p className="mt-2 text-sm leading-relaxed">
+                        {meaningOf(primary.item)}
+                      </p>
+                      {tipOf(primary.item) && (
+                        <p className="mt-2 text-sm leading-relaxed">
+                          <span className="font-semibold">
+                            {t("languageCheck.useful.tip")}:{" "}
+                          </span>
+                          {tipOf(primary.item)}
+                        </p>
+                      )}
+                      {primary.item.example && (
+                        <p className="mt-2 text-sm italic leading-relaxed" lang="en">
+                          {primary.item.example}
+                        </p>
+                      )}
+                    </>
+                  }
+                >
+                  {seg.lexical && seg.structural ? (
+                    <span
+                      className={USEFUL_LANGUAGE_STYLES[seg.lexical.item.category].mark}
+                    >
+                      {seg.text}
+                    </span>
+                  ) : (
+                    seg.text
+                  )}
+                  {seg.ending.map((a) => (
+                    <sup
+                      key={a.number}
+                      className="ml-0.5 text-[0.6em] font-semibold opacity-80"
+                    >
+                      ({a.number})
+                    </sup>
+                  ))}
+                </HighlightPopover>
               );
             })}
           </p>
