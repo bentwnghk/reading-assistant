@@ -4971,12 +4971,15 @@ export function GrammarWorkshopMockup() {
 }
 
 /* ── Slide 10. Multiplayer Spelling Battle — LIVE demo ──
-   A scripted autoplay battle (see BattleLiveDemo): the autoplay player
-   listens, types letter by letter, banks wins, drops the classic
-   double-letter miss on "necessary", then claws the lead back on the final
-   word where a clean fast answer crosses the ×3 streak milestone and flips
-   the gold medal. All points follow the authoritative scoring engine — tap
-   the speaker, a hint or Send to step ahead. */
+   A scripted autoplay MIXED-mode battle (see BattleLiveDemo): every word
+   resolves to one of the three base challenges — Listen & Type words are
+   heard and typed letter by letter, "necessary" lands as Letter Scramble
+   where the autoplay drops the classic double-letter miss (8 of 9 tiles
+   spell "necesary"), "volcano" is Fill Blanks — then the autoplay claws the
+   lead back on the final word where a clean fast answer crosses the ×3
+   streak milestone and flips the gold medal. All points follow the
+   authoritative scoring engine — tap the speaker, tiles, a hint or Send to
+   step ahead. */
 export function SpellingBattleLiveMockup() {
   return (
     <MockupFrame label="SPELLING BATTLE · Mr.🆖 ProReader">
