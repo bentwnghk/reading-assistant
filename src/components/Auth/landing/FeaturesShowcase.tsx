@@ -47,7 +47,7 @@ import {
   GrammarErrorSurgeryLiveMockup,
   LeaderboardMockup,
   ReadingTestResultsMockup,
-  SpellingBattleLobbyMockup,
+  SpellingBattleLiveMockup,
   SpellingListenTypeMockup,
   SpellingSetupMockup,
   StudentDashboardChartsMockup,
@@ -159,7 +159,7 @@ export function FeaturesShowcase() {
     { key: "spelling", label: t("landing.v2.playground.panels.games.views.spelling"), node: <SpellingListenTypeMockup /> },
     { key: "roulette", label: t("landing.v2.playground.panels.games.views.roulette"), node: <GrammarRouletteLiveMockup /> },
     { key: "surgery", label: t("landing.v2.playground.panels.games.views.surgery"), node: <GrammarErrorSurgeryLiveMockup /> },
-    { key: "battle", label: t("landing.v2.playground.panels.games.views.battle"), node: <SpellingBattleLobbyMockup /> },
+    { key: "battle", label: t("landing.v2.playground.panels.games.views.battle"), node: <SpellingBattleLiveMockup /> },
   ];
 
   const wordViews = [

@@ -199,7 +199,9 @@ export function AnimatedScore({ value, className }: { value: number; className?:
       setDisplay(to);
       return;
     }
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // Reduced motion (or an environment without matchMedia — e.g. tests)
+    // snaps to the new value instantly instead of counting up.
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       setDisplay(to);
       return;
     }
@@ -207,7 +209,7 @@ export function AnimatedScore({ value, className }: { value: number; className?:
     const duration = 500;
     const start = performance.now();
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
       const eased = 1 - Math.pow(1 - t, 3);
       setDisplay(Math.round(from + (to - from) * eased));
       if (t < 1) {

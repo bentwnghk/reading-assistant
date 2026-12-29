@@ -80,8 +80,6 @@ import {
   Flame,
   Coins,
   Stethoscope,
-  Copy,
-  ScrollText,
   Zap,
   XCircle,
   Highlighter,
@@ -115,6 +113,7 @@ import {
   type UsefulLanguageCategory,
 } from "@/constants/languageCheck";
 import RouletteLiveDemo from "./RouletteLiveDemo";
+import BattleLiveDemo from "./BattleLiveDemo";
 
 /* Handwriting face for the essay beats (capture + marking). Declared here
    rather than in layout.tsx so only the landing route downloads it. */
@@ -4971,120 +4970,17 @@ export function GrammarWorkshopMockup() {
   );
 }
 
-/* ── Slide 10. Multiplayer Spelling Battle — Battle Room (compact) ──
-   Tightened remake: room code is an inline chip in the header, players and
-   rules sit side by side, scoring is a row of chips — no full-width blocks,
-   stacked lists or dividers. */
-export function SpellingBattleLobbyMockup() {
-  const players = [
-    { name: "Alice", you: true, host: true, away: false, initials: "AL" },
-    { name: "Bob", you: false, host: false, away: false, initials: "BO" },
-    { name: "Carol", you: false, host: false, away: false, initials: "CA" },
-    { name: "Dave", you: false, host: false, away: true, initials: "DA" },
-  ];
-  const specs = [
-    { k: "Mode", v: "Listen & Type" },
-    { k: "Difficulty", v: "Medium" },
-    { k: "Time/word", v: "20s" },
-    { k: "Words", v: "10" },
-  ];
-  const scoring = [
-    { icon: CheckCircle2, cls: "text-emerald-500", k: "Correct", v: "100 pts" },
-    { icon: Zap, cls: "text-amber-500", k: "Speed", v: "+50" },
-    { icon: Flame, cls: "text-orange-500", k: "Streak", v: "+10–50%" },
-    { icon: Lightbulb, cls: "text-yellow-500", k: "Hints", v: "3 · 10/20/30" },
-    { icon: XCircle, cls: "text-rose-500", k: "Wrong", v: "0" },
-  ];
+/* ── Slide 10. Multiplayer Spelling Battle — LIVE demo ──
+   A scripted autoplay battle (see BattleLiveDemo): the autoplay player
+   listens, types letter by letter, banks wins, drops the classic
+   double-letter miss on "necessary", then claws the lead back on the final
+   word where a clean fast answer crosses the ×3 streak milestone and flips
+   the gold medal. All points follow the authoritative scoring engine — tap
+   the speaker, a hint or Send to step ahead. */
+export function SpellingBattleLiveMockup() {
   return (
     <MockupFrame label="SPELLING BATTLE · Mr.🆖 ProReader">
-      {/* header: title + inline room code + status */}
-      <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <div className="flex items-center gap-1.5">
-          <Swords className="h-4 w-4 text-fuchsia-500" />
-          <span className="font-display text-sm font-semibold text-[var(--lp-ink)]">Battle Room</span>
-        </div>
-        <span
-          title="Share this code with your opponents"
-          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/40 px-2 py-0.5"
-        >
-          <span className="font-mono text-[11px] font-bold tracking-[0.2em] text-[var(--lp-ink)]">ABC123</span>
-          <Copy className="h-3 w-3 text-[var(--lp-ink-soft)]" />
-        </span>
-        <span className="ml-auto rounded-full bg-[var(--lp-rule)]/60 px-2 py-0.5 text-[9px] font-medium text-[var(--lp-ink-soft)]">
-          Waiting
-        </span>
-      </div>
-
-      {/* players + rules side by side */}
-      <div className="grid gap-2 sm:grid-cols-2">
-        {/* players */}
-        <div className="rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/30 p-2">
-          <div className="mb-1.5 flex items-center gap-1.5 text-[var(--lp-ink)]">
-            <Users className="h-3 w-3 text-[var(--lp-ink-soft)]" />
-            <span className="text-[10px] font-medium">Players (4)</span>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {players.map((p) => (
-              <div
-                key={p.name}
-                className={`flex min-w-0 items-center gap-1.5 rounded-md border px-1.5 py-1 ${
-                  p.you ? "border-[var(--lp-accent)]/40 bg-[var(--lp-accent)]/5" : "border-[var(--lp-rule)] bg-[var(--lp-surface)]"
-                }`}
-              >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--lp-accent)]/15 text-[7px] font-bold uppercase text-[var(--lp-accent)]">
-                  {p.initials}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-[9px] font-medium text-[var(--lp-ink)]">{p.name}</span>
-                {p.you && (
-                  <span className="shrink-0 rounded bg-[var(--lp-rule)]/60 px-1 text-[7px] text-[var(--lp-ink-soft)]">you</span>
-                )}
-                {p.away && (
-                  <span className="shrink-0 rounded border border-[var(--lp-rule)] px-1 text-[7px] text-[var(--lp-ink-soft)]">away</span>
-                )}
-                {p.host && <Crown className="h-3 w-3 shrink-0 text-amber-500" />}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* game rules */}
-        <div className="rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/30 p-2">
-          <div className="mb-1.5 flex items-center gap-1.5 text-[var(--lp-ink)]">
-            <ScrollText className="h-3 w-3 text-[var(--lp-ink-soft)]" />
-            <span className="text-[10px] font-medium">Game Rules</span>
-          </div>
-          <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[9px]">
-            {specs.map((s) => (
-              <div key={s.k}>
-                <span className="text-[var(--lp-ink-soft)]">{s.k}: </span>
-                <span className="font-medium text-[var(--lp-ink)]">{s.v}</span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-1.5 flex flex-wrap gap-1">
-            {scoring.map((s) => (
-              <span
-                key={s.k}
-                className="inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] px-1.5 py-0.5 text-[8px]"
-              >
-                <s.icon className={`h-2.5 w-2.5 shrink-0 ${s.cls}`} />
-                <span className="font-medium text-[var(--lp-ink)]">{s.k}</span>
-                <span className="text-[var(--lp-ink-soft)]">· {s.v}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* action buttons */}
-      <div className="mt-2 flex gap-2">
-        <span className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-fuchsia-500 px-3 py-1.5 text-[11px] font-semibold text-white">
-          <Play className="h-3.5 w-3.5" /> Start Battle
-        </span>
-        <span className="inline-flex items-center justify-center rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] px-3 py-1.5 text-[11px] text-[var(--lp-ink-soft)]">
-          Leave
-        </span>
-      </div>
+      <BattleLiveDemo />
     </MockupFrame>
   );
 }
