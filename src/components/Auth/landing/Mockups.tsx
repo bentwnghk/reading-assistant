@@ -114,6 +114,7 @@ import {
   USEFUL_LANGUAGE_STYLES,
   type UsefulLanguageCategory,
 } from "@/constants/languageCheck";
+import RouletteLiveDemo from "./RouletteLiveDemo";
 
 /* Handwriting face for the essay beats (capture + marking). Declared here
    rather than in layout.tsx so only the landing route downloads it. */
@@ -4685,14 +4686,17 @@ export function GrammarRouletteMockup() {
   ];
   return (
     <MockupFrame label="GRAMMAR ROULETTE · Mr.🆖 ProReader">
-      {/* header — back | streak | coins */}
+      {/* header — back | streak | hot-topic | coins (real playing-state layout) */}
       <div className="mb-1.5 flex items-center justify-between">
         <span className="inline-flex items-center gap-1 text-[10px] text-[var(--lp-ink-soft)]">
           <ArrowLeft className="h-3 w-3" /> Back to Games
         </span>
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-0.5 rounded-full bg-orange-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
-            <Flame className="h-2.5 w-2.5" /> ×3
+          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-orange-500">
+            <Flame className="h-3.5 w-3.5" /> 2
+          </span>
+          <span className="inline-flex items-center gap-0.5 rounded-full bg-orange-500 px-2 py-0.5 text-[9px] font-bold text-white">
+            🔥 ×2
           </span>
           <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-600">
             <Coins className="h-3.5 w-3.5" /> 350
@@ -4701,33 +4705,35 @@ export function GrammarRouletteMockup() {
       </div>
       <div className="mb-2 flex items-center justify-between font-mono text-[9px] text-[var(--lp-ink-soft)]">
         <span>10 rounds · 1/10</span>
-        <span className="inline-flex items-center gap-0.5"><Timer className="h-3 w-3" />28s</span>
+        <span className="inline-flex items-center gap-0.5"><Timer className="h-3 w-3" />24s</span>
       </div>
 
-      {/* wheel */}
+      {/* wheel — real geometry: top pointer, 2px white slice strokes, bold
+          labels, landed slice brightened, plain white hub */}
       <div className="relative mx-auto mb-2 h-36 w-36">
-        {/* pointer */}
         <div
-          className="absolute left-1/2 top-0 z-10 -translate-x-1/2"
-          style={{ width: 0, height: 0, borderLeft: "7px solid transparent", borderRight: "7px solid transparent", borderTop: "12px solid var(--lp-accent)" }}
+          className="absolute left-1/2 top-0 z-10 h-0 w-0 -translate-x-1/2"
+          style={{ borderLeft: "8px solid transparent", borderRight: "8px solid transparent", borderTop: "20px solid var(--lp-accent)" }}
         />
-        <svg viewBox="0 0 120 120" className="h-full w-full" role="img" aria-label="Grammar roulette wheel">
+        <svg viewBox="0 0 220 220" className="h-full w-full" role="img" aria-label="Grammar roulette wheel">
           {WHEEL_COLORS.map((color, i) => {
             const start = i * 45;
             const end = start + 45;
             const mid = start + 22.5;
             const toRad = (a: number) => ((a - 90) * Math.PI) / 180;
-            const lx = 60 + 38 * Math.cos(toRad(mid));
-            const ly = 60 + 38 * Math.sin(toRad(mid));
+            const lx = 110 + 65 * Math.cos(toRad(mid));
+            const ly = 110 + 65 * Math.sin(toRad(mid));
+            const isLanded = i === 0; // the wheel just landed on Pres. Perfect
             return (
               <g key={i}>
-                <path d={wheelSlicePath(60, 60, 56, start, end)} fill={color} stroke="#fff" strokeWidth="1" />
+                <path d={wheelSlicePath(110, 110, 100, start, end)} fill={color} stroke="#fff" strokeWidth="2" opacity={isLanded ? 1 : 0.85} />
                 <text
                   x={lx}
                   y={ly}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fontSize="4"
+                  fontSize="6"
+                  fontWeight="600"
                   fill="white"
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
                 >
@@ -4736,17 +4742,16 @@ export function GrammarRouletteMockup() {
               </g>
             );
           })}
-          <circle cx="60" cy="60" r="12" fill="white" stroke="var(--lp-rule)" strokeWidth="1" />
-          <circle cx="60" cy="60" r="3" fill="var(--lp-accent)" />
+          <circle cx="110" cy="110" r="14" fill="white" stroke="var(--lp-stroke)" strokeWidth="2" />
         </svg>
       </div>
 
       {/* landed topic pill */}
       <div className="mb-2 flex justify-center">
-        <span className="rounded-full bg-[#3b82f6] px-3 py-1 text-[10px] font-semibold text-white">Present Perfect 🔥 Hot Topic!</span>
+        <span className="rounded-full bg-[#3b82f6] px-3 py-1 text-[10px] font-semibold text-white">Pres. Perfect 🔥 Hot Topic!</span>
       </div>
 
-      {/* question box */}
+      {/* question box — plain option buttons, correct answer revealed */}
       <div className="rounded-xl border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-2.5">
         <p className="mb-2 text-[11px] font-medium text-[var(--lp-ink)]">Which sentence is correct?</p>
         <div className="space-y-1.5">
@@ -4755,15 +4760,30 @@ export function GrammarRouletteMockup() {
               key={i}
               className={`rounded-lg border px-2.5 py-1.5 text-left text-[10px] ${
                 o.correct
-                  ? "border-green-500 bg-green-50 font-medium text-green-800"
-                  : "border-[var(--lp-rule)] opacity-60 text-[var(--lp-ink-soft)]"
+                  ? "border-green-500 bg-green-50 font-medium text-green-800 dark:bg-green-900/20 dark:text-green-200"
+                  : "border-[var(--lp-rule)] opacity-50 text-[var(--lp-ink-soft)]"
               }`}
             >
-              {String.fromCharCode(65 + i)}. {o.label}
+              {o.label}
             </div>
           ))}
         </div>
       </div>
+    </MockupFrame>
+  );
+}
+
+/* ── Slide 7 (live). Grammar Roulette — the REAL game loop ──
+   A scripted 10-round arcade run on the real rules: 3s wheel spin with the
+   game's slice-alignment math, Hot Topic ×2 streaks, a deliberate miss, the
+   countdown, the result screen — all replaying forever. Visitors can spin and
+   answer themselves; the autoplay steps aside. Pure SVG/CSS (no dynamic
+   import needed). `GrammarRouletteMockup` above remains the no-JS first
+   paint. */
+export function GrammarRouletteLiveMockup() {
+  return (
+    <MockupFrame label="GRAMMAR ROULETTE · Mr.🆖 ProReader">
+      <RouletteLiveDemo />
     </MockupFrame>
   );
 }

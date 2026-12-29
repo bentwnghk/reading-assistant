@@ -43,7 +43,7 @@ import { ABOUT_FEATURES, type AboutFeatureKey } from "@/constants/aboutFeatures"
 import {
   AchievementsMockup,
   CreateOwnListMockup,
-  GrammarRouletteMockup,
+  GrammarRouletteLiveMockup,
   GrammarErrorSurgeryLiveMockup,
   LeaderboardMockup,
   ReadingTestResultsMockup,
@@ -157,7 +157,7 @@ export function FeaturesShowcase() {
 
   const gameViews = [
     { key: "spelling", label: t("landing.v2.playground.panels.games.views.spelling"), node: <SpellingListenTypeMockup /> },
-    { key: "roulette", label: t("landing.v2.playground.panels.games.views.roulette"), node: <GrammarRouletteMockup /> },
+    { key: "roulette", label: t("landing.v2.playground.panels.games.views.roulette"), node: <GrammarRouletteLiveMockup /> },
     { key: "surgery", label: t("landing.v2.playground.panels.games.views.surgery"), node: <GrammarErrorSurgeryLiveMockup /> },
     { key: "battle", label: t("landing.v2.playground.panels.games.views.battle"), node: <SpellingBattleLobbyMockup /> },
   ];
