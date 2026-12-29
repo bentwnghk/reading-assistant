@@ -2921,8 +2921,9 @@ export function AssignmentDetailMockup() {
         </ul>
       </div>
 
-      {/* ── roster table (8 sortable columns, faithful header labels) ── */}
-      <div className="mt-1.5 overflow-hidden rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)]">
+      {/* ── roster table (8 sortable columns, faithful header labels) — scrolls
+          horizontally on narrow screens, like the real /assignments/[id] page ── */}
+      <div className="mt-1.5 overflow-x-auto rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)]">
         <table className="w-full border-collapse text-[var(--lp-ink)]">
           <thead>
             <tr className="border-b border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/40 text-[7px] uppercase tracking-wide text-[var(--lp-ink-soft)]">

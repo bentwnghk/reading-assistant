@@ -666,7 +666,7 @@ export function LandingPage() {
 
             <div className="mt-12 rounded-[32px] border-2 border-[#15213b] bg-[var(--lp-paper)] p-4 text-[var(--lp-ink)] shadow-[8px_8px_0_0_var(--lp-board-shadow)] sm:p-6 lg:p-8">
               <div className="grid items-start gap-6 lg:grid-cols-2">
-                <div className="rounded-3xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] p-4 shadow-[5px_5px_0_0_var(--lp-shadow)] sm:p-5">
+                <div className="min-w-0 rounded-3xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] p-4 shadow-[5px_5px_0_0_var(--lp-shadow)] sm:p-5">
                   <div className="mb-4 flex items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#15213b] bg-[var(--lp-lime)] text-[#15213b]">
                       <ClipboardList className="h-5 w-5" aria-hidden="true" />
@@ -687,7 +687,7 @@ export function LandingPage() {
                   />
                 </div>
 
-                <div className="rounded-3xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] p-4 shadow-[5px_5px_0_0_var(--lp-shadow)] sm:p-5">
+                <div className="min-w-0 rounded-3xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] p-4 shadow-[5px_5px_0_0_var(--lp-shadow)] sm:p-5">
                   <div className="mb-4 flex items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#15213b] bg-[var(--lp-yellow)] text-[#15213b]">
                       <BarChart3 className="h-5 w-5" aria-hidden="true" />
