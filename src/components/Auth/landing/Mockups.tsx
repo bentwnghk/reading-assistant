@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence, useInView, useReducedMotion } from "motion/react";
 import { Kalam } from "next/font/google";
 import {
@@ -4623,6 +4624,24 @@ export function GrammarErrorSurgeryMockup() {
         </div>
       </div>
     </MockupFrame>
+  );
+}
+
+/* ── Slide 8 (live). Error Surgery — the REAL Three.js operating theatre ──
+   The game's own `SurgeryScene` runs a scripted autoplay loop you can also tap
+   into (see SurgeryLiveTheatre.tsx). Three.js is loaded on demand so the
+   landing bundle never carries it; while the chunk loads — and on devices
+   without WebGL — the static mockup above stands in. */
+const SurgeryLiveTheatre = dynamic(() => import("./SurgeryLiveTheatre"), {
+  ssr: false,
+  loading: () => <GrammarErrorSurgeryMockup />,
+});
+
+export function GrammarErrorSurgeryLiveMockup() {
+  return (
+    <Suspense fallback={<GrammarErrorSurgeryMockup />}>
+      <SurgeryLiveTheatre fallback={<GrammarErrorSurgeryMockup />} />
+    </Suspense>
   );
 }
 
