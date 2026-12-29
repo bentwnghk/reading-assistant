@@ -68,7 +68,7 @@ describe("LandingPage — Tactile Ink & Play", () => {
     expect(screen.getByRole("img", { name: /Mind map: The Myth of Recycling/i })).toBeTruthy();
     expect(
       screen.getByRole("img", { name: /AI-generated infographic poster for The Myth of Recycling/i }).getAttribute("alt"),
-    ).toContain("Costly & Inefficient");
+    ).toContain("critics' concerns");
     expect(screen.getByText("Genre-matched · Infographic poster")).toBeTruthy();
   });
 

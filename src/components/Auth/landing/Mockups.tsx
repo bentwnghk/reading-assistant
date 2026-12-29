@@ -5042,10 +5042,10 @@ function CefrHighlightPanel({ compact = false }: { compact?: boolean }) {
        Overstated Environmental Benefits (4 leaves)
        Political and Social Pressure    (4 leaves)
        What Actually Works              (4 leaves)
-   Below it sits the companion AI visualization: an infographic poster whose
-   style is auto-picked from the passage's genre (argumentative / expository →
-   infographic poster, per generateVisualizationPrompt). The poster reuses the
-   mind map's four branch colours, so the two visuals read as one set. */
+   Below it sits the companion AI visualization: an authentic poster generated
+   from the passage with the app's generateVisualizationPrompt — it reads the
+   genre (argumentative / expository → infographic poster) and asks for a
+   vivid, picture-led educational image covering the same four branches. */
 export function UnderstandMindMapMockup() {
   // Branch palette: red, amber, violet, emerald
   const BRANCHES = [
@@ -5231,7 +5231,7 @@ export function UnderstandMindMapMockup() {
         <div className="overflow-hidden rounded-xl border border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/40 p-3">
           <Image
             src="/landing/recycling-infographic.png"
-            alt="AI-generated infographic poster for The Myth of Recycling — Costly & Inefficient, Overstated Benefits, Political Pressure, What Actually Works"
+            alt="AI-generated infographic poster for The Myth of Recycling — critics' concerns, environmental re-evaluation, and what actually works"
             width={1376}
             height={768}
             sizes="(min-width: 1024px) 700px, 92vw"
