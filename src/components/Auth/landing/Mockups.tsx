@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { motion, AnimatePresence, useInView, useReducedMotion } from "motion/react";
 import { Kalam } from "next/font/google";
 import {
@@ -5033,13 +5034,18 @@ function CefrHighlightPanel({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/* ── Slide 1. Mind map — left-to-right, 4 branches with sub-leaves ──
-   Based on the Mermaid mindmap:
+/* ── Slide 1. Mind map + genre-matched AI visualization ──
+   The mind map (left-to-right, 4 branches with sub-leaves) is based on the
+   Mermaid mindmap:
      root((The Myth of Recycling))
        Costly and Inefficient          (3 leaves)
        Overstated Environmental Benefits (4 leaves)
        Political and Social Pressure    (4 leaves)
-       What Actually Works              (4 leaves) */
+       What Actually Works              (4 leaves)
+   Below it sits the companion AI visualization: an infographic poster whose
+   style is auto-picked from the passage's genre (argumentative / expository →
+   infographic poster, per generateVisualizationPrompt). The poster reuses the
+   mind map's four branch colours, so the two visuals read as one set. */
 export function UnderstandMindMapMockup() {
   // Branch palette: red, amber, violet, emerald
   const BRANCHES = [
@@ -5100,7 +5106,7 @@ export function UnderstandMindMapMockup() {
   const BRANCH_RIGHT = BRANCH_X + BRANCH_W;
 
   return (
-    <MockupFrame label="MIND MAP · Mr.🆖 ProReader">
+    <MockupFrame label="MIND MAP & AI VISUALIZATION · Mr.🆖 ProReader">
       {/* toolbar row — EN toggle · Download · Regenerate */}
       <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-[var(--lp-rule)] pb-3">
         <Brain className="h-4 w-4 text-[var(--lp-accent)]" />
@@ -5205,6 +5211,33 @@ export function UnderstandMindMapMockup() {
             Recycling
           </text>
         </svg>
+      </div>
+
+      {/* AI visualization — the genre-matched companion to the mind map.
+          Style auto-picked from the passage's genre (argumentative → infographic poster). */}
+      <div className="mt-4 border-t border-[var(--lp-rule)] pt-3">
+        <div className="mb-2.5 flex flex-wrap items-center gap-2">
+          <ImageIcon className="h-4 w-4 text-[var(--lp-accent)]" />
+          <span className="font-display text-sm font-semibold text-[var(--lp-ink)]">
+            AI Visualization
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-md border border-[var(--lp-accent)]/40 bg-[var(--lp-accent)]/10 px-2 py-1 text-[10px] font-semibold text-[var(--lp-accent)]">
+            <Sparkles className="h-3 w-3" /> Genre-matched · Infographic poster
+          </span>
+          <span className="ml-auto inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] px-2 py-1 text-[10px] text-[var(--lp-ink-soft)]">
+            <Download className="h-3 w-3" /> PNG
+          </span>
+        </div>
+        <div className="overflow-hidden rounded-xl border border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/40 p-3">
+          <Image
+            src="/landing/recycling-infographic.png"
+            alt="AI-generated infographic poster for The Myth of Recycling — Costly & Inefficient, Overstated Benefits, Political Pressure, What Actually Works"
+            width={1376}
+            height={768}
+            sizes="(min-width: 1024px) 700px, 92vw"
+            className="h-auto w-full rounded-lg"
+          />
+        </div>
       </div>
     </MockupFrame>
   );
