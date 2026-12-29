@@ -4898,6 +4898,179 @@ function TextDifficultyBar() {
   );
 }
 
+/* Shared expanded Text Difficulty header + result cards — the same panel as
+   above in its expanded state ("Show" already pressed). The 3 DifficultyCards
+   (Original / Adapted / Simplified) mirror DifficultyCard in
+   TextDifficultyAnalyzer.tsx: CEFR badge, words, sentences, avg sentence
+   length, Flesch Reading Ease and the HK grade equivalent. */
+function TextDifficultyResults() {
+  const cards = [
+    {
+      title: "Original",
+      cefr: "B2",
+      cefrCls: "bg-orange-200 text-orange-900 dark:bg-orange-800 dark:text-orange-100",
+      words: 96, sentences: 4, avgLen: 24.0, flesch: 49.5, grade: "S5",
+    },
+    {
+      title: "Adapted",
+      cefr: "B1",
+      cefrCls: "bg-amber-200 text-amber-900 dark:bg-amber-800 dark:text-amber-100",
+      words: 88, sentences: 6, avgLen: 14.7, flesch: 71.3, grade: "S2",
+    },
+    {
+      title: "Simplified",
+      cefr: "A2",
+      cefrCls: "bg-green-200 text-green-900 dark:bg-green-800 dark:text-green-100",
+      words: 52, sentences: 8, avgLen: 6.5, flesch: 88.4, grade: "P6",
+    },
+  ];
+
+  return (
+    <>
+      {/* panel header — title + analyze + "Hide" (cards are visible) */}
+      <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-[var(--lp-rule)] pb-3">
+        <BarChart3 className="h-4 w-4 text-[var(--lp-ink-soft)]" />
+        <span className="font-display text-sm font-semibold text-[var(--lp-ink)]">Text Difficulty Analysis</span>
+        <span className="ml-auto inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] px-2 py-1 text-[10px] text-[var(--lp-ink)]">
+          <Gauge className="h-3 w-3" /> Analyze
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-md bg-[var(--lp-accent)] px-2 py-1 text-[10px] font-medium text-white">
+          <EyeOff className="h-3 w-3" /> Hide
+        </span>
+      </div>
+
+      {/* 3 DifficultyCards in a row */}
+      <div className="mb-4 grid grid-cols-3 gap-2">
+        {cards.map((c) => (
+          <div
+            key={c.title}
+            className="rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-2.5"
+          >
+            <p className="mb-2 border-b border-[var(--lp-rule)] pb-1.5 text-center text-[10px] font-medium text-[var(--lp-ink)]">
+              {c.title}
+            </p>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-[var(--lp-ink-soft)]">CEFR</span>
+                <span className={`rounded px-1.5 py-0.5 text-[9px] font-medium ${c.cefrCls}`}>{c.cefr}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-[var(--lp-ink-soft)]">Words</span>
+                <span className="text-[10px] text-[var(--lp-ink)]">{c.words}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-[var(--lp-ink-soft)]">Sentences</span>
+                <span className="text-[10px] text-[var(--lp-ink)]">{c.sentences}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-[var(--lp-ink-soft)]">Avg len</span>
+                <span className="text-[10px] text-[var(--lp-ink)]">{c.avgLen}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-[var(--lp-ink-soft)]">Flesch</span>
+                <span className="text-[10px] text-[var(--lp-ink)]">{c.flesch}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-[var(--lp-ink-soft)]">Grade</span>
+                <span className="text-[10px] text-[var(--lp-ink)]">{c.grade}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/* Shared CEFR Word Highlight panel — mirrors CefrTextHighlighter: legend of
+   clickable CEFR level chips + colour-coded text body. `compact` clamps the
+   body to ~2 lines so the panel can ride along in the Level & readability
+   slide without stretching the mockup (Slide 3 keeps the full max-h-48). */
+function CefrHighlightPanel({ compact = false }: { compact?: boolean }) {
+  // CEFR legend counts (only highlight B1+ in the mockup)
+  const cefrLegend = [
+    { level: "A1", count: 14, dot: "bg-cyan-500" },
+    { level: "A2", count: 22, dot: "bg-green-500" },
+    { level: "B1", count: 31, dot: "bg-amber-500" },
+    { level: "B2", count: 18, dot: "bg-orange-500" },
+    { level: "C1", count: 8, dot: "bg-red-500" },
+    { level: "C2", count: 3, dot: "bg-purple-500" },
+  ];
+
+  return (
+    <div className="rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <div className="flex items-center gap-1.5">
+          <Highlighter className="h-3.5 w-3.5 text-[var(--lp-ink-soft)]" />
+          <span className="text-[11px] font-medium text-[var(--lp-ink)]">CEFR Word Highlight</span>
+        </div>
+        <span className="inline-flex items-center gap-1 rounded-md bg-[var(--lp-accent)] px-2 py-1 text-[10px] font-medium text-white">
+          <X className="h-3 w-3" /> Hide
+        </span>
+      </div>
+
+      {/* legend — clickable CEFR level chips */}
+      <div className="mb-3 flex flex-wrap gap-1.5 border-b border-[var(--lp-rule)] pb-2">
+        {cefrLegend.map((c) => (
+          <span
+            key={c.level}
+            className="inline-flex items-center gap-1 text-[9px] text-[var(--lp-ink)]"
+          >
+            <span className={`h-2.5 w-2.5 rounded ${c.dot}`} />
+            <span className="font-medium">{c.level}</span>
+            <span className="text-[var(--lp-ink-soft)]">({c.count})</span>
+          </span>
+        ))}
+      </div>
+
+      {/* highlighted text body — 2 paragraphs with CEFR-colored words */}
+      <div
+        className={`space-y-2 overflow-hidden text-[10px] leading-relaxed text-[var(--lp-ink)] ${
+          compact ? "max-h-8" : "max-h-48"
+        }`}
+      >
+        <p>
+          I{" "}
+          <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">presented</span>{" "}
+          plenty of{" "}
+          <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">evidence</span>{" "}
+          that{" "}
+          <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">recycling</span>{" "}
+          was{" "}
+          <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">costly</span>{" "}
+          and{" "}
+          <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">inefficient</span>
+          , but its{" "}
+          <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">defenders</span>{" "}
+          said that it was{" "}
+          <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">unfair</span>{" "}
+          to rush to{" "}
+          <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">judgment</span>
+          . They{" "}
+          <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">predicted</span>{" "}
+          it would{" "}
+          <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">flourish</span>{" "}
+          as the industry{" "}
+          <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">matured</span>
+          .
+        </p>
+        <p>
+          <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">Critics</span>
+          , however, were not{" "}
+          <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">convinced</span>
+          . They pointed to{" "}
+          <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">studies</span>{" "}
+          showing that collecting and{" "}
+          <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">reprocessing</span>{" "}
+          waste often consumed more{" "}
+          <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">energy</span>{" "}
+          than it saved.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /* ── Slide 1. Mind map — left-to-right, 4 branches with sub-leaves ──
    Based on the Mermaid mindmap:
      root((The Myth of Recycling))
@@ -5312,13 +5485,21 @@ export function UnderstandOriginalMockup() {
   );
 }
 
-/* ── Slide 5. Text Analysis — Adapted tab ── */
+/* ── Slide 5. Text Analysis — Adapted tab ──
+   The difficulty panel above the tabs is shown EXPANDED, with the analysis
+   results and a compact CEFR Word Highlight preview visible (as if
+   "Show"/"Analyze" was already pressed). Both text bodies are height-clamped
+   so the mockup stays compact. */
 export function UnderstandAdaptedMockup() {
   return (
     <MockupFrame label="TEXT ANALYSIS · Mr.🆖 ProReader">
       <TextAnalysisHeader />
-      <TextDifficultyBar />
-      <TextAnalysisTabs active="adapted" />
+      <TextDifficultyResults />
+      <CefrHighlightPanel compact />
+
+      <div className="mt-3">
+        <TextAnalysisTabs active="adapted" />
+      </div>
 
       {/* control row — Regenerate (student age) */}
       <div className="mb-3 flex items-center justify-end gap-1.5">
@@ -5327,8 +5508,9 @@ export function UnderstandAdaptedMockup() {
         </span>
       </div>
 
-      {/* adapted text body — 2 paragraphs, plain (no highlights by default) */}
-      <div className="space-y-3">
+      {/* adapted text body — 2 paragraphs, plain (no highlights by default),
+          clamped to ~4 lines so the added panels don't stretch the slide */}
+      <div className="max-h-20 space-y-3 overflow-hidden">
         <p className="text-[11px] leading-relaxed text-[var(--lp-ink)]">
           {UNDERSTAND_PARAGRAPHS.adapted[0]}
         </p>
@@ -5380,162 +5562,11 @@ export function UnderstandSimplifiedMockup() {
    Adaptation section, above the three text tabs (see AdaptedText.tsx) —
    mocked here with the section header above and the tab strip below. */
 export function UnderstandDifficultyMockup() {
-  // 3 DifficultyCards (Original / Adapted / Simplified) — mirrors
-  // DifficultyCard in TextDifficultyAnalyzer.tsx
-  const cards = [
-    {
-      title: "Original",
-      cefr: "B2",
-      cefrCls: "bg-orange-200 text-orange-900 dark:bg-orange-800 dark:text-orange-100",
-      words: 96, sentences: 4, avgLen: 24.0, flesch: 49.5, grade: "S5",
-    },
-    {
-      title: "Adapted",
-      cefr: "B1",
-      cefrCls: "bg-amber-200 text-amber-900 dark:bg-amber-800 dark:text-amber-100",
-      words: 88, sentences: 6, avgLen: 14.7, flesch: 71.3, grade: "S2",
-    },
-    {
-      title: "Simplified",
-      cefr: "A2",
-      cefrCls: "bg-green-200 text-green-900 dark:bg-green-800 dark:text-green-100",
-      words: 52, sentences: 8, avgLen: 6.5, flesch: 88.4, grade: "P6",
-    },
-  ];
-
-  // CEFR legend counts (only highlight B1+ in the mockup)
-  const cefrLegend = [
-    { level: "A1", count: 14, dot: "bg-cyan-500" },
-    { level: "A2", count: 22, dot: "bg-green-500" },
-    { level: "B1", count: 31, dot: "bg-amber-500" },
-    { level: "B2", count: 18, dot: "bg-orange-500" },
-    { level: "C1", count: 8, dot: "bg-red-500" },
-    { level: "C2", count: 3, dot: "bg-purple-500" },
-  ];
-
   return (
     <MockupFrame label="TEXT ANALYSIS · Mr.🆖 ProReader">
       <TextAnalysisHeader />
-
-      {/* header — title + analyze + hide/show cards toggle */}
-      <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-[var(--lp-rule)] pb-3">
-        <BarChart3 className="h-4 w-4 text-[var(--lp-ink-soft)]" />
-        <span className="font-display text-sm font-semibold text-[var(--lp-ink)]">Text Difficulty Analysis</span>
-        <span className="ml-auto inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] px-2 py-1 text-[10px] text-[var(--lp-ink)]">
-          <Gauge className="h-3 w-3" /> Analyze
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-md bg-[var(--lp-accent)] px-2 py-1 text-[10px] font-medium text-white">
-          <EyeOff className="h-3 w-3" /> Hide
-        </span>
-      </div>
-
-      {/* 3 DifficultyCards in a row */}
-      <div className="mb-4 grid grid-cols-3 gap-2">
-        {cards.map((c) => (
-          <div
-            key={c.title}
-            className="rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-2.5"
-          >
-            <p className="mb-2 border-b border-[var(--lp-rule)] pb-1.5 text-center text-[10px] font-medium text-[var(--lp-ink)]">
-              {c.title}
-            </p>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">CEFR</span>
-                <span className={`rounded px-1.5 py-0.5 text-[9px] font-medium ${c.cefrCls}`}>{c.cefr}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">Words</span>
-                <span className="text-[10px] text-[var(--lp-ink)]">{c.words}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">Sentences</span>
-                <span className="text-[10px] text-[var(--lp-ink)]">{c.sentences}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">Avg len</span>
-                <span className="text-[10px] text-[var(--lp-ink)]">{c.avgLen}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">Flesch</span>
-                <span className="text-[10px] text-[var(--lp-ink)]">{c.flesch}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">Grade</span>
-                <span className="text-[10px] text-[var(--lp-ink)]">{c.grade}</span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* CEFR Word Highlight panel — mirrors CefrTextHighlighter */}
-      <div className="rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <Highlighter className="h-3.5 w-3.5 text-[var(--lp-ink-soft)]" />
-            <span className="text-[11px] font-medium text-[var(--lp-ink)]">CEFR Word Highlight</span>
-          </div>
-          <span className="inline-flex items-center gap-1 rounded-md bg-[var(--lp-accent)] px-2 py-1 text-[10px] font-medium text-white">
-            <X className="h-3 w-3" /> Hide
-          </span>
-        </div>
-
-        {/* legend — clickable CEFR level chips */}
-        <div className="mb-3 flex flex-wrap gap-1.5 border-b border-[var(--lp-rule)] pb-2">
-          {cefrLegend.map((c) => (
-            <span
-              key={c.level}
-              className="inline-flex items-center gap-1 text-[9px] text-[var(--lp-ink)]"
-            >
-              <span className={`h-2.5 w-2.5 rounded ${c.dot}`} />
-              <span className="font-medium">{c.level}</span>
-              <span className="text-[var(--lp-ink-soft)]">({c.count})</span>
-            </span>
-          ))}
-        </div>
-
-        {/* highlighted text body — 2 paragraphs with CEFR-colored words */}
-        <div className="max-h-48 space-y-2 overflow-hidden text-[10px] leading-relaxed text-[var(--lp-ink)]">
-          <p>
-            I{" "}
-            <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">presented</span>{" "}
-            plenty of{" "}
-            <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">evidence</span>{" "}
-            that{" "}
-            <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">recycling</span>{" "}
-            was{" "}
-            <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">costly</span>{" "}
-            and{" "}
-            <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">inefficient</span>
-            , but its{" "}
-            <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">defenders</span>{" "}
-            said that it was{" "}
-            <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">unfair</span>{" "}
-            to rush to{" "}
-            <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">judgment</span>
-            . They{" "}
-            <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">predicted</span>{" "}
-            it would{" "}
-            <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">flourish</span>{" "}
-            as the industry{" "}
-            <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">matured</span>
-            .
-          </p>
-          <p>
-            <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">Critics</span>
-            , however, were not{" "}
-            <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">convinced</span>
-            . They pointed to{" "}
-            <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">studies</span>{" "}
-            showing that collecting and{" "}
-            <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">reprocessing</span>{" "}
-            waste often consumed more{" "}
-            <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">energy</span>{" "}
-            than it saved.
-          </p>
-        </div>
-      </div>
+      <TextDifficultyResults />
+      <CefrHighlightPanel />
 
       {/* the three text tabs follow below the difficulty panel */}
       <div className="mt-3">
