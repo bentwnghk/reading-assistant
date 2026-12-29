@@ -17,6 +17,7 @@ import {
   Check,
   CheckCircle2,
   ClipboardList,
+  FileDown,
   FileText,
   Gamepad2,
   Globe,
@@ -55,7 +56,10 @@ import {
   AssignmentsListMockup,
   CaptureComprehendMockup,
   LanguageCheckAssessmentMockup,
+  LanguageCheckClassReportMockup,
   LanguageCheckEnhancedMockup,
+  LanguageCheckFollowUpMockup,
+  LanguageCheckPriorityHandoutMockup,
   LanguageCheckResultsMockup,
   LanguageCheckTranscribeMockup,
   LearnLessonMockup,
@@ -298,6 +302,7 @@ export function LandingPage() {
     t("landing.v2.loop.steps", { returnObjects: true }),
   );
   const classroomBullets = asArray<string>(t("landing.classrooms.bullets", { returnObjects: true }));
+  const wordChecklist = asArray<string>(t("landing.v2.classrooms.wordChecklist", { returnObjects: true }));
   const stepStyles = [
     { bg: "bg-[var(--lp-lime)]", icon: Camera },
     { bg: "bg-[var(--lp-yellow)]", icon: Bot },
@@ -665,7 +670,55 @@ export function LandingPage() {
             </div>
 
             <div className="mt-12 rounded-[32px] border-2 border-[#15213b] bg-[var(--lp-paper)] p-4 text-[var(--lp-ink)] shadow-[8px_8px_0_0_var(--lp-board-shadow)] sm:p-6 lg:p-8">
-              <div className="grid items-start gap-6 lg:grid-cols-2">
+              {/* ── Word export hero: every teaching material downloads as .docx ── */}
+              <div className="overflow-hidden rounded-3xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] p-4 shadow-[5px_5px_0_0_var(--lp-shadow)] sm:p-5 lg:p-6">
+                <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#15213b] bg-[var(--lp-lime)] text-[#15213b]">
+                        <FileDown className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#15213b] bg-[var(--lp-yellow)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-[#15213b]">
+                        <FileText className="h-3 w-3" aria-hidden="true" />
+                        {t("landing.v2.classrooms.wordBadge")}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 text-balance font-display text-xl font-bold leading-tight tracking-tight sm:text-2xl">
+                      {t("landing.v2.classrooms.wordTitle")}
+                    </h3>
+                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--lp-ink-soft)]">
+                      {t("landing.v2.classrooms.wordLede")}
+                    </p>
+                    <ul className="mt-4 space-y-2">
+                      {wordChecklist.map((item) => (
+                        <li
+                          key={item}
+                          className="flex items-start gap-2 text-xs font-medium leading-snug text-[var(--lp-ink)] sm:text-sm"
+                        >
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--lp-accent)]" aria-hidden="true" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-4 flex items-start gap-2 text-xs font-semibold leading-snug text-[var(--lp-ink-soft)]">
+                      <FileDown className="mt-0.5 h-4 w-4 shrink-0 text-[var(--lp-accent)]" aria-hidden="true" />
+                      {t("landing.v2.classrooms.wordFootnote")}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <PreviewSwitcher
+                      ariaLabel={t("landing.v2.classrooms.wordLabel")}
+                      items={[
+                        { label: t("landing.v2.classrooms.wordReportTab"), node: <LanguageCheckClassReportMockup /> },
+                        { label: t("landing.v2.classrooms.wordWorksheetTab"), node: <LanguageCheckFollowUpMockup /> },
+                        { label: t("landing.v2.classrooms.wordHandoutTab"), node: <LanguageCheckPriorityHandoutMockup /> },
+                      ]}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
                 <div className="min-w-0 rounded-3xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] p-4 shadow-[5px_5px_0_0_var(--lp-shadow)] sm:p-5">
                   <div className="mb-4 flex items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#15213b] bg-[var(--lp-lime)] text-[#15213b]">

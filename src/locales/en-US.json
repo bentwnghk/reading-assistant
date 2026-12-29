@@ -701,6 +701,21 @@
       },
       "classrooms": {
         "badge": "For teachers, classes & schools",
+        "wordBadge": "Editable Word (.docx)",
+        "wordTitle": "From lesson to printable in one tap.",
+        "wordLede": "When the marking's done, your materials are already written. The class report, tomorrow's fix-it worksheet, per-student handouts, pre-writing packs, reading tests, vocabulary quizzes and glossaries all download as editable Word files — answer keys included.",
+        "wordReportTab": "Class report",
+        "wordWorksheetTab": "Follow-up worksheet",
+        "wordHandoutTab": "Student handout",
+        "wordLabel": "Word export previews",
+        "wordChecklist": [
+          "Class Assessment Report — criterion findings, common mistakes and differentiation groups",
+          "Fix-it follow-up worksheets built from the class's own mistakes",
+          "A student handout for every teaching priority — notes, task, exercises, answers",
+          "Pre-writing worksheets per topic — student version plus the teacher's answer key",
+          "Reading tests, vocabulary quizzes, glossaries, adapted texts & corrected essays"
+        ],
+        "wordFootnote": "Every file is an editable Word document — tweak it, share it with a colleague, print it for class.",
         "assignmentsCaption": "Give every student a clean working copy, track submissions and spot who needs help before marking piles up.",
         "insightsCaption": "Turn reading tests, grammar games, vocabulary and writing work into class-wide views you can filter and export.",
         "listTab": "Assignments",
@@ -874,10 +889,12 @@
     "classrooms": {
       "eyebrow": "For classrooms & schools",
       "title": "Everything a teacher needs to run with it.",
-      "intro": "From a shared text repository to live class dashboards, every teaching tool lives in one place — so you spend less time juggling apps and more time with your students.",
+      "intro": "From a shared text repository to live class dashboards — and one-tap Word downloads for every worksheet, handout, test and report — every teaching tool lives in one place, so you spend less time juggling apps and more time with your students.",
       "bullets": [
         "Upload texts and share them with your classes or school",
         "Share curated vocabulary & review lists with students",
+        "Download worksheets, handouts & tests as editable Word files",
+        "Every Word export ships with its own answer key",
         "Export detailed Excel reports in one click",
         "Manage students, classes & monitor leaderboards"
       ],

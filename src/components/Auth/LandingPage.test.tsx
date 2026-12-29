@@ -99,6 +99,25 @@ describe("LandingPage — Tactile Ink & Play", () => {
     expect(screen.getByText(en.header.about.faqs.q14.q)).toBeTruthy();
   });
 
+  it("shows the Word-export hero in the teacher section and switches its Word previews", async () => {
+    render(<LandingPage />);
+    expect(screen.getByText("From lesson to printable in one tap.")).toBeTruthy();
+
+    const reportButton = screen.getByRole("button", { name: "Class report" });
+    expect(reportButton.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Follow-up worksheet" }));
+    await waitFor(() => {
+      expect(screen.getByText("FOLLOW-UP EXERCISE · WORD")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Student handout" }));
+    await waitFor(() => {
+      expect(screen.getByText("STUDENT HANDOUT · WORD")).toBeTruthy();
+    });
+    expect(screen.getByRole("button", { name: "Student handout" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("triggers Google sign-in from the hero CTA", () => {
     render(<LandingPage />);
     const buttons = screen.getAllByRole("button", { name: /Sign in with Google/i });
