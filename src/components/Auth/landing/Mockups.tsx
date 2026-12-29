@@ -5035,8 +5035,9 @@ function CefrHighlightPanel({ compact = false }: { compact?: boolean }) {
 }
 
 /* ── Slide 1. Mind map + genre-matched AI visualization ──
-   The mind map (left-to-right, 4 branches with sub-leaves) is based on the
-   Mermaid mindmap:
+   The mind map (radial — root at the centre, the app's default Mermaid
+   `mindmap` layout — with 4 branches and sub-leaves fanning out to both
+   sides) is based on the Mermaid mindmap:
      root((The Myth of Recycling))
        Costly and Inefficient          (3 leaves)
        Overstated Environmental Benefits (4 leaves)
@@ -5047,63 +5048,69 @@ function CefrHighlightPanel({ compact = false }: { compact?: boolean }) {
    genre (argumentative / expository → infographic poster) and asks for a
    vivid, picture-led educational image covering the same four branches. */
 export function UnderstandMindMapMockup() {
-  // Branch palette: red, amber, violet, emerald
+  // Branch palette: red, amber, violet, emerald — two branches fan out to
+  // each side of the central root (radial, like the app's Mermaid view).
   const BRANCHES = [
     {
       label: "Costly & Inefficient",
       color: "#EF4444",
       leafFill: "#FEE2E2",
-      centerY: 45,
+      side: "left",
+      centerY: 52,
       leaves: [
-        { text: "More expensive than landfills", y: 29 },
-        { text: "Material prices have plummeted", y: 45 },
-        { text: "Companies shutting down plants", y: 61 },
+        { text: "More expensive than landfills", y: 35 },
+        { text: "Material prices have plummeted", y: 52 },
+        { text: "Companies shutting down plants", y: 69 },
       ],
     },
     {
       label: "Overstated Benefits",
       color: "#F59E0B",
       leafFill: "#FEF3C7",
-      centerY: 135,
+      side: "right",
+      centerY: 52,
       leaves: [
-        { text: "Plastic recycling: little impact", y: 111 },
-        { text: "40,000 bottles offset one flight", y: 127 },
-        { text: "Rinsing bottles adds emissions", y: 143 },
-        { text: "90% benefits from few materials", y: 159 },
+        { text: "Plastic recycling: little impact", y: 25 },
+        { text: "40,000 bottles offset one flight", y: 43 },
+        { text: "Rinsing bottles adds emissions", y: 61 },
+        { text: "90% benefits from few materials", y: 79 },
       ],
     },
     {
       label: "Political Pressure",
       color: "#8B5CF6",
       leafFill: "#EDE9FE",
-      centerY: 225,
+      side: "left",
+      centerY: 204,
       leaves: [
-        { text: "Recycling seen as morality", y: 201 },
-        { text: "Zero-waste goals unrealistic", y: 217 },
-        { text: "National rate has stagnated", y: 233 },
-        { text: "Rich vs low-income areas", y: 249 },
+        { text: "Recycling seen as morality", y: 177 },
+        { text: "Zero-waste goals unrealistic", y: 195 },
+        { text: "National rate has stagnated", y: 213 },
+        { text: "Rich vs low-income areas", y: 231 },
       ],
     },
     {
       label: "What Actually Works",
       color: "#10B981",
       leafFill: "#D1FAE5",
-      centerY: 315,
+      side: "right",
+      centerY: 204,
       leaves: [
-        { text: "Paper, cardboard, aluminum", y: 291 },
-        { text: "Landfills capture methane", y: 307 },
-        { text: "Modern incinerators are clean", y: 323 },
-        { text: "Most else not worth it", y: 339 },
+        { text: "Paper, cardboard, aluminum", y: 177 },
+        { text: "Landfills capture methane", y: 195 },
+        { text: "Modern incinerators are clean", y: 213 },
+        { text: "Most else not worth it", y: 231 },
       ],
     },
   ];
 
-  // SVG layout constants
-  const ROOT_CX = 48, ROOT_CY = 180, ROOT_R = 26;
-  const BRANCH_X = 142, BRANCH_W = 106, BRANCH_H = 16;
-  const LEAF_X = 298, LEAF_W = 138, LEAF_H = 12;
-  const ROOT_RIGHT = ROOT_CX + ROOT_R;
-  const BRANCH_RIGHT = BRANCH_X + BRANCH_W;
+  // SVG layout constants — radial (root at the centre): a wide, short canvas
+  // with the branches on both sides, so the mockup takes less vertical space.
+  const ROOT_CX = 235, ROOT_CY = 128, ROOT_R = 26;
+  const BRANCH_W = 86, BRANCH_H = 14;
+  const LEAF_W = 104, LEAF_H = 12;
+  const BRANCH_LEFT_X = 116, BRANCH_RIGHT_X = 268;
+  const LEAF_LEFT_X = 4, LEAF_RIGHT_X = 362;
 
   return (
     <MockupFrame label="MIND MAP & AI VISUALIZATION · Mr.🆖 ProReader">
@@ -5120,38 +5127,46 @@ export function UnderstandMindMapMockup() {
       </div>
 
       <div className="rounded-xl border border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/40 p-3">
-        <svg viewBox="0 0 440 360" className="w-full" role="img" aria-label="Mind map: The Myth of Recycling">
+        <svg viewBox="0 0 470 256" className="w-full" role="img" aria-label="Mind map: The Myth of Recycling">
           {/* ── connectors: root → branches (curved, colored per branch) ── */}
-          {BRANCHES.map((b) => (
-            <path
-              key={`rc-${b.label}`}
-              d={`M ${ROOT_RIGHT} ${ROOT_CY} Q ${(ROOT_RIGHT + BRANCH_X) / 2} ${b.centerY} ${BRANCH_X} ${b.centerY}`}
-              stroke={b.color}
-              strokeWidth="1.2"
-              fill="none"
-            />
-          ))}
+          {BRANCHES.map((b) => {
+            const sx = b.side === "left" ? ROOT_CX - 19 : ROOT_CX + 19;
+            const sy = b.centerY < ROOT_CY ? ROOT_CY - 19 : ROOT_CY + 19;
+            const ex = b.side === "left" ? BRANCH_LEFT_X + BRANCH_W : BRANCH_RIGHT_X;
+            return (
+              <path
+                key={`rc-${b.label}`}
+                d={`M ${sx} ${sy} Q ${(sx + ex) / 2} ${b.centerY} ${ex} ${b.centerY}`}
+                stroke={b.color}
+                strokeWidth="1.2"
+                fill="none"
+              />
+            );
+          })}
 
           {/* ── connectors: branches → leaves (curved, colored per branch) ── */}
-          {BRANCHES.map((b) =>
-            b.leaves.map((leaf, li) => (
+          {BRANCHES.map((b) => {
+            const bx = b.side === "left" ? BRANCH_LEFT_X : BRANCH_RIGHT_X + BRANCH_W;
+            const lx = b.side === "left" ? LEAF_LEFT_X + LEAF_W : LEAF_RIGHT_X;
+            return b.leaves.map((leaf, li) => (
               <path
                 key={`bc-${b.label}-${li}`}
-                d={`M ${BRANCH_RIGHT} ${b.centerY} Q ${(BRANCH_RIGHT + LEAF_X) / 2} ${leaf.y} ${LEAF_X} ${leaf.y}`}
+                d={`M ${bx} ${b.centerY} Q ${(bx + lx) / 2} ${leaf.y} ${lx} ${leaf.y}`}
                 stroke={b.color}
                 strokeWidth="0.8"
                 fill="none"
               />
-            )),
-          )}
+            ));
+          })}
 
           {/* ── leaves (lighter tints, dark text) ── */}
-          {BRANCHES.map((b) =>
-            b.leaves.map((leaf, li) => (
+          {BRANCHES.map((b) => {
+            const lx = b.side === "left" ? LEAF_LEFT_X : LEAF_RIGHT_X;
+            return b.leaves.map((leaf, li) => (
               <g key={`l-${b.label}-${li}`}>
-                <rect x={LEAF_X} y={leaf.y - LEAF_H / 2} width={LEAF_W} height={LEAF_H} rx="2" fill={b.leafFill} />
+                <rect x={lx} y={leaf.y - LEAF_H / 2} width={LEAF_W} height={LEAF_H} rx="2" fill={b.leafFill} />
                 <text
-                  x={LEAF_X + LEAF_W / 2}
+                  x={lx + LEAF_W / 2}
                   y={leaf.y}
                   textAnchor="middle"
                   dominantBaseline="central"
@@ -5162,29 +5177,32 @@ export function UnderstandMindMapMockup() {
                   {leaf.text}
                 </text>
               </g>
-            )),
-          )}
+            ));
+          })}
 
           {/* ── branches (medium fills, white text) ── */}
-          {BRANCHES.map((b) => (
-            <g key={`b-${b.label}`}>
-              <rect x={BRANCH_X} y={b.centerY - BRANCH_H / 2} width={BRANCH_W} height={BRANCH_H} rx="3" fill={b.color} />
-              <text
-                x={BRANCH_X + BRANCH_W / 2}
-                y={b.centerY}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize="7"
-                fontWeight="600"
-                fill="white"
-                style={{ fontFamily: "var(--font-sans), sans-serif" }}
-              >
-                {b.label}
-              </text>
-            </g>
-          ))}
+          {BRANCHES.map((b) => {
+            const bx = b.side === "left" ? BRANCH_LEFT_X : BRANCH_RIGHT_X;
+            return (
+              <g key={`b-${b.label}`}>
+                <rect x={bx} y={b.centerY - BRANCH_H / 2} width={BRANCH_W} height={BRANCH_H} rx="3" fill={b.color} />
+                <text
+                  x={bx + BRANCH_W / 2}
+                  y={b.centerY}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize="7"
+                  fontWeight="600"
+                  fill="white"
+                  style={{ fontFamily: "var(--font-sans), sans-serif" }}
+                >
+                  {b.label}
+                </text>
+              </g>
+            );
+          })}
 
-          {/* ── root (circle, indigo) ── */}
+          {/* ── root (circle, indigo — centred like the Mermaid view) ── */}
           <circle cx={ROOT_CX} cy={ROOT_CY} r={ROOT_R} fill="#5C6BC0" />
           <text
             x={ROOT_CX}

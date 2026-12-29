@@ -149,8 +149,9 @@ type Transform = { tx: number; ty: number; s: number };
 
 /** Interactive left-to-right mind-map tree. The canvas is pannable (drag),
  *  zoomable (wheel / buttons), branches are collapsible (toggle button), and
- *  clicking a node zooms to it. Visual design mirrors the Chapter 02 landing
- *  mockup (`UnderstandMindMapMockup`) and NotebookLM. */
+ *  clicking a node zooms to it. Node styling mirrors the Chapter 02 landing
+ *  mockup (`UnderstandMindMapMockup`, which shows the default radial Mermaid
+ *  view) and NotebookLM. */
 export default function MindMapView({ data }: { data: MindMapData }) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
