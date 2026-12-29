@@ -107,6 +107,7 @@ import {
   Bookmark,
   AlarmClock,
   Wand2,
+  type LucideIcon,
 } from "lucide-react";
 import {
   USEFUL_LANGUAGE_CATEGORIES,
@@ -4232,28 +4233,52 @@ export function FlashcardBackMockup() {
   );
 }
 
-/* Shared header for the spelling slides — counter · streak · hint · timer + bar */
-function SpellingHeader({ mode }: { mode: string }) {
+/* Shared header for the spelling slides — counter · streak · hint · timer + bar.
+   Every number is a prop with these static defaults, so the Listen & Type demo
+   can drive them live while Fill Blanks / Scramble render exactly as before. */
+function SpellingHeader({
+  mode,
+  counter = "3 / 10",
+  streak = 4,
+  hints = 3,
+  seconds = 18,
+  progressPct = 30,
+}: {
+  mode: string;
+  counter?: string;
+  streak?: number;
+  hints?: number;
+  seconds?: number;
+  progressPct?: number;
+}) {
+  // Timer colour mirrors the real game's timerColor (≤3s red, ≤7s yellow).
+  const timerCls = seconds <= 3 ? "text-red-500" : seconds <= 7 ? "text-yellow-500" : "";
   return (
     <>
       <div className="mb-1.5 flex items-center justify-between text-[11px]">
         <div className="flex items-center gap-2 text-[var(--lp-ink-soft)]">
-          <span>3 / 10</span>
+          <span>{counter}</span>
           <span className="inline-flex items-center gap-0.5 font-semibold text-orange-500">
-            <Flame className="h-3.5 w-3.5 animate-pulse" />4
+            <Flame className="h-3.5 w-3.5 animate-pulse" />
+            {streak}
           </span>
         </div>
         <div className="flex items-center gap-2 text-[var(--lp-ink-soft)]">
           <span className="inline-flex items-center gap-0.5">
-            <Lightbulb className="h-3.5 w-3.5" />3
+            <Lightbulb className="h-3.5 w-3.5" />
+            {hints}
           </span>
-          <span className="inline-flex items-center gap-0.5">
-            <Timer className="h-3.5 w-3.5" />18s
+          <span className={`inline-flex items-center gap-0.5 ${timerCls}`}>
+            <Timer className="h-3.5 w-3.5" />
+            {seconds}s
           </span>
         </div>
       </div>
       <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--lp-rule)]">
-        <div className="h-full rounded-full bg-[var(--lp-accent)]" style={{ width: "30%" }} />
+        <div
+          className="h-full rounded-full bg-[var(--lp-accent)] transition-[width] duration-500"
+          style={{ width: `${progressPct}%` }}
+        />
       </div>
       <div className="mb-2 text-center">
         <span className="rounded-full bg-[var(--lp-rule)]/60 px-2 py-0.5 text-[10px] text-[var(--lp-ink-soft)]">{mode}</span>
@@ -4263,37 +4288,240 @@ function SpellingHeader({ mode }: { mode: string }) {
 }
 
 /* Shared bottom score row for the spelling slides */
-function SpellingScoreRow() {
+function SpellingScoreRow({ score = 340, streak = 4 }: { score?: number; streak?: number }) {
   return (
     <div className="mt-3 flex items-center justify-center gap-2 text-[11px] text-[var(--lp-ink-soft)]">
       <span>Score:</span>
-      <span className="font-semibold text-[var(--lp-ink)]">340</span>
+      <span className="font-semibold tabular-nums text-[var(--lp-ink)]">{score}</span>
       <span className="text-[var(--lp-rule)]">|</span>
       <Flame className="h-3.5 w-3.5 text-orange-500" />
-      <span className="font-semibold text-[var(--lp-ink)]">4</span>
+      <span className="font-semibold tabular-nums text-[var(--lp-ink)]">{streak}</span>
     </div>
   );
 }
 
-/* ── Slide 3. Spelling — Listen & Type ── */
+/* ── Slide 3. Spelling — Listen & Type ──
+   A self-playing round loop that mirrors the real VocabularySpelling game:
+   the word is SPOKEN (never shown), a hint tap reveals one letter, the answer
+   is typed into the password-style box (dots — so classmates can't copy it),
+   and a correct answer resolves the dots in green with the floating point
+   breakdown. The header and score track the round like the real game: a
+   hint-aided answer carries the −10 hint penalty, then a clean answer earns
+   the gold "Perfect!" badge. Reduced motion renders the settled
+   just-answered beat with no clock. */
+const LT_TICK_MS = 100; // demo clock resolution
+const LT_ROUND_MS = 7400; // one word → listen, hint, type, feedback
+const LT_LISTEN_END_MS = 1500; // the word is being spoken
+const LT_HINT_AT_MS = 1600; // hint tapped — letter pops in
+const LT_TYPE_START_MS = 2200; // dots start landing in the answer box
+const LT_TYPE_STEP_MS = 280; // per-letter typing rhythm
+const LT_SUBMIT_MS = 4400; // answer locked in — feedback + point popup
+const LT_POPUP_END_MS = 6900; // point popup dismissed
+const LT_SETTLED_MS = 5000; // reduced-motion still: solved, popup visible
+
+const LT_DEMO_ROUNDS: {
+  word: string;
+  hintIndex: number; // -1 → round played without hints (row stays empty)
+  awarded: number;
+  perfect?: boolean;
+  breakdown: { key: string; label: string; cls: string; Icon?: LucideIcon }[];
+}[] = [
+  {
+    // Hint-aided answer — mirrors the real scoring: base + time + streak,
+    // minus the hint cost, and a hint-aided answer never gets "Perfect!".
+    word: "physics",
+    hintIndex: 1,
+    awarded: 150,
+    breakdown: [
+      { key: "base", label: "+100", cls: "bg-[var(--lp-cta)] text-white" },
+      { key: "time", label: "+50", cls: "bg-sky-500 text-white", Icon: Zap },
+      { key: "streak", label: "+10", cls: "bg-orange-500 text-white", Icon: Flame },
+      { key: "hint", label: "−10", cls: "bg-[var(--lp-paper-2)] text-[var(--lp-ink-soft)]", Icon: Lightbulb },
+    ],
+  },
+  {
+    // Clean fast answer — no hints, full bonuses, gold Perfect! badge.
+    word: "biology",
+    hintIndex: -1,
+    awarded: 160,
+    perfect: true,
+    breakdown: [
+      { key: "base", label: "+100", cls: "bg-[var(--lp-cta)] text-white" },
+      { key: "time", label: "+50", cls: "bg-sky-500 text-white", Icon: Zap },
+      { key: "streak", label: "+10", cls: "bg-orange-500 text-white", Icon: Flame },
+    ],
+  },
+];
+
 export function SpellingListenTypeMockup() {
+  const reduceMotion = useReducedMotion();
+  const [elapsed, setElapsed] = useState(0);
+
+  // Demo clock — one self-playing round after another. Reduced motion skips
+  // the clock entirely and renders the settled beat (same convention as the
+  // hero beats' instant reveal).
+  useEffect(() => {
+    if (reduceMotion) return;
+    const id = setInterval(() => setElapsed((e) => e + LT_TICK_MS), LT_TICK_MS);
+    return () => clearInterval(id);
+  }, [reduceMotion]);
+
+  const clock = reduceMotion ? LT_SETTLED_MS : elapsed;
+  const round = Math.floor(clock / LT_ROUND_MS) % LT_DEMO_ROUNDS.length;
+  const t = clock % LT_ROUND_MS;
+  const cfg = LT_DEMO_ROUNDS[round];
+
+  const isListening = t < LT_LISTEN_END_MS;
+  const hintRevealed = cfg.hintIndex >= 0 && t >= LT_HINT_AT_MS;
+  const dots =
+    t >= LT_TYPE_START_MS
+      ? Math.min(cfg.word.length, 1 + Math.floor((t - LT_TYPE_START_MS) / LT_TYPE_STEP_MS))
+      : 0;
+  const solved = t >= LT_SUBMIT_MS;
+  const popup = solved && t < LT_POPUP_END_MS;
+
+  // Live header/score state — advances the moment the answer lands, exactly
+  // like the real game's feedback phase. Timer freezes at submit.
+  const hintsUsedBefore = LT_DEMO_ROUNDS.slice(0, round).reduce((n, r) => n + (r.hintIndex >= 0 ? 1 : 0), 0);
+  const score =
+    340 + LT_DEMO_ROUNDS.slice(0, round).reduce((n, r) => n + r.awarded, 0) + (solved ? cfg.awarded : 0);
+  const counter = 3 + round + (solved ? 1 : 0);
+  const streak = 4 + round + (solved ? 1 : 0);
+  const seconds = 18 - Math.floor(Math.min(t, LT_SUBMIT_MS) / 1000);
+  const fast = { duration: reduceMotion ? 0 : 0.25, ease: "easeOut" as const };
+
   return (
     <MockupFrame label="SPELLING · Mr.🆖 ProReader">
-      <SpellingHeader mode="Listen & Type" />
-      <div className="rounded-xl border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-4">
+      <SpellingHeader
+        mode="Listen & Type"
+        counter={`${counter} / 10`}
+        streak={streak}
+        hints={3 - hintsUsedBefore - (hintRevealed ? 1 : 0)}
+        seconds={seconds}
+        progressPct={counter * 10}
+      />
+      <div className="relative rounded-xl border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-4">
+        {/* Floating point breakdown — mirrors the real PointPopup (GameFx.tsx) */}
+        <AnimatePresence>
+          {popup && (
+            <motion.div
+              key={`pp-${round}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={fast}
+              className="pointer-events-none absolute right-3 top-3 z-10 flex flex-col items-end gap-1"
+              aria-hidden="true"
+            >
+              {cfg.perfect && (
+                <motion.span
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ ...fast, delay: reduceMotion ? 0 : 0.18 }}
+                  className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-950 shadow-md"
+                >
+                  Perfect!
+                </motion.span>
+              )}
+              {cfg.breakdown.map((item, i) => (
+                <motion.span
+                  key={item.key}
+                  initial={{ opacity: 0, x: 10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ ...fast, delay: reduceMotion ? 0 : 0.1 + i * 0.12 }}
+                  className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-md ${item.cls}`}
+                >
+                  {item.Icon && <item.Icon className="h-3 w-3" />}
+                  {item.label}
+                </motion.span>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div className="flex flex-col items-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--lp-accent)]/10">
+          {/* The word is only ever SPOKEN — speaker button with a playing pulse
+              and a tiny "now playing" equalizer while the audio runs */}
+          <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[var(--lp-accent)]/10">
+            {isListening && !reduceMotion && (
+              <span className="absolute inset-0 animate-ping rounded-full bg-[var(--lp-accent)]/25" aria-hidden="true" />
+            )}
             <Volume2 className="h-7 w-7 text-[var(--lp-accent)]" />
+            {isListening && !reduceMotion && (
+              <span className="absolute -right-1.5 -top-1.5 flex items-end gap-[2px]" aria-hidden="true">
+                {[0, 1, 2].map((i) => (
+                  <motion.span
+                    key={i}
+                    className="h-3 w-[3px] origin-bottom rounded-full bg-[var(--lp-accent)]"
+                    animate={{ scaleY: [0.35, 1, 0.55, 0.9, 0.35] }}
+                    transition={{ duration: 0.85, repeat: Infinity, delay: i * 0.14, ease: "easeInOut" }}
+                  />
+                ))}
+              </span>
+            )}
           </span>
           <p className="mt-2 text-[11px] text-[var(--lp-ink-soft)]">Click to hear the word</p>
-          {/* hint-revealed letters */}
-          <p className="mt-2 font-mono text-base tracking-[0.3em] text-[var(--lp-ink)]">_ h _ _ _ _</p>
-          <div className="mt-3 w-full rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/40 px-3 py-2.5 text-center text-sm text-[var(--lp-ink-soft)]">
-            Type the word you hear...
+
+          {/* Hint-revealed letters — the real game's `_ h _ _ _ _ _` row.
+              Fixed height keeps the card steady in hint-free rounds. */}
+          <div className="mt-2 flex h-6 items-center justify-center gap-[0.55em] font-mono text-base">
+            {cfg.hintIndex >= 0
+              ? cfg.word.split("").map((ch, i) =>
+                  i === cfg.hintIndex && hintRevealed ? (
+                    <motion.span
+                      key={`${round}-hint`}
+                      initial={{ scale: 0, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: "spring", stiffness: 500, damping: 22 }}
+                      className="text-[var(--lp-ink)]"
+                    >
+                      {ch}
+                    </motion.span>
+                  ) : (
+                    <span key={`${round}-blank-${i}`} className="text-[var(--lp-rule)]">
+                      _
+                    </span>
+                  ),
+                )
+              : null}
+          </div>
+
+          {/* Password-style answer box — dots while typing (anti-copy, like the
+              real game), resolving to the word in green on a correct answer */}
+          <div
+            className={`mt-2 w-full rounded-lg border px-3 py-2.5 text-center text-sm transition-colors duration-200 ${
+              solved
+                ? "border-emerald-500 bg-emerald-500/10"
+                : dots > 0
+                  ? "border-[var(--lp-accent)] ring-2 ring-[var(--lp-accent)]/25"
+                  : "border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/40"
+            }`}
+          >
+            {solved ? (
+              <motion.span
+                key={`${round}-solved`}
+                initial={{ opacity: 0, y: 2 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...fast, duration: reduceMotion ? 0 : 0.2 }}
+                className="font-semibold tracking-wide text-emerald-600 dark:text-emerald-400"
+              >
+                {cfg.word}
+              </motion.span>
+            ) : dots > 0 ? (
+              <span className="font-mono tracking-[0.35em] text-[var(--lp-ink)]">
+                {"•".repeat(dots)}
+                <span
+                  className="ml-px inline-block h-3 w-px animate-pulse bg-[var(--lp-ink)] align-middle"
+                  aria-hidden="true"
+                />
+              </span>
+            ) : (
+              <span className="text-[var(--lp-ink-soft)]">Type the word you hear...</span>
+            )}
           </div>
         </div>
       </div>
-      <SpellingScoreRow />
+      <SpellingScoreRow score={score} streak={streak} />
     </MockupFrame>
   );
 }
