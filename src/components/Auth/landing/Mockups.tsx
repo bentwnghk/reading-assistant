@@ -107,6 +107,11 @@ import {
   AlarmClock,
   Wand2,
 } from "lucide-react";
+import {
+  USEFUL_LANGUAGE_CATEGORIES,
+  USEFUL_LANGUAGE_STYLES,
+  type UsefulLanguageCategory,
+} from "@/constants/languageCheck";
 
 /* Handwriting face for the essay beats (capture + marking). Declared here
    rather than in layout.tsx so only the landing route downloads it. */
@@ -6204,27 +6209,248 @@ export function LanguageCheckAssessmentMockup() {
   );
 }
 
-/* ── 06 · 3b. WRITING ASSESSMENT — Enhanced Essays tab (faithful) ──
-   Mirrors EnhancedEssayPanel.tsx on the results view's third tab: the amber
-   gradient panel with the light/heavy SegmentedTabs switcher, the version
-   description and the enhanced essay text. Nothing generates until the user
-   presses the button (students get one generation per essay). */
+/* ── 06 · 3b. WRITING ASSESSMENT — Enhanced Essays tab + useful-language
+   highlights (faithful) ──
+   Mirrors EnhancedEssayPanel.tsx with the highlights switched on
+   (UsefulLanguageView): the amber gradient panel, the light/heavy switcher,
+   the amber "Highlights on" toggle, the Learning Note legend, then the essay
+   carrying both highlight layers — a tint for words/phrases, an underline for
+   sentence patterns/grammar — with an open popover on highlight ① and the
+   study-note cards beside it. Each version has its own highlights, exactly
+   like the real panel. */
+
+/* Useful-language data + helpers for the Enhanced Essays mockup. Styles and
+   legend order import the canonical USEFUL_LANGUAGE_STYLES /
+   USEFUL_LANGUAGE_CATEGORIES (src/constants/languageCheck.ts) so the mockup
+   cannot drift from the real highlights. */
+type UlVersion = "light" | "heavy";
+
+type UlItem = {
+  cat: UsefulLanguageCategory;
+  phrase: string;
+  pos?: string;
+  syll?: string;
+  meaning: string;
+  pattern?: string;
+  tip: string;
+  example: string;
+};
+
+const UL_LABELS: Record<UsefulLanguageCategory, string> = {
+  vocabulary: "Vocabulary",
+  expression: "Phrases & Expressions",
+  pattern: "Sentence Patterns",
+  grammar: "Grammar Structures",
+};
+
+/* One study-note set per version — every phrase is an exact substring of that
+   version's essay, mirroring how anchorUsefulLanguage() pins the real items.
+   The marked paragraphs below hand-split the same copy. */
+const UL_ITEMS: Record<UlVersion, UlItem[]> = {
+  light: [
+    {
+      cat: "expression",
+      phrase: "hundreds of years",
+      meaning:
+        "A very long time — stresses that something outlasts the people who threw it away.",
+      tip: "Quantify long durations instead of writing “a very very long time”.",
+      example: "These bottles can drift in the sea for hundreds of years.",
+    },
+    {
+      cat: "vocabulary",
+      phrase: "landfills",
+      pos: "noun",
+      syll: "land·fills",
+      meaning: "Places where rubbish is buried in the ground.",
+      tip: "A precise topic word for pollution essays — stronger than “a big hole for rubbish”.",
+      example: "Hong Kong’s remaining landfills will be full within a decade.",
+    },
+    {
+      cat: "pattern",
+      phrase: "When people have to pay, they will",
+      pattern: "When + present simple, … will + verb",
+      meaning: "Links a condition to its future result in one flowing sentence.",
+      tip: "Use the present tense after “when”, even for future meaning.",
+      example: "When fees rise, families will rethink every purchase.",
+    },
+    {
+      cat: "expression",
+      phrase: "think twice",
+      meaning: "To consider something carefully before deciding — warns of consequences.",
+      tip: "Pair it with “before + -ing”: think twice before taking more bags.",
+      example: "Shoppers think twice before buying bottled drinks.",
+    },
+    {
+      cat: "grammar",
+      phrase: "more bags than they need",
+      meaning: "Comparative “more + noun + than + clause” — comparing amounts.",
+      tip: "Keep both halves parallel: more bags than they need.",
+      example: "The office printed more copies than were needed.",
+    },
+  ],
+  heavy: [
+    {
+      cat: "pattern",
+      phrase: "It is widely acknowledged that",
+      pattern: "It is widely acknowledged that + clause",
+      meaning: "States a view as common ground, without saying who holds it.",
+      tip: "Vary the adverb: widely / generally / often acknowledged.",
+      example: "It is widely acknowledged that exercise aids concentration.",
+    },
+    {
+      cat: "vocabulary",
+      phrase: "persists",
+      pos: "verb",
+      syll: "per·sists",
+      meaning: "Continues to exist for a long time despite efforts to stop it.",
+      tip: "Upgrades “stays / remains” in cause-and-effect writing.",
+      example: "The habit of single-use plastic persists in many cities.",
+    },
+    {
+      cat: "expression",
+      phrase: "worse still",
+      meaning: "Introduces an even more serious point — a formal “even worse”.",
+      tip: "Front position, set off by commas: “…, worse still, …”.",
+      example: "The waste is never collected; worse still, it is burned in the open.",
+    },
+    {
+      cat: "grammar",
+      phrase: "Being made to pay",
+      meaning: "Passive gerund opener (“being + past participle”) — the citizen is acted upon.",
+      tip: "Follow it with the consequence: “Being made to pay, customers would…”.",
+      example: "Being reminded daily, students soon formed the habit.",
+    },
+    {
+      cat: "expression",
+      phrase: "give customers pause for thought",
+      meaning: "To make someone stop and think carefully about what they are doing.",
+      tip: "Use for policies: “would give + person + pause for thought”.",
+      example: "The fuel levy gave drivers pause for thought.",
+    },
+  ],
+};
+
+/* Inline highlight — mirrors UsefulLanguageView's marks: a tint for the
+   lexical layer, an underline for the structural layer, with the superscript
+   number at the highlight's end. */
+function UlMark({
+  cat,
+  n,
+  active = false,
+  children,
+}: {
+  cat: UsefulLanguageCategory;
+  n: number;
+  active?: boolean;
+  children: React.ReactNode;
+}) {
+  const structural = USEFUL_LANGUAGE_STYLES[cat].layer === "structural";
+  return (
+    <span
+      className={`box-decoration-clone ${
+        structural ? "pb-0.5" : ""
+      } ${USEFUL_LANGUAGE_STYLES[cat].mark} ${
+        active ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : ""
+      }`}
+    >
+      {children}
+      <sup className="ml-0.5 text-[0.6em] font-semibold opacity-80">({n})</sup>
+    </span>
+  );
+}
+
+/* Legend chip — mirrors the UsefulLanguageView legend buttons (dot + label +
+   count), drawn statically for the mockup. */
+function UlLegendChip({
+  cat,
+  count,
+}: {
+  cat: UsefulLanguageCategory;
+  count: number;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border bg-card px-2 py-0.5 text-[9px] text-[var(--lp-ink)]">
+      <span className={`h-2 w-2 rounded-full ${USEFUL_LANGUAGE_STYLES[cat].dot}`} />
+      <span>{UL_LABELS[cat]}</span>
+      <span className="font-semibold tabular-nums text-muted-foreground">{count}</span>
+    </span>
+  );
+}
+
+/* Study-note card — mirrors the UsefulLanguageView note list items. */
+function UlNote({
+  n,
+  item,
+  active = false,
+  cropped = false,
+}: {
+  n: number;
+  item: UlItem;
+  active?: boolean;
+  cropped?: boolean;
+}) {
+  const style = USEFUL_LANGUAGE_STYLES[item.cat];
+  return (
+    <li
+      className={`shrink-0 overflow-hidden rounded-xl border border-l-4 bg-card p-2.5 shadow-sm transition-all ${style.border} ${
+        active ? "ring-2 ring-primary" : ""
+      }`}
+      style={cropped ? { maxHeight: "2.6rem" } : undefined}
+    >
+      <span className="flex items-center gap-1.5 text-[9px] text-muted-foreground">
+        <span className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
+        <span className="min-w-0 flex-1 truncate">
+          {n} · {UL_LABELS[item.cat]}
+        </span>
+      </span>
+      <p className="mt-1 text-[11px] font-semibold text-[var(--lp-ink)]" lang="en">
+        {item.phrase}
+      </p>
+      {(item.pos || item.syll) && (
+        <p className="mt-0.5 text-[8.5px] text-muted-foreground" lang="en">
+          {[item.pos, item.syll].filter(Boolean).join(" · ")}
+        </p>
+      )}
+      <p className="mt-1 text-[9.5px] leading-snug">{item.meaning}</p>
+      {item.pattern && (
+        <div className="mt-1.5">
+          <p className="text-[8px] font-bold uppercase tracking-wider text-muted-foreground">
+            Pattern
+          </p>
+          <p className="mt-0.5 rounded-md bg-muted px-1.5 py-0.5 text-[9.5px] font-medium text-[var(--lp-ink)]" lang="en">
+            {item.pattern}
+          </p>
+        </div>
+      )}
+      <div className="mt-1.5">
+        <p className="text-[8px] font-bold uppercase tracking-wider text-muted-foreground">
+          Why learn it
+        </p>
+        <p className="mt-0.5 text-[9.5px] leading-snug">{item.tip}</p>
+      </div>
+      <div className="mt-1.5">
+        <p className="text-[8px] font-bold uppercase tracking-wider text-muted-foreground">
+          Another example
+        </p>
+        <p className="mt-0.5 text-[9.5px] italic leading-snug" lang="en">
+          {item.example}
+        </p>
+      </div>
+    </li>
+  );
+}
+
 export function LanguageCheckEnhancedMockup() {
   // Interactive so the landing page can actually flip between the versions.
-  const [version, setVersion] = useState<"light" | "heavy">("light");
-  const lightText = `Everyone knows that plastic takes hundreds of years to break down. In Hong Kong, millions of plastic bottles are thrown away every day, and most of them end up in landfills or in the sea.
-
-First, the government should introduce a levy on plastic bags. When people have to pay, they will think twice before taking more bags than they need.`;
-  const heavyText = `It is widely acknowledged that plastic persists in our environment for centuries. In Hong Kong, millions of plastic bottles are discarded every single day — the majority of them destined for overflowing landfills or, worse still, our fragile marine ecosystems.
-
-To begin with, the government should introduce a levy on plastic bags. Being made to pay, even a little, would give customers pause for thought before taking more bags than they genuinely need.`;
+  const [version, setVersion] = useState<UlVersion>("light");
   const descriptions = {
     light:
       "Polishing and minor corrections: fixes slips, typos, awkward phrasing and punctuation while keeping your own voice, sentence structures and ideas.",
     heavy:
       "Upgraded language, variety and sophistication: advanced vocabulary, varied sentence structures and stronger transitions toward HKDSE Level 5**.",
   } as const;
-  const text = version === "light" ? lightText : heavyText;
+  const items = UL_ITEMS[version];
+  const first = items[0];
 
   return (
     <MockupFrame label="WRITING ASSESSMENT · Mr.🆖 ProReader">
@@ -6283,7 +6509,7 @@ To begin with, the government should introduce a levy on plastic bags. Being mad
             </span>
           </div>
 
-          {/* Light / Heavy switcher + "Use as reading text" + version description */}
+          {/* Light / Heavy switcher + "Highlights on" + "Use as reading text" */}
           <div className="mt-2.5 flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex w-fit gap-1 rounded-lg bg-muted p-1">
@@ -6302,18 +6528,114 @@ To begin with, the government should introduce a levy on plastic bags. Being mad
                   </button>
                 ))}
               </div>
-              <span className="inline-flex items-center rounded-md border px-2 py-1 text-[10px] font-medium text-[var(--lp-ink)]">
-                <BookOpen className="mr-1 h-3 w-3" />
-                Use as reading text
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {/* The useful-language toggle in its ON state — the amber
+                    active styling of EnhancedEssayPanel.tsx */}
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-500 bg-amber-100 px-2 py-1 text-[10px] font-medium text-[var(--lp-ink)] dark:bg-amber-950">
+                  <Highlighter className="h-3 w-3" />
+                  Highlights on
+                </span>
+                <span className="inline-flex items-center rounded-md border px-2 py-1 text-[10px] font-medium text-[var(--lp-ink)]">
+                  <BookOpen className="mr-1 h-3 w-3" />
+                  Use as reading text
+                </span>
+              </div>
             </div>
             <p className="text-[9px] text-muted-foreground">{descriptions[version]}</p>
 
-            {/* The enhanced essay text */}
-            <div className="rounded-xl border bg-card p-3">
-              <p className="whitespace-pre-wrap text-[9.5px] leading-relaxed text-[var(--lp-ink)]">
-                {text}
-              </p>
+            {/* Learning Note legend — mirrors UsefulLanguageView's legend */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-0.5 text-[8px] font-bold uppercase tracking-wider text-muted-foreground">
+                Learning Note
+              </span>
+              {USEFUL_LANGUAGE_CATEGORIES.map((cat) => (
+                <UlLegendChip
+                  key={cat}
+                  cat={cat}
+                  count={items.filter((i) => i.cat === cat).length}
+                />
+              ))}
+              <span className="text-[8px] text-muted-foreground">
+                Tap a highlight to see its note.
+              </span>
+              <span className="ml-auto inline-flex items-center gap-1 rounded-md border bg-card px-2 py-1 text-[10px] font-medium text-[var(--lp-ink)]">
+                <ListPlus className="h-3 w-3" />
+                Add to new review list
+              </span>
+            </div>
+
+            {/* Highlighted essay (left) + study-note cards (right) */}
+            <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_40%]">
+              <div className="min-w-0 rounded-xl border bg-card p-3">
+                <div className="relative pt-[8.5rem]">
+                  {/* Open popover anchored above highlight ① */}
+                  <div className="absolute inset-x-2 top-0 z-20 rounded-xl border bg-popover p-2.5 text-popover-foreground shadow-xl">
+                    <p className="text-[9px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
+                      {UL_LABELS[first.cat]}{" "}
+                      <span className="font-semibold text-indigo-400">(1)</span>
+                    </p>
+                    <p className="mt-1.5 text-[10px] leading-snug">{first.meaning}</p>
+                    {first.pattern && (
+                      <div className="mt-1.5 rounded-lg bg-muted px-2 py-1 text-[10px]" lang="en">
+                        <span className="font-semibold">{first.pattern}</span>
+                      </div>
+                    )}
+                    <p className="mt-1.5 text-[10px] leading-snug">
+                      <span className="font-semibold">Why learn it: </span>
+                      {first.tip}
+                    </p>
+                    <span
+                      className={`absolute bottom-[-4px] ${
+                        version === "light" ? "left-[10.5rem]" : "left-1.5"
+                      } h-2 w-2 rotate-45 border-b border-r border-border bg-popover`}
+                    />
+                  </div>
+
+                  {/* The enhanced essay with both highlight layers — a tint for
+                      words/phrases, an underline for patterns/grammar */}
+                  <p
+                    className="whitespace-pre-wrap break-words text-[10px] leading-[1.9] text-[var(--lp-ink)]"
+                    lang="en"
+                  >
+                    {version === "light" ? (
+                      <>
+                        Everyone knows that plastic takes{" "}
+                        <UlMark cat="expression" n={1} active>hundreds of years</UlMark> to break
+                        down. In Hong Kong, millions of plastic bottles are thrown away every day,
+                        and most of them end up in{" "}
+                        <UlMark cat="vocabulary" n={2}>landfills</UlMark> or in the sea.
+                        {"\n\n"}
+                        First, the government should introduce a levy on plastic bags.{" "}
+                        <UlMark cat="pattern" n={3}>When people have to pay, they will</UlMark>{" "}
+                        <UlMark cat="expression" n={4}>think twice</UlMark> before taking{" "}
+                        <UlMark cat="grammar" n={5}>more bags than they need</UlMark>.
+                      </>
+                    ) : (
+                      <>
+                        <UlMark cat="pattern" n={1} active>It is widely acknowledged that</UlMark>{" "}
+                        plastic <UlMark cat="vocabulary" n={2}>persists</UlMark> in our environment
+                        for centuries. In Hong Kong, millions of plastic bottles are discarded every
+                        single day — the majority of them destined for overflowing landfills or,{" "}
+                        <UlMark cat="expression" n={3}>worse still</UlMark>, our fragile marine
+                        ecosystems.
+                        {"\n\n"}
+                        To begin with, the government should introduce a levy on plastic bags.{" "}
+                        <UlMark cat="grammar" n={4}>Being made to pay</UlMark>, even a little, would{" "}
+                        <UlMark cat="expression" n={5}>give customers pause for thought</UlMark>{" "}
+                        before taking more bags than they genuinely need.
+                      </>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              {/* Study-note cards — ① open (matches the popover), ② full, ③ cropped */}
+              <ol className="flex min-w-0 flex-col gap-2">
+                {items.slice(0, 2).map((item, i) => (
+                  <UlNote key={item.phrase} n={i + 1} item={item} active={i === 0} />
+                ))}
+                <UlNote n={3} item={items[2]} cropped />
+              </ol>
             </div>
           </div>
         </div>
