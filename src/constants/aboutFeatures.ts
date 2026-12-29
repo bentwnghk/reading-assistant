@@ -3,8 +3,9 @@
  *
  * Rendered by BOTH the About dialog (src/components/Internal/Header.tsx) and
  * the landing page's FeaturesShowcase (src/components/Auth/landing/
- * FeaturesShowcase.tsx) — the two surfaces must show the same cards in the
- * same order with the same emojis. Add a new card HERE (plus its
+ * FeaturesShowcase.tsx) — both map this array in the same order for the same
+ * cards and i18n text (the About dialog shows `emoji`, while the landing page
+ * pairs each key with a vector icon). Add a new card HERE (plus its
  * `header.about.features.<key>.{title,desc}` entries in BOTH
  * src/locales/en-US.json and src/locales/zh-HK.json) and every surface
  * updates together. Never hand-list the cards in a component again.

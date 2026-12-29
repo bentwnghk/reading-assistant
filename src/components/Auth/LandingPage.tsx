@@ -1,106 +1,76 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState } from "react";
+import Image from "next/image";
 import { signIn } from "next-auth/react";
+import { useTheme } from "next-themes";
 import { useTranslation } from "react-i18next";
-import { useSettingStore } from "@/store/setting";
-import locales from "@/constants/locales";
-import { resolveLanguagePreference } from "@/utils/i18n";
-import { motion, AnimatePresence, useInView } from "motion/react";
-import { ArrowRight, ArrowDown, Globe, Check, Plus, Minus, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
-import { cn } from "@/utils/style";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import type { LucideIcon } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  BarChart3,
+  BookOpen,
+  Bot,
+  Camera,
+  Check,
+  CheckCircle2,
+  ClipboardList,
+  FileText,
+  Gamepad2,
+  Globe,
+  GraduationCap,
+  Highlighter,
+  Languages,
+  Layers,
+  Minus,
+  Moon,
+  PenLine,
+  Plus,
+  School,
+  SlidersHorizontal,
+  Sparkles,
+  Sun,
+  Target,
+  Trophy,
+  Zap,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { useSettingStore } from "@/store/setting";
+import locales from "@/constants/locales";
+import { resolveLanguagePreference } from "@/utils/i18n";
+import { Footer } from "@/components/Internal/Footer";
 import {
-  CaptureComprehendMockup,
-  UploadMockup,
-  UnderstandMindMapMockup,
-  UnderstandVisualizationMockup,
-  UnderstandOriginalMockup,
-  UnderstandAdaptedMockup,
-  UnderstandSimplifiedMockup,
-  UnderstandDifficultyMockup,
   AITutorMockup,
-  FlashcardFrontMockup,
-  FlashcardBackMockup,
-  SpellingListenTypeMockup,
-  SpellingFillBlanksMockup,
-  SpellingScrambleMockup,
-  GrammarTopicsMockup,
-  GrammarRouletteMockup,
-  GrammarErrorSurgeryMockup,
-  GrammarWorkshopMockup,
-  SpellingBattleLobbyMockup,
-  ReadingTestResultsMockup,
-  TargetedPracticeMockup,
-  AchievementsMockup,
-  LeaderboardMockup,
-  WordsTableMockup,
-  CreateOwnListMockup,
-  SpellingSetupMockup,
-  StudentDashboardOverviewMockup,
-  StudentDashboardChartsMockup,
-  VocabularyAnalyticsOverviewMockup,
-  VocabularyAnalyticsStudentsMockup,
-  TeacherDashboardActivityMockup,
-  TeacherDashboardProgressMockup,
-  TeacherDashboardQuizScoresMockup,
-  TeacherDashboardSpellingMockup,
-  TeacherDashboardGrowthMockup,
   AssignmentDetailMockup,
   AssignmentsListMockup,
-  LanguageCheckTranscribeMockup,
-  LanguageCheckResultsMockup,
+  CaptureComprehendMockup,
   LanguageCheckAssessmentMockup,
   LanguageCheckEnhancedMockup,
+  LanguageCheckResultsMockup,
+  LanguageCheckTranscribeMockup,
   LearnLessonMockup,
-  LearnPracticeMockup,
-  LearnQuizMockup,
-  LanguageCheckStaffOverviewMockup,
-  LanguageCheckClassReportMockup,
-  LanguageCheckFollowUpMockup,
-  LanguageCheckPriorityHandoutMockup,
-} from "@/components/Auth/landing/Mockups";
-import { FeaturesShowcase } from "@/components/Auth/landing/FeaturesShowcase";
-import { Footer } from "@/components/Internal/Footer";
-
-const easeOut: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: easeOut } },
-};
-
-const stagger = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.12 } },
-};
-
-function Reveal({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
-  return (
-    <motion.div
-      ref={ref}
-      variants={stagger}
-      initial="hidden"
-      animate={inView ? "visible" : "hidden"}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
+  ReadingTestResultsMockup,
+  TeacherDashboardActivityMockup,
+  TeacherDashboardQuizScoresMockup,
+  UnderstandAdaptedMockup,
+  UnderstandMindMapMockup,
+  UnderstandOriginalMockup,
+} from "./landing/Mockups";
+import { FeaturesShowcase } from "./landing/FeaturesShowcase";
 
 function GoogleIcon() {
   return (
-    <svg className="h-5 w-5" viewBox="0 0 24 24">
+    <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
       <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
       <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
       <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" />
@@ -111,967 +81,191 @@ function GoogleIcon() {
 
 function SpinnerIcon() {
   return (
-    <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none">
+    <svg className="h-5 w-5 shrink-0 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
     </svg>
   );
 }
 
-type ChapterProps = {
-  num: string;
-  eyebrow: string;
+function asArray<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
+}
+
+type StudioCopy = {
+  tab: string;
   title: string;
   lede: string;
   bullets: string[];
-  mockup: React.ReactNode;
-  flip?: boolean;
 };
 
-function Chapter({ num, eyebrow, title, lede, bullets, mockup, flip }: ChapterProps) {
-  const text = (
-    <div className="flex min-w-0 flex-col justify-center">
-      <motion.div variants={fadeUp} className="mb-4 flex items-baseline gap-4">
-        <span className="font-mono text-5xl font-light text-[var(--lp-accent)]/30 sm:text-6xl">{num}</span>
-        <span className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--lp-accent)]">{eyebrow}</span>
-      </motion.div>
-      <motion.h3
-        variants={fadeUp}
-        className="font-display text-3xl font-semibold leading-[1.1] tracking-tight text-[var(--lp-ink)] sm:text-4xl"
-        style={{ fontVariationSettings: '"SOFT" 50, "WONK" 1' }}
+const READING_META: Array<{ icon: LucideIcon; node: React.ReactNode }> = [
+  { icon: Layers, node: <UnderstandMindMapMockup /> },
+  { icon: SlidersHorizontal, node: <UnderstandAdaptedMockup /> },
+  { icon: Bot, node: <AITutorMockup /> },
+  { icon: FileText, node: <ReadingTestResultsMockup /> },
+  { icon: Highlighter, node: <UnderstandOriginalMockup /> },
+];
+
+const WRITING_META: Array<{ icon: LucideIcon; node: React.ReactNode }> = [
+  { icon: Camera, node: <LanguageCheckTranscribeMockup /> },
+  { icon: PenLine, node: <LanguageCheckResultsMockup /> },
+  { icon: GraduationCap, node: <LanguageCheckAssessmentMockup /> },
+  { icon: Sparkles, node: <LanguageCheckEnhancedMockup /> },
+  { icon: BookOpen, node: <LearnLessonMockup /> },
+];
+
+function StudioPanel({ track }: { track: "reading" | "writing" }) {
+  const { t } = useTranslation();
+  const reduceMotion = useReducedMotion();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const meta = track === "reading" ? READING_META : WRITING_META;
+  const copy = asArray<StudioCopy>(t(`landing.v2.workbench.${track}.views`, { returnObjects: true }));
+  const index = Math.min(activeIndex, meta.length - 1);
+  const activeCopy = copy[index];
+  const ActiveIcon = meta[index].icon;
+  const accentClass = track === "reading" ? "bg-[var(--lp-yellow)]" : "bg-[var(--lp-lime)]";
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-8">
+      <div
+        className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap"
+        role="group"
+        aria-label={t("landing.v2.workbench.viewsLabel")}
       >
-        {title}
-      </motion.h3>
-      <motion.p variants={fadeUp} className="mt-4 max-w-md text-base leading-relaxed text-[var(--lp-ink-soft)]">
-        {lede}
-      </motion.p>
-      <motion.ul variants={fadeUp} className="mt-6 space-y-2.5">
-        {bullets.map((b) => (
-          <li key={b} className="flex items-start gap-2.5 text-sm text-[var(--lp-ink)]">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--lp-accent)]" />
-            <span>{b}</span>
-          </li>
+        {meta.map((item, i) => {
+          const ItemIcon = item.icon;
+          const selected = i === index;
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => setActiveIndex(i)}
+              className={`lp-focus min-h-11 w-full cursor-pointer rounded-xl border-2 px-3 py-2.5 text-left text-xs font-bold transition-colors sm:w-auto sm:px-3.5 sm:text-sm ${
+                selected
+                  ? `border-[var(--lp-stroke)] ${accentClass} text-[#15213b] shadow-[3px_3px_0_0_var(--lp-shadow)]`
+                  : "border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] hover:border-[var(--lp-stroke)] hover:text-[var(--lp-ink)]"
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <ItemIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{copy[i]?.tab}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-7 grid grid-cols-1 items-start gap-7 lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 lg:col-span-7 xl:col-span-8">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`${track}-${index}`}
+              initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.14 } }}
+              transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+            >
+              {meta[index].node}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <div className="rounded-3xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-paper)] p-5 shadow-[5px_5px_0_0_var(--lp-shadow)] sm:p-7 lg:col-span-5 xl:col-span-4">
+          <div className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-[#15213b] text-[#15213b] ${accentClass}`}>
+            <ActiveIcon className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h3 className="mt-5 text-balance font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
+            {activeCopy?.title}
+          </h3>
+          <p className="mt-3 text-base leading-relaxed text-[var(--lp-ink-soft)]">
+            {activeCopy?.lede}
+          </p>
+          <ul className="mt-6 space-y-3">
+            {asArray<string>(activeCopy?.bullets).map((bullet) => (
+              <li key={bullet} className="flex items-start gap-3 text-sm font-medium leading-snug text-[var(--lp-ink)] sm:text-base">
+                <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#15213b] text-[#15213b] ${accentClass}`}>
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <span>{bullet}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PreviewSwitcher({
+  items,
+  ariaLabel,
+}: {
+  items: Array<{ label: string; node: React.ReactNode }>;
+  ariaLabel: string;
+}) {
+  const reduceMotion = useReducedMotion();
+  const [index, setIndex] = useState(0);
+  const current = items[Math.min(index, items.length - 1)];
+
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={ariaLabel}>
+        {items.map((item, i) => (
+          <button
+            key={item.label}
+            type="button"
+            aria-pressed={i === index}
+            onClick={() => setIndex(i)}
+            className={`lp-focus min-h-11 cursor-pointer rounded-xl border-2 px-3 py-2 text-xs font-bold transition-colors ${
+              i === index
+                ? "border-[var(--lp-stroke)] bg-[var(--lp-cta)] text-white"
+                : "border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] hover:border-[var(--lp-stroke)] hover:text-[var(--lp-ink)]"
+            }`}
+          >
+            {item.label}
+          </button>
         ))}
-      </motion.ul>
-    </div>
-  );
-
-  const visual = (
-    <motion.div variants={fadeUp} className={`min-w-0 ${flip ? "lg:order-first" : ""}`}>
-      {mockup}
-    </motion.div>
-  );
-
-  return (
-    <Reveal className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-      {text}
-      {visual}
-    </Reveal>
-  );
-}
-
-const CAROUSEL_AUTOPLAY_MS = 5000;
-
-function MasterCarousel() {
-  const { t } = useTranslation();
-  const slides = [
-    { key: "results", label: t("landing.chapters.master.carousel.results"), node: <ReadingTestResultsMockup /> },
-    { key: "practice", label: t("landing.chapters.master.carousel.practice"), node: <TargetedPracticeMockup /> },
-    { key: "achievements", label: t("landing.chapters.master.carousel.achievements"), node: <AchievementsMockup /> },
-    { key: "leaderboard", label: t("landing.chapters.master.carousel.leaderboard"), node: <LeaderboardMockup /> },
-    { key: "words", label: t("landing.chapters.master.carousel.words"), node: <WordsTableMockup /> },
-    { key: "ownWords", label: t("landing.chapters.master.carousel.ownWords"), node: <CreateOwnListMockup /> },
-    { key: "spelling", label: t("landing.chapters.master.carousel.spelling"), node: <SpellingSetupMockup /> },
-    { key: "analyticsOverview", label: t("landing.chapters.master.carousel.analyticsOverview"), node: <VocabularyAnalyticsOverviewMockup /> },
-    { key: "analyticsStudents", label: t("landing.chapters.master.carousel.analyticsStudents"), node: <VocabularyAnalyticsStudentsMockup /> },
-    { key: "journeyOverview", label: t("landing.chapters.master.carousel.journeyOverview"), node: <StudentDashboardOverviewMockup /> },
-    { key: "journeyCharts", label: t("landing.chapters.master.carousel.journeyCharts"), node: <StudentDashboardChartsMockup /> },
-  ];
-  const count = slides.length;
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(carouselRef);
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  const goTo = useCallback(
-    (i: number) => {
-      const normalized = ((i % count) + count) % count;
-      setIndex(normalized);
-    },
-    [count],
-  );
-  const next = useCallback(() => goTo(index + 1), [goTo, index]);
-  const prev = useCallback(() => goTo(index - 1), [goTo, index]);
-
-  // Autoplay — resets whenever the index changes or pause toggles.
-  // Also pauses when the carousel is scrolled out of view.
-  useEffect(() => {
-    if (!inView || paused || count <= 1) return;
-    const id = setTimeout(() => setIndex((i) => (i + 1) % count), CAROUSEL_AUTOPLAY_MS);
-    return () => clearTimeout(id);
-  }, [index, inView, paused, count]);
-
-  // Keyboard arrow navigation when the carousel region is focused.
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      prev();
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      next();
-    }
-  };
-
-  const currentLabel = slides[index].label;
-
-  return (
-    <div
-      ref={carouselRef}
-      className="relative"
-      role="region"
-      aria-roledescription="carousel"
-      aria-label={t("landing.chapters.master.carousel.label")}
-      tabIndex={0}
-      onKeyDown={onKeyDown}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-    >
-      {/* Slide stage */}
-      <div className="relative" aria-live="polite">
-        <AnimatePresence initial={false} mode="wait">
+      </div>
+      <div className="mt-4">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={slides[index].key}
+            key={index}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: easeOut }}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={t("landing.chapters.master.carousel.indicator", {
-              n: index + 1,
-              count,
-              label: currentLabel,
-            })}
+            exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.12 } }}
+            transition={{ duration: reduceMotion ? 0 : 0.18 }}
           >
-            {slides[index].node}
+            {current.node}
           </motion.div>
         </AnimatePresence>
       </div>
-
-      {/* Controls */}
-      <div className="mt-5 flex items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={prev}
-          aria-label={t("landing.chapters.master.carousel.prev")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-
-        <div className="flex items-center gap-2">
-          {slides.map((s, i) => (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-label={t("landing.chapters.master.carousel.goTo", { n: i + 1, count, label: s.label })}
-              aria-current={i === index ? "true" : undefined}
-              className={cn(
-                "h-2 rounded-full transition-all duration-300",
-                i === index
-                  ? "w-7 bg-[var(--lp-accent)]"
-                  : "w-2 bg-[var(--lp-rule)] hover:bg-[var(--lp-ink-soft)]",
-              )}
-            />
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={next}
-          aria-label={t("landing.chapters.master.carousel.next")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Current-slide label + position counter */}
-      <p className="mt-2.5 text-center text-xs font-medium text-[var(--lp-ink-soft)]">
-        <span className="text-[var(--lp-ink)]">{currentLabel}</span>
-        <span className="mx-2 text-[var(--lp-rule)]" aria-hidden="true">·</span>
-        <span className="font-mono tabular-nums">
-          {index + 1}
-          <span className="mx-0.5 text-[var(--lp-rule)]">/</span>
-          {count}
-        </span>
-      </p>
     </div>
   );
 }
 
-/* Practice carousel (Chapter 04) — mirrors MasterCarousel, cycling 10 practice views. */
-function PracticeCarousel() {
-  const { t } = useTranslation();
-  const slides = [
-    { key: "flashcardFront", label: t("landing.chapters.practice.carousel.flashcardFront"), node: <FlashcardFrontMockup /> },
-    { key: "flashcardBack", label: t("landing.chapters.practice.carousel.flashcardBack"), node: <FlashcardBackMockup /> },
-    { key: "spellingListen", label: t("landing.chapters.practice.carousel.spellingListen"), node: <SpellingListenTypeMockup /> },
-    { key: "spellingFill", label: t("landing.chapters.practice.carousel.spellingFill"), node: <SpellingFillBlanksMockup /> },
-    { key: "spellingScramble", label: t("landing.chapters.practice.carousel.spellingScramble"), node: <SpellingScrambleMockup /> },
-    { key: "grammarTopics", label: t("landing.chapters.practice.carousel.grammarTopics"), node: <GrammarTopicsMockup /> },
-    { key: "grammarRoulette", label: t("landing.chapters.practice.carousel.grammarRoulette"), node: <GrammarRouletteMockup /> },
-    { key: "grammarSurgery", label: t("landing.chapters.practice.carousel.grammarSurgery"), node: <GrammarErrorSurgeryMockup /> },
-    { key: "grammarWorkshop", label: t("landing.chapters.practice.carousel.grammarWorkshop"), node: <GrammarWorkshopMockup /> },
-    { key: "battleLobby", label: t("landing.chapters.practice.carousel.battleLobby"), node: <SpellingBattleLobbyMockup /> },
-  ];
-  const count = slides.length;
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(carouselRef);
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  const goTo = useCallback(
-    (i: number) => {
-      const normalized = ((i % count) + count) % count;
-      setIndex(normalized);
-    },
-    [count],
-  );
-  const next = useCallback(() => goTo(index + 1), [goTo, index]);
-  const prev = useCallback(() => goTo(index - 1), [goTo, index]);
-
-  // Autoplay — resets whenever the index changes or pause toggles.
-  // Also pauses when the carousel is scrolled out of view.
-  useEffect(() => {
-    if (!inView || paused || count <= 1) return;
-    const id = setTimeout(() => setIndex((i) => (i + 1) % count), CAROUSEL_AUTOPLAY_MS);
-    return () => clearTimeout(id);
-  }, [index, inView, paused, count]);
-
-  // Keyboard arrow navigation when the carousel region is focused.
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      prev();
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      next();
-    }
-  };
-
-  const currentLabel = slides[index].label;
-
-  return (
-    <div
-      ref={carouselRef}
-      className="relative"
-      role="region"
-      aria-roledescription="carousel"
-      aria-label={t("landing.chapters.practice.carousel.label")}
-      tabIndex={0}
-      onKeyDown={onKeyDown}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-    >
-      {/* Slide stage */}
-      <div className="relative" aria-live="polite">
-        <AnimatePresence initial={false} mode="wait">
-          <motion.div
-            key={slides[index].key}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: easeOut }}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={t("landing.chapters.practice.carousel.indicator", {
-              n: index + 1,
-              count,
-              label: currentLabel,
-            })}
-          >
-            {slides[index].node}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {/* Controls */}
-      <div className="mt-5 flex items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={prev}
-          aria-label={t("landing.chapters.practice.carousel.prev")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {slides.map((s, i) => (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-label={t("landing.chapters.practice.carousel.goTo", { n: i + 1, count, label: s.label })}
-              aria-current={i === index ? "true" : undefined}
-              className={cn(
-                "h-2 rounded-full transition-all duration-300",
-                i === index
-                  ? "w-7 bg-[var(--lp-accent)]"
-                  : "w-2 bg-[var(--lp-rule)] hover:bg-[var(--lp-ink-soft)]",
-              )}
-            />
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={next}
-          aria-label={t("landing.chapters.practice.carousel.next")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Current-slide label + position counter */}
-      <p className="mt-2.5 text-center text-xs font-medium text-[var(--lp-ink-soft)]">
-        <span className="text-[var(--lp-ink)]">{currentLabel}</span>
-        <span className="mx-2 text-[var(--lp-rule)]" aria-hidden="true">·</span>
-        <span className="font-mono tabular-nums">
-          {index + 1}
-          <span className="mx-0.5 text-[var(--lp-rule)]">/</span>
-          {count}
-        </span>
-      </p>
-    </div>
-  );
-}
-
-/* Writing Assessment carousel (Chapter 06) — mirrors MasterCarousel, cycling the
-   11 Writing Assessment views: transcription review, the AI Writing Assessment,
-   checked results, the Enhanced Essays tab, the three "Learn from your
-   mistakes" stages, the staff student-learning overview, the Class
-   Assessment Report, the printable follow-up exercise and the per-priority
-   student handout. */
-function LanguageCheckCarousel() {
-  const { t } = useTranslation();
-  const slides = [
-    { key: "transcribe", label: t("landing.chapters.writing.carousel.transcribe"), node: <LanguageCheckTranscribeMockup /> },
-    { key: "assessment", label: t("landing.chapters.writing.carousel.assessment"), node: <LanguageCheckAssessmentMockup /> },
-    { key: "results", label: t("landing.chapters.writing.carousel.results"), node: <LanguageCheckResultsMockup /> },
-    { key: "enhanced", label: t("landing.chapters.writing.carousel.enhanced"), node: <LanguageCheckEnhancedMockup /> },
-    { key: "lesson", label: t("landing.chapters.writing.carousel.lesson"), node: <LearnLessonMockup /> },
-    { key: "practice", label: t("landing.chapters.writing.carousel.practice"), node: <LearnPracticeMockup /> },
-    { key: "quiz", label: t("landing.chapters.writing.carousel.quiz"), node: <LearnQuizMockup /> },
-    { key: "staffOverview", label: t("landing.chapters.writing.carousel.staffOverview"), node: <LanguageCheckStaffOverviewMockup /> },
-    { key: "classReport", label: t("landing.chapters.writing.carousel.classReport"), node: <LanguageCheckClassReportMockup /> },
-    { key: "followUp", label: t("landing.chapters.writing.carousel.followUp"), node: <LanguageCheckFollowUpMockup /> },
-    { key: "handout", label: t("landing.chapters.writing.carousel.handout"), node: <LanguageCheckPriorityHandoutMockup /> },
-  ];
-  const count = slides.length;
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(carouselRef);
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  const goTo = useCallback(
-    (i: number) => {
-      const normalized = ((i % count) + count) % count;
-      setIndex(normalized);
-    },
-    [count],
-  );
-  const next = useCallback(() => goTo(index + 1), [goTo, index]);
-  const prev = useCallback(() => goTo(index - 1), [goTo, index]);
-
-  // Autoplay — resets whenever the index changes or pause toggles.
-  // Also pauses when the carousel is scrolled out of view.
-  useEffect(() => {
-    if (!inView || paused || count <= 1) return;
-    const id = setTimeout(() => setIndex((i) => (i + 1) % count), CAROUSEL_AUTOPLAY_MS);
-    return () => clearTimeout(id);
-  }, [index, inView, paused, count]);
-
-  // Keyboard arrow navigation when the carousel region is focused.
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      prev();
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      next();
-    }
-  };
-
-  const currentLabel = slides[index].label;
-
-  return (
-    <div
-      ref={carouselRef}
-      className="relative"
-      role="region"
-      aria-roledescription="carousel"
-      aria-label={t("landing.chapters.writing.carousel.label")}
-      tabIndex={0}
-      onKeyDown={onKeyDown}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-    >
-      {/* Slide stage */}
-      <div className="relative" aria-live="polite">
-        <AnimatePresence initial={false} mode="wait">
-          <motion.div
-            key={slides[index].key}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: easeOut }}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={t("landing.chapters.writing.carousel.indicator", {
-              n: index + 1,
-              count,
-              label: currentLabel,
-            })}
-          >
-            {slides[index].node}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {/* Controls */}
-      <div className="mt-5 flex items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={prev}
-          aria-label={t("landing.chapters.writing.carousel.prev")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {slides.map((s, i) => (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-label={t("landing.chapters.writing.carousel.goTo", { n: i + 1, count, label: s.label })}
-              aria-current={i === index ? "true" : undefined}
-              className={cn(
-                "h-2 rounded-full transition-all duration-300",
-                i === index
-                  ? "w-7 bg-[var(--lp-accent)]"
-                  : "w-2 bg-[var(--lp-rule)] hover:bg-[var(--lp-ink-soft)]",
-              )}
-            />
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={next}
-          aria-label={t("landing.chapters.writing.carousel.next")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Current-slide label + position counter */}
-      <p className="mt-2.5 text-center text-xs font-medium text-[var(--lp-ink-soft)]">
-        <span className="text-[var(--lp-ink)]">{currentLabel}</span>
-        <span className="mx-2 text-[var(--lp-rule)]" aria-hidden="true">·</span>
-        <span className="font-mono tabular-nums">
-          {index + 1}
-          <span className="mx-0.5 text-[var(--lp-rule)]">/</span>
-          {count}
-        </span>
-      </p>
-    </div>
-  );
-}
-
-/* Assignments carousel ("For classrooms" section) — mirrors MasterCarousel,
-   cycling the "My Assignments" list page and the assignment detail page. */
-function AssignmentsCarousel() {
-  const { t } = useTranslation();
-  const slides = [
-    { key: "list", label: t("landing.classrooms.assignments.carousel.list"), node: <AssignmentsListMockup /> },
-    { key: "detail", label: t("landing.classrooms.assignments.carousel.detail"), node: <AssignmentDetailMockup /> },
-  ];
-  const count = slides.length;
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(carouselRef);
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  const goTo = useCallback(
-    (i: number) => {
-      const normalized = ((i % count) + count) % count;
-      setIndex(normalized);
-    },
-    [count],
-  );
-  const next = useCallback(() => goTo(index + 1), [goTo, index]);
-  const prev = useCallback(() => goTo(index - 1), [goTo, index]);
-
-  // Autoplay — resets whenever the index changes or pause toggles.
-  // Also pauses when the carousel is scrolled out of view.
-  useEffect(() => {
-    if (!inView || paused || count <= 1) return;
-    const id = setTimeout(() => setIndex((i) => (i + 1) % count), CAROUSEL_AUTOPLAY_MS);
-    return () => clearTimeout(id);
-  }, [index, inView, paused, count]);
-
-  // Keyboard arrow navigation when the carousel region is focused.
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      prev();
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      next();
-    }
-  };
-
-  const currentLabel = slides[index].label;
-
-  return (
-    <div
-      ref={carouselRef}
-      className="relative"
-      role="region"
-      aria-roledescription="carousel"
-      aria-label={t("landing.classrooms.assignments.carousel.label")}
-      tabIndex={0}
-      onKeyDown={onKeyDown}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-    >
-      {/* Slide stage */}
-      <div className="relative" aria-live="polite">
-        <AnimatePresence initial={false} mode="wait">
-          <motion.div
-            key={slides[index].key}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: easeOut }}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={t("landing.classrooms.assignments.carousel.indicator", {
-              n: index + 1,
-              count,
-              label: currentLabel,
-            })}
-          >
-            {slides[index].node}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {/* Controls */}
-      <div className="mt-5 flex items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={prev}
-          aria-label={t("landing.classrooms.assignments.carousel.prev")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-
-        <div className="flex items-center gap-2">
-          {slides.map((s, i) => (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-label={t("landing.classrooms.assignments.carousel.goTo", { n: i + 1, count, label: s.label })}
-              aria-current={i === index ? "true" : undefined}
-              className={cn(
-                "h-2 rounded-full transition-all duration-300",
-                i === index
-                  ? "w-7 bg-[var(--lp-accent)]"
-                  : "w-2 bg-[var(--lp-rule)] hover:bg-[var(--lp-ink-soft)]",
-              )}
-            />
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={next}
-          aria-label={t("landing.classrooms.assignments.carousel.next")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Current-slide label + position counter */}
-      <p className="mt-2.5 text-center text-xs font-medium text-[var(--lp-ink-soft)]">
-        <span className="text-[var(--lp-ink)]">{currentLabel}</span>
-        <span className="mx-2 text-[var(--lp-rule)]" aria-hidden="true">·</span>
-        <span className="font-mono tabular-nums">
-          {index + 1}
-          <span className="mx-0.5 text-[var(--lp-rule)]">/</span>
-          {count}
-        </span>
-      </p>
-    </div>
-  );
-}
-
-/* Insights carousel ("For classrooms" section) — mirrors MasterCarousel,
-   cycling the 14 Teacher Dashboard charts three per slide (two on the last). */
-function InsightsCarousel() {
-  const { t } = useTranslation();
-  const slides = [
-    { key: "activity", label: t("landing.classrooms.insights.carousel.activity"), node: <TeacherDashboardActivityMockup /> },
-    { key: "progress", label: t("landing.classrooms.insights.carousel.progress"), node: <TeacherDashboardProgressMockup /> },
-    { key: "quizScores", label: t("landing.classrooms.insights.carousel.quizScores"), node: <TeacherDashboardQuizScoresMockup /> },
-    { key: "spelling", label: t("landing.classrooms.insights.carousel.spelling"), node: <TeacherDashboardSpellingMockup /> },
-    { key: "growth", label: t("landing.classrooms.insights.carousel.growth"), node: <TeacherDashboardGrowthMockup /> },
-  ];
-  const count = slides.length;
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(carouselRef);
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  const goTo = useCallback(
-    (i: number) => {
-      const normalized = ((i % count) + count) % count;
-      setIndex(normalized);
-    },
-    [count],
-  );
-  const next = useCallback(() => goTo(index + 1), [goTo, index]);
-  const prev = useCallback(() => goTo(index - 1), [goTo, index]);
-
-  // Autoplay — resets whenever the index changes or pause toggles.
-  // Also pauses when the carousel is scrolled out of view.
-  useEffect(() => {
-    if (!inView || paused || count <= 1) return;
-    const id = setTimeout(() => setIndex((i) => (i + 1) % count), CAROUSEL_AUTOPLAY_MS);
-    return () => clearTimeout(id);
-  }, [index, inView, paused, count]);
-
-  // Keyboard arrow navigation when the carousel region is focused.
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      prev();
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      next();
-    }
-  };
-
-  const currentLabel = slides[index].label;
-
-  return (
-    <div
-      ref={carouselRef}
-      className="relative"
-      role="region"
-      aria-roledescription="carousel"
-      aria-label={t("landing.classrooms.insights.carousel.label")}
-      tabIndex={0}
-      onKeyDown={onKeyDown}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-    >
-      {/* Slide stage */}
-      <div className="relative" aria-live="polite">
-        <AnimatePresence initial={false} mode="wait">
-          <motion.div
-            key={slides[index].key}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: easeOut }}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={t("landing.classrooms.insights.carousel.indicator", {
-              n: index + 1,
-              count,
-              label: currentLabel,
-            })}
-          >
-            {slides[index].node}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {/* Controls */}
-      <div className="mt-5 flex items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={prev}
-          aria-label={t("landing.classrooms.insights.carousel.prev")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {slides.map((s, i) => (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-label={t("landing.classrooms.insights.carousel.goTo", { n: i + 1, count, label: s.label })}
-              aria-current={i === index ? "true" : undefined}
-              className={cn(
-                "h-2 rounded-full transition-all duration-300",
-                i === index
-                  ? "w-7 bg-[var(--lp-accent)]"
-                  : "w-2 bg-[var(--lp-rule)] hover:bg-[var(--lp-ink-soft)]",
-              )}
-            />
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={next}
-          aria-label={t("landing.classrooms.insights.carousel.next")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Current-slide label + position counter */}
-      <p className="mt-2.5 text-center text-xs font-medium text-[var(--lp-ink-soft)]">
-        <span className="text-[var(--lp-ink)]">{currentLabel}</span>
-        <span className="mx-2 text-[var(--lp-rule)]" aria-hidden="true">·</span>
-        <span className="font-mono tabular-nums">
-          {index + 1}
-          <span className="mx-0.5 text-[var(--lp-rule)]">/</span>
-          {count}
-        </span>
-      </p>
-    </div>
-  );
-}
-
-/* Understand carousel (Chapter 02) — mirrors MasterCarousel, cycling 6 views. */
-function UnderstandCarousel() {  const { t } = useTranslation();
-  const slides = [
-    { key: "mindmap", label: t("landing.chapters.understand.carousel.mindmap"), node: <UnderstandMindMapMockup /> },
-    { key: "visualization", label: t("landing.chapters.understand.carousel.visualization"), node: <UnderstandVisualizationMockup /> },
-    { key: "difficulty", label: t("landing.chapters.understand.carousel.difficulty"), node: <UnderstandDifficultyMockup /> },
-    { key: "original", label: t("landing.chapters.understand.carousel.original"), node: <UnderstandOriginalMockup /> },
-    { key: "adapted", label: t("landing.chapters.understand.carousel.adapted"), node: <UnderstandAdaptedMockup /> },
-    { key: "simplified", label: t("landing.chapters.understand.carousel.simplified"), node: <UnderstandSimplifiedMockup /> },
-  ];
-  const count = slides.length;
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(carouselRef);
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  const goTo = useCallback(
-    (i: number) => {
-      const normalized = ((i % count) + count) % count;
-      setIndex(normalized);
-    },
-    [count],
-  );
-  const next = useCallback(() => goTo(index + 1), [goTo, index]);
-  const prev = useCallback(() => goTo(index - 1), [goTo, index]);
-
-  // Autoplay — resets whenever the index changes or pause toggles.
-  // Also pauses when the carousel is scrolled out of view.
-  useEffect(() => {
-    if (!inView || paused || count <= 1) return;
-    const id = setTimeout(() => setIndex((i) => (i + 1) % count), CAROUSEL_AUTOPLAY_MS);
-    return () => clearTimeout(id);
-  }, [index, inView, paused, count]);
-
-  // Keyboard arrow navigation when the carousel region is focused.
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      prev();
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      next();
-    }
-  };
-
-  const currentLabel = slides[index].label;
-
-  return (
-    <div
-      ref={carouselRef}
-      className="relative"
-      role="region"
-      aria-roledescription="carousel"
-      aria-label={t("landing.chapters.understand.carousel.label")}
-      tabIndex={0}
-      onKeyDown={onKeyDown}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-    >
-      {/* Slide stage */}
-      <div className="relative" aria-live="polite">
-        <AnimatePresence initial={false} mode="wait">
-          <motion.div
-            key={slides[index].key}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: easeOut }}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={t("landing.chapters.understand.carousel.indicator", {
-              n: index + 1,
-              count,
-              label: currentLabel,
-            })}
-          >
-            {slides[index].node}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {/* Controls */}
-      <div className="mt-5 flex items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={prev}
-          aria-label={t("landing.chapters.understand.carousel.prev")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {slides.map((s, i) => (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-label={t("landing.chapters.understand.carousel.goTo", { n: i + 1, count, label: s.label })}
-              aria-current={i === index ? "true" : undefined}
-              className={cn(
-                "h-2 rounded-full transition-all duration-300",
-                i === index
-                  ? "w-7 bg-[var(--lp-accent)]"
-                  : "w-2 bg-[var(--lp-rule)] hover:bg-[var(--lp-ink-soft)]",
-              )}
-            />
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={next}
-          aria-label={t("landing.chapters.understand.carousel.next")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--lp-rule)] bg-[var(--lp-surface)] text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Current-slide label + position counter */}
-      <p className="mt-2.5 text-center text-xs font-medium text-[var(--lp-ink-soft)]">
-        <span className="text-[var(--lp-ink)]">{currentLabel}</span>
-        <span className="mx-2 text-[var(--lp-rule)]" aria-hidden="true">·</span>
-        <span className="font-mono tabular-nums">
-          {index + 1}
-          <span className="mx-0.5 text-[var(--lp-rule)]">/</span>
-          {count}
-        </span>
-      </p>
-    </div>
-  );
-}
-
-type FeatureBlockProps = {
-  eyebrow: string;
-  title: string;
-  lede?: string;
-  bullets: string[];
-  mockup: React.ReactNode;
-  flip?: boolean;
-};
-
-function FeatureBlock({ eyebrow, title, lede, bullets, mockup, flip }: FeatureBlockProps) {
-  const text = (
-    <div className="flex min-w-0 flex-col justify-center">
-      <motion.div variants={fadeUp} className="mb-3 flex items-center gap-2.5">
-        <span className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--lp-accent)]">
-          {eyebrow}
-        </span>
-      </motion.div>
-      <motion.h3
-        variants={fadeUp}
-        className="font-display text-2xl font-semibold leading-[1.1] tracking-tight text-[var(--lp-ink)] sm:text-3xl"
-        style={{ fontVariationSettings: '"SOFT" 50, "WONK" 1' }}
-      >
-        {title}
-      </motion.h3>
-      {lede && (
-        <motion.p variants={fadeUp} className="mt-3 max-w-md text-base leading-relaxed text-[var(--lp-ink-soft)]">
-          {lede}
-        </motion.p>
-      )}
-      <motion.ul variants={fadeUp} className="mt-5 grid gap-2.5 sm:grid-cols-2">
-        {bullets.map((b) => (
-          <li key={b} className="flex items-start gap-2.5 text-sm text-[var(--lp-ink)]">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--lp-accent)]" />
-            <span>{b}</span>
-          </li>
-        ))}
-      </motion.ul>
-    </div>
-  );
-
-  const visual = (
-    <motion.div variants={fadeUp} className={`min-w-0 ${flip ? "lg:order-first" : ""}`}>
-      {mockup}
-    </motion.div>
-  );
-
-  return (
-    <Reveal className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-      {text}
-      {visual}
-    </Reveal>
-  );
-}
+const FAQ_INITIAL_IDS = [1, 13, 5, 7, 12, 10] as const;
 
 export function LandingPage() {
   const { t, i18n } = useTranslation();
   const { language, update } = useSettingStore();
+  const { resolvedTheme, setTheme } = useTheme();
+  const reduceMotion = useReducedMotion();
   const [loading, setLoading] = useState(false);
+  const [heroMode, setHeroMode] = useState("reading");
+  const [heroView, setHeroView] = useState<"capture" | "result">("result");
   const [faqExpanded, setFaqExpanded] = useState(false);
+
   const manualUrl = i18n.language === "zh-HK" ? "/docs/user-manual-zh-hk.html" : "/docs/user-manual-en.html";
 
   const handleSignIn = async () => {
     setLoading(true);
-    await signIn("google");
+    try {
+      await signIn("google");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleLocaleChange = (locale: string) => {
@@ -1082,214 +276,495 @@ export function LandingPage() {
     document.documentElement.setAttribute("lang", resolvedLanguage);
   };
 
-  const chapters: Array<{ key: string; num: string; mockup: React.ReactNode; flip?: boolean }> = [
-    { key: "encounter", num: "01", mockup: <UploadMockup /> },
-    { key: "understand", num: "02", mockup: <UnderstandCarousel />, flip: true },
-    { key: "tutor", num: "03", mockup: <AITutorMockup /> },
-    { key: "practice", num: "04", mockup: <PracticeCarousel />, flip: true },
-    {
-      key: "master",
-      num: "05",
-      mockup: <MasterCarousel />,
-    },
-    {
-      key: "writing",
-      num: "06",
-      mockup: <LanguageCheckCarousel />,
-      flip: true,
-    },
+  const handleThemeToggle = () => {
+    const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    update({ theme: nextTheme });
+  };
+
+  const faqIds = faqExpanded
+    ? Array.from({ length: 14 }, (_, i) => i + 1)
+    : [...FAQ_INITIAL_IDS];
+
+  const heroProof = asArray<string>(t("landing.v2.hero.proof", { returnObjects: true }));
+  const ribbonItems = [
+    { icon: Camera, label: asArray<string>(t("landing.v2.ribbon", { returnObjects: true }))[0] },
+    { icon: Languages, label: asArray<string>(t("landing.v2.ribbon", { returnObjects: true }))[1] },
+    { icon: GraduationCap, label: asArray<string>(t("landing.v2.ribbon", { returnObjects: true }))[2] },
+    { icon: Gamepad2, label: asArray<string>(t("landing.v2.ribbon", { returnObjects: true }))[3] },
+    { icon: Trophy, label: asArray<string>(t("landing.v2.ribbon", { returnObjects: true }))[4] },
+  ];
+  const loopSteps = asArray<{ title: string; desc: string; tags: string[] }>(
+    t("landing.v2.loop.steps", { returnObjects: true }),
+  );
+  const classroomBullets = asArray<string>(t("landing.classrooms.bullets", { returnObjects: true }));
+  const stepStyles = [
+    { bg: "bg-[var(--lp-lime)]", icon: Camera },
+    { bg: "bg-[var(--lp-yellow)]", icon: Bot },
+    { bg: "bg-[var(--lp-coral)]", icon: Target },
   ];
 
-  const faqCount = faqExpanded ? 14 : 5;
+  const heroTabClass =
+    "lp-focus min-h-11 cursor-pointer rounded-xl border-2 border-transparent px-4 py-2.5 text-sm font-bold text-white shadow-none hover:bg-white/10 data-[state=active]:border-[#15213b] data-[state=active]:bg-[var(--lp-lime)] data-[state=active]:text-[#15213b] data-[state=active]:shadow-[3px_3px_0_0_#15213b]";
 
   return (
-    <div className="min-h-screen bg-[var(--lp-paper)] text-[var(--lp-ink)] font-sans selection:bg-[var(--lp-highlight-soft)] overflow-x-hidden">
-      {/* ── Top bar ── */}
-      <header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between px-6 pt-6">
-        <span className="font-display text-lg font-semibold tracking-tight">
-          Mr.<span className="align-middle text-2xl">🆖</span>{" "}
-          <span className="text-[var(--lp-ink-soft)]">ProReader</span>
-        </span>
-        <div className="flex items-center gap-4">
-          <a href={manualUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[var(--lp-ink-soft)] hover:text-[var(--lp-ink)] transition-colors inline-flex items-center gap-1">
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>{t("userManual")}</span>
-          </a>
-          <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="text-[var(--lp-ink-soft)] hover:text-[var(--lp-ink)]">
-              <Globe className="h-5 w-5" />
-              <span className="sr-only">{t("settings.language")}</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {Object.entries(locales).map(([code, name]) => (
-              <DropdownMenuItem
-                key={code}
-                onClick={() => handleLocaleChange(code)}
-                className="flex items-center justify-between gap-4"
-              >
-                <span>{name}</span>
-                {(language === code || (language === "system" && i18n.language === code)) && (
-                  <Check className="h-4 w-4 text-[var(--lp-accent)]" />
-                )}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu></div>
-      </header>
+    <div className="min-h-screen overflow-x-clip bg-[var(--lp-paper)] font-sans text-[var(--lp-ink)] selection:bg-[var(--lp-lime)] selection:text-[#15213b]">
+      <a
+        href="#landing-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:border-2 focus:border-[#15213b] focus:bg-[var(--lp-lime)] focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-[#15213b]"
+      >
+        {t("landing.v2.skipToContent")}
+      </a>
 
-      {/* ── Hero ── */}
-      <section className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-16 sm:pt-24 lg:grid-cols-2 lg:gap-10 lg:pt-28">
-        <motion.div variants={stagger} initial="hidden" animate="visible">
-          <motion.p
-            variants={fadeUp}
-            className="mb-6 font-mono text-xs uppercase tracking-[0.22em] text-[var(--lp-accent)]"
-          >
-            {t("landing.hero.eyebrow")}
-          </motion.p>
-          <motion.h1
-            variants={fadeUp}
-            className="font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl"
-            style={{ fontVariationSettings: '"SOFT" 50, "WONK" 1' }}
-          >
-            {t("landing.hero.title")}{" "}
-            <span className="lp-marker lp-marker--draw whitespace-nowrap font-semibold">{t("landing.hero.titleHighlight")}</span>
-          </motion.h1>
-          <motion.p variants={fadeUp} className="mt-6 max-w-md text-lg leading-relaxed text-[var(--lp-ink-soft)]">
-            {t("landing.hero.description")}
-          </motion.p>
-          <motion.div variants={fadeUp} className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+      {/* ── Top bar ── */}
+      <header className="sticky top-0 z-40 border-b-2 border-[var(--lp-stroke)] bg-[var(--lp-paper)]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <a href="#top" className="lp-focus flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl font-display text-base font-bold tracking-tight sm:text-xl">
+            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border-2 border-[var(--lp-stroke)] bg-white shadow-[2px_2px_0_0_var(--lp-shadow)]">
+              <Image src="/logo.png" alt="" width={34} height={34} priority />
+            </span>
+            <span className="whitespace-nowrap">
+              Mr.<span className="text-xl sm:text-2xl">🆖</span>{" "}
+              <span className="hidden min-[380px]:inline text-[var(--lp-ink-soft)]">ProReader</span>
+            </span>
+          </a>
+
+          <nav className="hidden items-center gap-1 lg:flex" aria-label={t("landing.v2.nav.label")}>
+            <a href="#workbench" className="lp-focus flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-[var(--lp-ink-soft)] transition-colors hover:bg-[var(--lp-paper-2)] hover:text-[var(--lp-ink)]">
+              {t("landing.v2.nav.workbench")}
+            </a>
+            <a href="#playground" className="lp-focus flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-[var(--lp-ink-soft)] transition-colors hover:bg-[var(--lp-paper-2)] hover:text-[var(--lp-ink)]">
+              {t("landing.v2.nav.playground")}
+            </a>
+            <a href="#classrooms" className="lp-focus flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-[var(--lp-ink-soft)] transition-colors hover:bg-[var(--lp-paper-2)] hover:text-[var(--lp-ink)]">
+              {t("landing.v2.nav.classrooms")}
+            </a>
+            <a href="#faq" className="lp-focus flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-[var(--lp-ink-soft)] transition-colors hover:bg-[var(--lp-paper-2)] hover:text-[var(--lp-ink)]">
+              {t("landing.v2.nav.faq")}
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <a
+              href={manualUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="lp-focus hidden min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-[var(--lp-ink-soft)] transition-colors hover:bg-[var(--lp-paper-2)] hover:text-[var(--lp-ink)] xl:inline-flex"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              {t("userManual")}
+            </a>
             <button
+              type="button"
+              onClick={handleThemeToggle}
+              aria-label={resolvedTheme === "dark" ? t("landing.v2.theme.toLight") : t("landing.v2.theme.toDark")}
+              title={resolvedTheme === "dark" ? t("landing.v2.theme.toLight") : t("landing.v2.theme.toDark")}
+              className="lp-focus hidden h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-[var(--lp-ink)] transition-colors hover:bg-[var(--lp-paper-2)] sm:inline-flex"
+            >
+              {resolvedTheme === "dark" ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="lp-focus h-11 w-11 rounded-xl text-[var(--lp-ink)] hover:bg-[var(--lp-paper-2)]">
+                  <Globe className="h-5 w-5" aria-hidden="true" />
+                  <span className="sr-only">{t("settings.language")}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {Object.entries(locales).map(([code, name]) => (
+                  <DropdownMenuItem
+                    key={code}
+                    onClick={() => handleLocaleChange(code)}
+                    className="flex cursor-pointer items-center justify-between gap-4"
+                  >
+                    <span>{name}</span>
+                    {(language === code || (language === "system" && i18n.language === code)) && (
+                      <Check className="h-4 w-4 text-[var(--lp-accent)]" />
+                    )}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <button
+              type="button"
               onClick={handleSignIn}
               disabled={loading}
-              className="group inline-flex items-center gap-3 rounded-full bg-[var(--lp-accent)] px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[var(--lp-accent)]/20 transition-all hover:-translate-y-0.5 hover:bg-[var(--lp-accent-2)] active:translate-y-0 disabled:opacity-70"
+              className="lp-press inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-[var(--lp-cta)] px-3.5 py-2 text-xs font-bold text-white hover:bg-[var(--lp-cta-hover)] disabled:cursor-not-allowed disabled:opacity-70 sm:px-4 sm:text-sm"
             >
-              {loading ? <SpinnerIcon /> : <GoogleIcon />}
-              <span>{t("header.auth.signIn")}</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              {t("landing.v2.nav.signIn")}
             </button>
-            <a
-              href="#chapters"
-              className="group inline-flex items-center gap-2 text-sm font-medium text-[var(--lp-ink-soft)] transition-colors hover:text-[var(--lp-ink)]"
-            >
-              {t("landing.hero.seeItWork")}
-              <ArrowDown className="h-4 w-4 transition-transform group-hover:translate-y-0.5" />
-            </a>
-          </motion.div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 30, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.8, ease: easeOut, delay: 0.3 }}
-        >
-          <CaptureComprehendMockup />
-        </motion.div>
-      </section>
-
-      {/* ── Chapters ── */}
-      <div id="chapters" className="mx-auto max-w-6xl px-6">
-        <hr className="border-[var(--lp-rule)]" />
-        <div className="space-y-24 py-20 sm:space-y-32 sm:py-28">
-          {chapters.map((c) => (
-            <Chapter
-              key={c.key}
-              num={c.num}
-              eyebrow={t(`landing.chapters.${c.key}.eyebrow`)}
-              title={t(`landing.chapters.${c.key}.title`)}
-              lede={t(`landing.chapters.${c.key}.lede`)}
-              bullets={t(`landing.chapters.${c.key}.bullets`, { returnObjects: true }) as string[]}
-              mockup={c.mockup}
-              flip={c.flip}
-            />
-          ))}
-        </div>
-        <hr className="border-[var(--lp-rule)]" />
-      </div>
-
-      {/* ── For classrooms & schools ── */}
-      <section className="mx-auto max-w-6xl px-6 py-20 sm:py-28">
-        <div className="rounded-3xl border border-[var(--lp-rule)] bg-[var(--lp-paper-2)] px-6 py-12 sm:px-12 sm:py-16">
-          {/* shared section intro */}
-          <Reveal className="mx-auto mb-16 max-w-2xl text-center">
-            <motion.div variants={fadeUp} className="mb-3">
-              <span className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--lp-accent)]">
-                {t("landing.classrooms.eyebrow")}
-              </span>
-            </motion.div>
-            <motion.h2
-              variants={fadeUp}
-              className="font-display text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl"
-              style={{ fontVariationSettings: '"SOFT" 50, "WONK" 1' }}
-            >
-              {t("landing.classrooms.title")}
-            </motion.h2>
-            <motion.p variants={fadeUp} className="mx-auto mt-4 max-w-md text-base leading-relaxed text-[var(--lp-ink-soft)]">
-              {t("landing.classrooms.intro")}
-            </motion.p>
-            <motion.ul variants={fadeUp} className="mx-auto mt-6 grid max-w-lg gap-2.5 text-left sm:grid-cols-2">
-              {(t(`landing.classrooms.bullets`, { returnObjects: true }) as string[]).map((b) => (
-                <li key={b} className="flex items-start gap-2.5 text-sm text-[var(--lp-ink)]">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--lp-accent)]" />
-                  <span>{b}</span>
-                </li>
-              ))}
-            </motion.ul>
-          </Reveal>
-
-          <div className="space-y-20">
-            <FeatureBlock
-              eyebrow={t("landing.classrooms.assignments.eyebrow")}
-              title={t("landing.classrooms.assignments.title")}
-              lede={t("landing.classrooms.assignments.lede")}
-              bullets={t(`landing.classrooms.assignments.bullets`, { returnObjects: true }) as string[]}
-              mockup={<AssignmentsCarousel />}
-            />
-            <FeatureBlock
-              eyebrow={t("landing.classrooms.insights.eyebrow")}
-              title={t("landing.classrooms.insights.title")}
-              lede={t("landing.classrooms.insights.lede")}
-              bullets={t(`landing.classrooms.insights.bullets`, { returnObjects: true }) as string[]}
-              mockup={<InsightsCarousel />}
-              flip
-            />
           </div>
         </div>
-      </section>
+      </header>
 
-      <div className="mx-auto max-w-6xl px-6">
-        <hr className="border-[var(--lp-rule)]" />
-      </div>
+      <main id="landing-main">
+        {/* ── Hero: Tactile Ink & Play workbench ── */}
+        <section id="top" className="lp-grid-bg relative overflow-hidden border-b-2 border-[var(--lp-stroke)]">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:py-20">
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.45, ease: "easeOut" }}
+            >
+              <div className="inline-flex max-w-full items-center gap-2 rounded-full border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] px-3.5 py-2 text-xs font-bold text-[var(--lp-ink)] shadow-[3px_3px_0_0_var(--lp-shadow)] sm:text-sm">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--lp-lime)] text-[#15213b]">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <span>{t("landing.v2.hero.badge")}</span>
+              </div>
 
-      {/* ── Powerful features (collapsible) ── */}
-      <FeaturesShowcase />
+              <h1 className="mt-7 text-balance font-display text-[2.75rem] font-bold leading-[1.02] tracking-tight sm:text-6xl xl:text-[4.5rem]">
+                <span className="block">{t("landing.v2.hero.title")}</span>
+                <span className="mt-3 inline-block rounded-2xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-lime)] px-3.5 py-1 text-[#15213b] shadow-[5px_5px_0_0_var(--lp-shadow)] sm:-rotate-1 sm:px-4">
+                  {t("landing.v2.hero.titleHighlight")}
+                </span>
+              </h1>
 
-      <div className="mx-auto max-w-6xl px-6">
-        <hr className="border-[var(--lp-rule)]" />
-      </div>
+              <p className="mt-7 max-w-lg text-base leading-relaxed text-[var(--lp-ink-soft)] sm:text-lg">
+                {t("landing.v2.hero.description")}
+              </p>
 
-      {/* ── FAQ ── */}
-      <section className="mx-auto max-w-3xl px-6 py-20 sm:py-28">
-        <Reveal>
-          <motion.h2
-            variants={fadeUp}
-            className="mb-10 text-center font-display text-3xl font-semibold tracking-tight sm:text-4xl"
-            style={{ fontVariationSettings: '"SOFT" 50, "WONK" 1' }}
-          >
-            {t("header.about.faqs.title")}
-          </motion.h2>
-          <motion.div variants={fadeUp}>
-            <Accordion type="single" collapsible className="space-y-3">
-              {Array.from({ length: faqCount }, (_, i) => i + 1).map((n) => (
-                <div key={n} className="rounded-xl border border-[var(--lp-rule)] bg-[var(--lp-surface)]">
+              <div className="mt-9 flex flex-col gap-3.5 min-[420px]:flex-row min-[420px]:flex-wrap">
+                <button
+                  type="button"
+                  onClick={handleSignIn}
+                  disabled={loading}
+                  className="lp-press group inline-flex min-h-[54px] cursor-pointer items-center justify-center gap-3 rounded-2xl bg-[var(--lp-cta)] px-6 py-3.5 text-base font-bold text-white hover:bg-[var(--lp-cta-hover)] disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {loading ? <SpinnerIcon /> : <GoogleIcon />}
+                  <span>{t("header.auth.signIn")}</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </button>
+                <a
+                  href="#workbench"
+                  className="lp-press inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl bg-[var(--lp-surface)] px-5 py-3.5 text-base font-bold text-[var(--lp-ink)] hover:bg-[var(--lp-paper-2)]"
+                >
+                  {t("landing.v2.hero.secondaryCta")}
+                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
+
+              <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-3">
+                {heroProof.map((item) => (
+                  <li key={item} className="flex items-center gap-1.5 text-xs font-bold text-[var(--lp-ink)] sm:text-sm">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--lp-accent)]" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : 0.12, ease: "easeOut" }}
+              className="min-w-0"
+            >
+              <div className="rounded-[28px] border-2 border-[var(--lp-stroke)] bg-[var(--lp-cta)] p-3 shadow-[8px_8px_0_0_var(--lp-shadow)] sm:p-5">
+                <Tabs
+                  value={heroMode}
+                  onValueChange={(value) => {
+                    setHeroMode(value);
+                    setHeroView("result");
+                  }}
+                >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                    <TabsList className="grid h-auto w-full grid-cols-2 gap-2 rounded-none bg-transparent p-0 sm:flex sm:w-auto sm:flex-wrap">
+                      <TabsTrigger value="reading" className={heroTabClass}>
+                        <BookOpen className="mr-2 h-4 w-4" aria-hidden="true" />
+                        {t("landing.v2.hero.readingTab")}
+                      </TabsTrigger>
+                      <TabsTrigger value="writing" className={heroTabClass}>
+                        <PenLine className="mr-2 h-4 w-4" aria-hidden="true" />
+                        {t("landing.v2.hero.writingTab")}
+                      </TabsTrigger>
+                    </TabsList>
+                    <button
+                      type="button"
+                      onClick={() => setHeroView((v) => (v === "result" ? "capture" : "result"))}
+                      className="lp-focus inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-xl border-2 border-[#15213b] bg-[var(--lp-yellow)] px-3 py-2 text-xs font-bold text-[#15213b] shadow-[3px_3px_0_0_#15213b] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+                    >
+                      {heroView === "result" ? <Camera className="h-4 w-4" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
+                      {heroView === "result" ? t("landing.v2.hero.replayCapture") : t("landing.v2.hero.showResult")}
+                    </button>
+                  </div>
+
+                  <TabsContent value="reading" className="mt-4 focus-visible:outline-none">
+                    <CaptureComprehendMockup
+                      mode="reading"
+                      view={heroView}
+                      label={t("landing.v2.hero.readingStageLabel")}
+                    />
+                  </TabsContent>
+                  <TabsContent value="writing" className="mt-4 focus-visible:outline-none">
+                    <CaptureComprehendMockup
+                      mode="writing"
+                      view={heroView}
+                      label={t("landing.v2.hero.writingStageLabel")}
+                    />
+                  </TabsContent>
+                </Tabs>
+
+                <p className="mt-4 px-1 text-xs font-semibold leading-relaxed text-white sm:text-sm">
+                  {t("landing.v2.hero.stageHint")}
+                </p>
+              </div>
+
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div className="flex items-center gap-3 rounded-2xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-lime)] px-4 py-3 text-sm font-bold text-[#15213b] shadow-[4px_4px_0_0_var(--lp-shadow)] sm:-rotate-1">
+                  <Zap className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span>{t("landing.v2.hero.stickerTop")}</span>
+                </div>
+                <div className="flex items-center gap-3 rounded-2xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] px-4 py-3 text-sm font-bold text-[var(--lp-ink)] shadow-[4px_4px_0_0_var(--lp-shadow)] sm:rotate-1">
+                  <Languages className="h-5 w-5 shrink-0 text-[var(--lp-accent)]" aria-hidden="true" />
+                  <span>{t("landing.v2.hero.stickerBottom")}</span>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* ── Static capability ribbon (no auto-scroll) ── */}
+        <div className="border-b-2 border-[var(--lp-stroke)] bg-[var(--lp-lime)] text-[#15213b]">
+          <ul className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-7 gap-y-3 px-4 py-4 sm:px-6 lg:justify-between">
+            {ribbonItems.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <li key={index} className="flex items-center gap-2 text-xs font-bold sm:text-sm">
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        {/* ── Interactive reading / writing studio ── */}
+        <section id="workbench" className="scroll-mt-24 bg-[var(--lp-paper)] px-4 py-20 sm:px-6 sm:py-28">
+          <div className="mx-auto max-w-6xl">
+            <div className="grid items-end gap-5 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] px-3.5 py-1.5 text-xs font-bold text-[var(--lp-ink)] shadow-[3px_3px_0_0_var(--lp-shadow)]">
+                  <BookOpen className="h-4 w-4 text-[var(--lp-accent)]" aria-hidden="true" />
+                  {t("landing.v2.workbench.badge")}
+                </span>
+                <h2 className="mt-5 text-balance font-display text-3xl font-bold leading-[1.06] tracking-tight sm:text-5xl">
+                  {t("landing.v2.workbench.title")}
+                </h2>
+              </div>
+              <p className="max-w-xl text-base leading-relaxed text-[var(--lp-ink-soft)] sm:text-lg lg:justify-self-end">
+                {t("landing.v2.workbench.intro")}
+              </p>
+            </div>
+
+            <Tabs defaultValue="reading" className="mt-10 overflow-hidden rounded-[28px] border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] shadow-[8px_8px_0_0_var(--lp-shadow)]">
+              <div className="border-b-2 border-[var(--lp-stroke)] bg-[var(--lp-paper-2)] p-4 sm:p-5">
+                <TabsList className="grid h-auto w-full grid-cols-2 justify-start gap-2.5 rounded-none bg-transparent p-0 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
+                  <TabsTrigger
+                    value="reading"
+                    className="lp-focus min-h-12 w-full cursor-pointer whitespace-nowrap rounded-2xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] px-3 py-3 text-sm font-bold text-[var(--lp-ink)] shadow-none data-[state=active]:bg-[var(--lp-cta)] data-[state=active]:text-white data-[state=active]:shadow-[4px_4px_0_0_var(--lp-shadow)] sm:w-auto sm:px-5 sm:text-base"
+                  >
+                    <BookOpen className="mr-2 h-5 w-5" aria-hidden="true" />
+                    {t("landing.v2.workbench.reading.tab")}
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="writing"
+                    className="lp-focus min-h-12 w-full cursor-pointer whitespace-nowrap rounded-2xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] px-3 py-3 text-sm font-bold text-[var(--lp-ink)] shadow-none data-[state=active]:bg-[var(--lp-cta)] data-[state=active]:text-white data-[state=active]:shadow-[4px_4px_0_0_var(--lp-shadow)] sm:w-auto sm:px-5 sm:text-base"
+                  >
+                    <PenLine className="mr-2 h-5 w-5" aria-hidden="true" />
+                    {t("landing.v2.workbench.writing.tab")}
+                  </TabsTrigger>
+                </TabsList>
+              </div>
+              <TabsContent value="reading" className="mt-0 focus-visible:outline-none">
+                <StudioPanel track="reading" />
+              </TabsContent>
+              <TabsContent value="writing" className="mt-0 focus-visible:outline-none">
+                <StudioPanel track="writing" />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </section>
+
+        {/* ── Three-step learning loop ── */}
+        <section className="border-y-2 border-[var(--lp-stroke)] bg-[var(--lp-band)] text-[var(--lp-band-ink)]">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+            <div className="grid items-end gap-6 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
+              <h2 className="text-balance font-display text-3xl font-bold leading-[1.06] tracking-tight sm:text-5xl">
+                {t("landing.v2.loop.title")}
+              </h2>
+              <p className="max-w-xl text-base leading-relaxed text-[var(--lp-band-soft)] sm:text-lg lg:justify-self-end">
+                {t("landing.v2.loop.intro")}
+              </p>
+            </div>
+
+            <ol className="mt-12 grid gap-7 lg:grid-cols-3 lg:gap-6">
+              {loopSteps.slice(0, 3).map((step, index) => {
+                const style = stepStyles[index];
+                const StepIcon = style.icon;
+                return (
+                  <li
+                    key={step.title}
+                    className="rounded-3xl border-2 border-[#15213b] bg-[var(--lp-band-card)] p-6 text-[var(--lp-band-card-ink)] shadow-[7px_7px_0_0_var(--lp-board-shadow)] sm:p-7"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className={`flex h-12 min-w-12 items-center justify-center rounded-xl border-2 border-[#15213b] px-3 font-display text-xl font-bold text-[#15213b] ${style.bg}`}>
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <StepIcon className="h-7 w-7 text-[var(--lp-band-card-ink)]" aria-hidden="true" />
+                    </div>
+                    <h3 className="mt-6 font-display text-2xl font-bold leading-tight sm:text-3xl">
+                      {step.title}
+                    </h3>
+                    <p className="mt-3 text-base leading-relaxed text-[var(--lp-band-card-soft)]">
+                      {step.desc}
+                    </p>
+                    <ul className="mt-6 flex flex-wrap gap-2">
+                      {asArray<string>(step.tags).map((tag) => (
+                        <li key={tag} className="rounded-lg border-2 border-[var(--lp-rule)] bg-[var(--lp-paper)] px-2.5 py-1 text-xs font-bold">
+                          {tag}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
+
+        {/* ── Playground, vocabulary & all 28 canonical features ── */}
+        <FeaturesShowcase />
+
+        {/* ── For classrooms & teachers ── */}
+        <section id="classrooms" className="scroll-mt-24 border-y-2 border-[var(--lp-stroke)] bg-[var(--lp-band)] text-[var(--lp-band-ink)]">
+          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+            <div className="grid items-end gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full border-2 border-[#c8f560] bg-[var(--lp-lime)] px-3.5 py-1.5 text-xs font-bold text-[#15213b] shadow-[3px_3px_0_0_#050b16]">
+                  <School className="h-4 w-4" aria-hidden="true" />
+                  {t("landing.v2.classrooms.badge")}
+                </span>
+                <h2 className="mt-5 text-balance font-display text-3xl font-bold leading-[1.06] tracking-tight sm:text-5xl">
+                  {t("landing.classrooms.title")}
+                </h2>
+              </div>
+              <div>
+                <p className="text-base leading-relaxed text-[var(--lp-band-soft)] sm:text-lg">
+                  {t("landing.classrooms.intro")}
+                </p>
+                <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+                  {classroomBullets.map((bullet) => (
+                    <li key={bullet} className="flex items-start gap-2 text-xs font-medium text-[var(--lp-band-ink)] sm:text-sm">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--lp-lime)]" aria-hidden="true" />
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-12 rounded-[32px] border-2 border-[#15213b] bg-[var(--lp-paper)] p-4 text-[var(--lp-ink)] shadow-[8px_8px_0_0_var(--lp-board-shadow)] sm:p-6 lg:p-8">
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <div className="rounded-3xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] p-4 shadow-[5px_5px_0_0_var(--lp-shadow)] sm:p-5">
+                  <div className="mb-4 flex items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#15213b] bg-[var(--lp-lime)] text-[#15213b]">
+                      <ClipboardList className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <h3 className="font-display text-xl font-bold sm:text-2xl">
+                      {t("landing.classrooms.assignments.title")}
+                    </h3>
+                  </div>
+                  <p className="mb-5 text-sm leading-relaxed text-[var(--lp-ink-soft)]">
+                    {t("landing.v2.classrooms.assignmentsCaption")}
+                  </p>
+                  <PreviewSwitcher
+                    ariaLabel={t("landing.v2.classrooms.assignmentsLabel")}
+                    items={[
+                      { label: t("landing.v2.classrooms.listTab"), node: <AssignmentsListMockup /> },
+                      { label: t("landing.v2.classrooms.detailTab"), node: <AssignmentDetailMockup /> },
+                    ]}
+                  />
+                </div>
+
+                <div className="rounded-3xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] p-4 shadow-[5px_5px_0_0_var(--lp-shadow)] sm:p-5">
+                  <div className="mb-4 flex items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#15213b] bg-[var(--lp-yellow)] text-[#15213b]">
+                      <BarChart3 className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <h3 className="font-display text-xl font-bold sm:text-2xl">
+                      {t("landing.classrooms.insights.title")}
+                    </h3>
+                  </div>
+                  <p className="mb-5 text-sm leading-relaxed text-[var(--lp-ink-soft)]">
+                    {t("landing.v2.classrooms.insightsCaption")}
+                  </p>
+                  <PreviewSwitcher
+                    ariaLabel={t("landing.v2.classrooms.insightsLabel")}
+                    items={[
+                      { label: t("landing.v2.classrooms.activityTab"), node: <TeacherDashboardActivityMockup /> },
+                      { label: t("landing.v2.classrooms.scoresTab"), node: <TeacherDashboardQuizScoresMockup /> },
+                    ]}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-4 sm:justify-start">
+              <button
+                type="button"
+                onClick={handleSignIn}
+                disabled={loading}
+                className="lp-focus inline-flex min-h-[52px] cursor-pointer items-center gap-3 rounded-2xl border-2 border-[#c8f560] bg-[var(--lp-lime)] px-6 py-3 text-sm font-bold text-[#15213b] shadow-[4px_4px_0_0_#050b16] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-70 sm:text-base"
+              >
+                {loading ? <SpinnerIcon /> : <School className="h-5 w-5" aria-hidden="true" />}
+                {t("landing.v2.classrooms.cta")}
+              </button>
+              <a
+                href={manualUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="lp-focus inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-[var(--lp-band-ink)] underline decoration-[var(--lp-lime)] decoration-2 underline-offset-4 hover:decoration-4"
+              >
+                {t("userManual")}
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Concise bilingual FAQ ── */}
+        <section id="faq" className="scroll-mt-24 bg-[var(--lp-paper)] px-4 py-20 sm:px-6 sm:py-28">
+          <div className="mx-auto max-w-4xl">
+            <div className="flex flex-wrap items-end justify-between gap-5">
+              <div className="max-w-xl">
+                <h2 className="text-balance font-display text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
+                  {t("header.about.faqs.title")}
+                </h2>
+                <p className="mt-4 text-base leading-relaxed text-[var(--lp-ink-soft)] sm:text-lg">
+                  {t("landing.v2.faq.intro")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFaqExpanded((value) => !value)}
+                aria-expanded={faqExpanded}
+                className="lp-press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--lp-surface)] px-4 py-2.5 text-sm font-bold text-[var(--lp-ink)] hover:bg-[var(--lp-paper-2)]"
+              >
+                {faqExpanded ? <Minus className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+                {faqExpanded ? t("landing.faq.fewer") : t("landing.faq.more")}
+              </button>
+            </div>
+
+            <Accordion type="single" collapsible className="mt-9 space-y-3">
+              {faqIds.map((n) => (
+                <div key={n} className="overflow-hidden rounded-2xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)]">
                   <AccordionItem value={`faq-${n}`} className="border-b-0">
-                    <AccordionTrigger className="px-5 py-4 text-left text-sm font-semibold hover:no-underline hover:text-[var(--lp-accent)]">
+                    <AccordionTrigger className="min-h-14 cursor-pointer px-5 py-4 text-left text-sm font-bold text-[var(--lp-ink)] hover:bg-[var(--lp-paper-2)] hover:no-underline data-[state=open]:bg-[var(--lp-paper-2)] sm:px-6 sm:text-base [&>svg]:text-[var(--lp-accent)]">
                       {t(`header.about.faqs.q${n}.q`)}
                     </AccordionTrigger>
-                    <AccordionContent className="px-5 pb-5">
+                    <AccordionContent className="px-5 pb-5 pt-1 sm:px-6">
                       <div
-                        className="prose prose-sm dark:prose-invert max-w-none leading-relaxed text-[var(--lp-ink-soft)] [&_a]:text-[var(--lp-accent)] [&_strong]:text-[var(--lp-ink)] [&_strong]:font-semibold"
+                        className="prose prose-sm dark:prose-invert max-w-none leading-relaxed text-[var(--lp-ink-soft)] [&_a]:text-[var(--lp-accent)] [&_strong]:text-[var(--lp-ink)] [&_table]:text-xs [&_td]:align-top [&_th]:text-left"
                         dangerouslySetInnerHTML={{ __html: t(`header.about.faqs.q${n}.a`) }}
                       />
                     </AccordionContent>
@@ -1297,44 +772,45 @@ export function LandingPage() {
                 </div>
               ))}
             </Accordion>
-            <div className="mt-6 text-center">
-              <button
-                onClick={() => setFaqExpanded((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--lp-rule)] px-4 py-2 text-xs font-medium text-[var(--lp-ink-soft)] transition-colors hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
-              >
-                {faqExpanded ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                {faqExpanded ? t("landing.faq.fewer") : t("landing.faq.more")}
-              </button>
+          </div>
+        </section>
+
+        {/* ── Final CTA ── */}
+        <section className="bg-[var(--lp-paper)] px-4 pb-20 pt-2 sm:px-6 sm:pb-24">
+          <div className="mx-auto grid max-w-5xl items-center gap-8 rounded-[32px] border-2 border-[var(--lp-stroke)] bg-[var(--lp-lime)] p-7 text-[#15213b] shadow-[8px_8px_0_0_var(--lp-shadow)] sm:p-12 lg:grid-cols-[1.35fr_auto]">
+            <div>
+              <h2 className="text-balance font-display text-3xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
+                {t("landing.v2.finalCta.title")}
+              </h2>
+              <p className="mt-4 max-w-xl text-base font-medium leading-relaxed text-[#15213b] sm:text-lg">
+                {t("landing.v2.finalCta.description")}
+              </p>
             </div>
-          </motion.div>
-        </Reveal>
-      </section>
+            <div className="flex flex-col items-start gap-4 lg:items-end">
+              <button
+                type="button"
+                onClick={handleSignIn}
+                disabled={loading}
+                className="lp-press inline-flex min-h-[54px] cursor-pointer items-center justify-center gap-3 rounded-2xl bg-[var(--lp-cta)] px-6 py-3.5 text-base font-bold text-white hover:bg-[var(--lp-cta-hover)] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {loading ? <SpinnerIcon /> : <GoogleIcon />}
+                <span>{t("header.auth.signIn")}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <a
+                href={manualUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="lp-focus inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-bold text-[#15213b] underline decoration-2 underline-offset-4"
+              >
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+                {t("userManual")}
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
 
-      {/* ── Final CTA ── */}
-      <section className="mx-auto max-w-3xl px-6 pb-24 pt-4 text-center">
-        <Reveal>
-          <motion.h2
-            variants={fadeUp}
-            className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl"
-            style={{ fontVariationSettings: '"SOFT" 50, "WONK" 1' }}
-          >
-            {t("landing.hero.finalTitle")}
-          </motion.h2>
-          <motion.div variants={fadeUp} className="mt-8">
-            <button
-              onClick={handleSignIn}
-              disabled={loading}
-              className="group inline-flex items-center gap-3 rounded-full bg-[var(--lp-accent)] px-8 py-4 text-base font-semibold text-white shadow-lg shadow-[var(--lp-accent)]/20 transition-all hover:-translate-y-0.5 hover:bg-[var(--lp-accent-2)] active:translate-y-0 disabled:opacity-70"
-            >
-              {loading ? <SpinnerIcon /> : <GoogleIcon />}
-              <span>{t("header.auth.signIn")}</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </button>
-          </motion.div>
-        </Reveal>
-      </section>
-
-      {/* ── Footer ── */}
       <Footer />
     </div>
   );

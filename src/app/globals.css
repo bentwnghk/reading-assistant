@@ -135,30 +135,105 @@ html.ios-standalone-blur-gap {
   size: "A4";
 }
 
-/* ── Landing page editorial tokens ────────────────────────────── */
+/* ── Landing page: Tactile Ink & Play tokens ─────────────────── */
 :root {
-  --lp-paper: #fbf8f1;
-  --lp-paper-2: #f4efe3;
-  --lp-ink: #17161a;
-  --lp-ink-soft: #5c5751;
-  --lp-rule: #dcd5c6;
+  --lp-paper: #f3f6fb;
+  --lp-paper-2: #e5ecf7;
+  --lp-ink: #15213b;
+  --lp-ink-soft: #46546e;
+  --lp-rule: #d3ddeb;
   --lp-surface: #ffffff;
-  --lp-accent: #1e3a8a;
-  --lp-accent-2: #2545a8;
-  --lp-highlight: #f5c842;
-  --lp-highlight-soft: #fbe7a1;
+  --lp-stroke: #15213b;
+  --lp-shadow: #15213b;
+  --lp-accent: #1d4ed8;
+  --lp-accent-2: #1e40af;
+  --lp-cta: #2457e6;
+  --lp-cta-hover: #1b43be;
+  --lp-lime: #c8f560;
+  --lp-lime-soft: #eafbd0;
+  --lp-yellow: #ffd25a;
+  --lp-yellow-soft: #fff2c2;
+  --lp-coral: #ff8a73;
+  --lp-coral-soft: #ffe3dc;
+  --lp-grid: rgba(21, 33, 59, 0.065);
+  --lp-band: #12203c;
+  --lp-band-ink: #f7faff;
+  --lp-band-soft: #c8d5ea;
+  --lp-band-card: #ffffff;
+  --lp-band-card-ink: #15213b;
+  --lp-band-card-soft: #46546e;
+  --lp-board-shadow: #c8f560;
+  --lp-highlight: #ffd25a;
+  --lp-highlight-soft: #fff0a6;
 }
 .dark {
-  --lp-paper: #15140f;
-  --lp-paper-2: #1c1b15;
-  --lp-ink: #f4efe3;
-  --lp-ink-soft: #b3ad9d;
-  --lp-rule: #34322a;
-  --lp-surface: #211f18;
-  --lp-accent: #93b4ff;
-  --lp-accent-2: #a8c2ff;
-  --lp-highlight: #f5c842;
-  --lp-highlight-soft: #5c4a14;
+  --lp-paper: #0d1628;
+  --lp-paper-2: #16233c;
+  --lp-ink: #f3f7ff;
+  --lp-ink-soft: #bcc9df;
+  --lp-rule: #2c3d5b;
+  --lp-surface: #15223a;
+  --lp-stroke: #6e87b3;
+  --lp-shadow: #050b16;
+  --lp-accent: #9dbcff;
+  --lp-accent-2: #bbd0ff;
+  --lp-cta: #2457e6;
+  --lp-cta-hover: #1b43be;
+  --lp-lime: #c8f560;
+  --lp-lime-soft: #263a24;
+  --lp-yellow: #ffd25a;
+  --lp-yellow-soft: #3d351d;
+  --lp-coral: #ff8a73;
+  --lp-coral-soft: #3e2928;
+  --lp-grid: rgba(170, 195, 240, 0.06);
+  --lp-band: #091121;
+  --lp-band-ink: #f7faff;
+  --lp-band-soft: #c8d5ea;
+  --lp-band-card: #ffffff;
+  --lp-band-card-ink: #15213b;
+  --lp-band-card-soft: #46546e;
+  --lp-board-shadow: #c8f560;
+  --lp-highlight: #ffd25a;
+  --lp-highlight-soft: #594916;
+}
+
+.lp-grid-bg {
+  background-color: var(--lp-paper);
+  background-image:
+    linear-gradient(var(--lp-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lp-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.lp-press {
+  border: 2px solid var(--lp-stroke);
+  box-shadow: 4px 4px 0 0 var(--lp-shadow);
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 160ms ease;
+}
+.lp-press:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 0 var(--lp-shadow);
+}
+.lp-press:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 0 var(--lp-shadow);
+}
+
+.lp-focus:focus-visible {
+  outline: 3px solid var(--lp-cta);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-press,
+  .lp-press:hover,
+  .lp-press:active {
+    transition: none;
+    transform: none;
+  }
 }
 
 /* Highlighter marker stroke behind text — the signature motif. */

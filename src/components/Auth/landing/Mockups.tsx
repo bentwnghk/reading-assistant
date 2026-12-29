@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence, useInView } from "motion/react";
+import { motion, AnimatePresence, useInView, useReducedMotion } from "motion/react";
 import { Kalam } from "next/font/google";
 import {
   Upload,
@@ -117,19 +117,15 @@ const handwriting = Kalam({
   display: "swap",
 });
 
-/* Hero mockup loop: photograph the reading text → see it live in-app →
-   photograph a handwritten essay → see it marked like an examiner → repeat. */
-type HeroPhase = "capture-reading" | "result-reading" | "capture-writing" | "result-writing";
-const HERO_FLOW: Record<HeroPhase, { next: HeroPhase; after: number }> = {
-  "capture-reading": { next: "result-reading", after: 2600 },
-  "result-reading": { next: "capture-writing", after: 4600 },
-  "capture-writing": { next: "result-writing", after: 2600 },
-  "result-writing": { next: "capture-reading", after: 5200 },
-};
+/* Hero mockup states: photograph a reading passage or handwritten essay,
+   then inspect the live lesson or examiner-style marking. Controlled by the
+   visitor — no passive slideshow. */
+type HeroMode = "reading" | "writing";
+type HeroView = "capture" | "result";
 
 /* ───────────────────────────────────────────────────────────────
-   Shared window chrome — gives each mockup a consistent "app" frame
-   sitting on the editorial paper.
+   Shared tactile frame — a crisp labelled card rather than generic
+   browser chrome, styled with the Tactile Ink & Play tokens.
 ───────────────────────────────────────────────────────────────── */
 function MockupFrame({
   label,
@@ -145,17 +141,15 @@ function MockupFrame({
   return (
     <div
       ref={frameRef}
-      className={`relative rounded-2xl border border-[var(--lp-rule)] bg-[var(--lp-surface)] shadow-[0_24px_60px_-28px_rgba(23,22,26,0.35)] overflow-hidden ${className}`}
+      className={`relative overflow-hidden rounded-2xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] shadow-[5px_5px_0_0_var(--lp-shadow)] ${className}`}
     >
-      <div className="flex items-center gap-2 border-b border-[var(--lp-rule)] px-4 py-2.5">
-        <span className="h-2.5 w-2.5 rounded-full bg-[var(--lp-rule)]" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[var(--lp-rule)]" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[var(--lp-rule)]" />
-        <span className="ml-2 font-mono text-[10px] tracking-[0.18em] text-[var(--lp-ink-soft)]">
+      <div className="flex items-center gap-2.5 border-b-2 border-[var(--lp-stroke)] bg-[var(--lp-paper-2)] px-4 py-2.5">
+        <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-[var(--lp-cta)]" aria-hidden="true" />
+        <span className="truncate text-xs font-bold text-[var(--lp-ink)]">
           {label}
         </span>
       </div>
-      <div className="p-5 sm:p-6">{children}</div>
+      <div className="p-4 sm:p-6">{children}</div>
     </div>
   );
 }
@@ -194,87 +188,36 @@ function RepoVisBadge({
 
 /* ── 1b. HERO — capture any text: photograph a printed page or a handwritten
    essay → live passage with glossary, or examiner marking + HKDSE scores ── */
-export function CaptureComprehendMockup() {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref);
-  const [phase, setPhase] = useState<HeroPhase>("capture-reading");
-  const [flashKey, setFlashKey] = useState(0);
-
-  // The shutter flash replays on every capture → result transition.
-  useEffect(() => {
-    if (!inView) return;
-    const { next, after } = HERO_FLOW[phase];
-    const id = setTimeout(() => {
-      if (next.startsWith("result")) setFlashKey((k) => k + 1);
-      setPhase(next);
-    }, after);
-    return () => clearTimeout(id);
-  }, [phase, inView]);
+export function CaptureComprehendMockup({
+  mode = "reading",
+  view = "result",
+  label = "Mr.🆖 ProReader",
+}: {
+  mode?: HeroMode;
+  view?: HeroView;
+  label?: string;
+}) {
+  const reduceMotion = useReducedMotion();
+  const phase = `${mode}-${view}` as const;
+  const transition = { duration: reduceMotion ? 0 : 0.22, ease: "easeOut" as const };
 
   return (
-    <MockupFrame label="CAPTURE · Mr.🆖 ProReader" frameRef={ref}>
-      <div className={`relative min-h-[26rem] sm:min-h-[24rem] ${handwriting.variable}`}>
-        {/* shutter flash — replays on each capture → result transition */}
-        {flashKey > 0 && (
+    <MockupFrame label={label}>
+      <div className={`${handwriting.variable}`} aria-live="polite">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={flashKey}
-            className="pointer-events-none absolute inset-0 z-30 rounded-xl bg-white"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: [0, 0.9, 0] }}
-            transition={{ duration: 0.5, times: [0, 0.35, 1], ease: "easeOut" }}
-            aria-hidden
-          />
-        )}
-
-        <AnimatePresence initial={false}>
-          {phase === "capture-reading" && (
-            <motion.div
-              key="capture-reading"
-              className="absolute inset-0 flex flex-col justify-center"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
-            >
-              <CaptureBeat variant="reading" />
-            </motion.div>
-          )}
-          {phase === "result-reading" && (
-            <motion.div
-              key="result-reading"
-              className="absolute inset-0 flex flex-col justify-center"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
-            >
-              <ResultBeat />
-            </motion.div>
-          )}
-          {phase === "capture-writing" && (
-            <motion.div
-              key="capture-writing"
-              className="absolute inset-0 flex flex-col justify-center"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
-            >
-              <CaptureBeat variant="writing" />
-            </motion.div>
-          )}
-          {phase === "result-writing" && (
-            <motion.div
-              key="result-writing"
-              className="absolute inset-0 flex flex-col justify-center"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
-            >
-              <MarkingBeat />
-            </motion.div>
-          )}
+            key={phase}
+            className="flex min-h-[24rem] flex-col justify-center"
+            initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.14 } }}
+            transition={transition}
+          >
+            {phase === "reading-capture" && <CaptureBeat variant="reading" />}
+            {phase === "reading-result" && <ResultBeat />}
+            {phase === "writing-capture" && <CaptureBeat variant="writing" />}
+            {phase === "writing-result" && <MarkingBeat />}
+          </motion.div>
         </AnimatePresence>
       </div>
     </MockupFrame>
@@ -3344,11 +3287,11 @@ export function WordsTableMockup() {
           <thead>
             <tr className="border-b border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/40 text-[8px] uppercase tracking-wide text-[var(--lp-ink-soft)]">
               <th className="px-2 py-1.5 text-left font-semibold">Word</th>
-              <th className="px-1.5 py-1.5 text-left font-semibold">PoS</th>
+              <th className="hidden px-1.5 py-1.5 text-left font-semibold sm:table-cell">PoS</th>
               <th className="px-1.5 py-1.5 text-left font-semibold">Definition</th>
               <th className="px-1.5 py-1.5 text-left font-semibold">中文</th>
-              <th className="px-1.5 py-1.5 text-center font-semibold">Source</th>
-              <th className="px-1.5 py-1.5 text-center font-semibold">Rating</th>
+              <th className="hidden px-1.5 py-1.5 text-center font-semibold sm:table-cell">Source</th>
+              <th className="hidden px-1.5 py-1.5 text-center font-semibold sm:table-cell">Rating</th>
               <th className="px-2 py-1.5 text-center font-semibold">Level</th>
             </tr>
           </thead>
@@ -3364,17 +3307,17 @@ export function WordsTableMockup() {
                     {r.word}
                   </span>
                 </td>
-                <td className="px-1.5 py-1.5">
+                <td className="hidden px-1.5 py-1.5 sm:table-cell">
                   <span className="italic text-[var(--lp-ink-soft)]">{r.pos}</span>
                 </td>
                 <td className="max-w-[110px] truncate px-1.5 py-1.5">{r.def}</td>
                 <td className="px-1.5 py-1.5 text-[var(--lp-ink-soft)]">{r.zh}</td>
-                <td className="px-1.5 py-1.5 text-center">
+                <td className="hidden px-1.5 py-1.5 text-center sm:table-cell">
                   <span className={`inline-flex rounded px-1.5 py-0.5 text-[8px] font-medium ${sourceStyle[r.source]}`}>
                     {sourceLabel[r.source]}
                   </span>
                 </td>
-                <td className="px-1.5 py-1.5 text-center">
+                <td className="hidden px-1.5 py-1.5 text-center sm:table-cell">
                   <span className="inline-flex items-center gap-1 text-[9px] text-[var(--lp-ink-soft)]">
                     <span className={`h-1.5 w-1.5 rounded-full ${ratingDot[r.rating]}`} />
                     {ratingLabel[r.rating]}

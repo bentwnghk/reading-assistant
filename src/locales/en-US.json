@@ -432,6 +432,293 @@
     }
   },
   "landing": {
+    "v2": {
+      "skipToContent": "Skip to content",
+      "theme": {
+        "toDark": "Switch to dark mode",
+        "toLight": "Switch to light mode"
+      },
+      "nav": {
+        "label": "Page sections",
+        "workbench": "Product tour",
+        "playground": "Games & practice",
+        "classrooms": "For teachers",
+        "faq": "FAQ",
+        "signIn": "Sign in"
+      },
+      "hero": {
+        "badge": "AI English coach for ages 8–18",
+        "title": "Any page. Any essay.",
+        "titleHighlight": "Level up.",
+        "description": "Snap a passage or a handwritten essay. Get level-matched explanations, DSE-style practice, examiner-style feedback, and games that make it stick.",
+        "secondaryCta": "Explore the toolkit",
+        "proof": [
+          "English + 繁中 notes",
+          "DSE, JS & TSA schemes",
+          "Primary to DSE levels"
+        ],
+        "readingTab": "Reading",
+        "writingTab": "Writing",
+        "replayCapture": "Show photo",
+        "showResult": "Show result",
+        "stageHint": "You’re in control: switch tabs to compare reading and writing, or flip back to the original photo.",
+        "readingStageLabel": "Reading desk · Live passage & glossary",
+        "writingStageLabel": "Writing desk · Marking & band scores",
+        "stickerTop": "One photo becomes a full lesson",
+        "stickerBottom": "Clear notes in English & 繁中"
+      },
+      "ribbon": [
+        "Photo, PDF, URL or text library",
+        "Bilingual EN / 繁中 explanations",
+        "DSE, JS & TSA practice",
+        "6 grammar games + live battles",
+        "Spaced repetition that adapts"
+      ],
+      "workbench": {
+        "badge": "Interactive product tour",
+        "title": "One workspace. Reading and writing click together.",
+        "intro": "Don’t just look at a screenshot. Switch studios and tap through the real tools a learner uses on a passage or an essay.",
+        "viewsLabel": "Choose a tool to preview",
+        "reading": {
+          "tab": "Reading studio",
+          "views": [
+            {
+              "tab": "Mind maps & visuals",
+              "title": "See the big picture before the small print.",
+              "lede": "Turn a dense passage into a summary, a branching mind map, or a custom visual so structure and key ideas land fast.",
+              "bullets": [
+                "Summaries in English or Chinese",
+                "Branching mind maps you can follow",
+                "Genre-matched AI visualization"
+              ]
+            },
+            {
+              "tab": "Level & readability",
+              "title": "The right challenge for your level.",
+              "lede": "Measure CEFR and five readability formulas, then switch between Original, Adapted, and Simplified text without losing the meaning.",
+              "bullets": [
+                "CEFR A1–C2 word highlighting",
+                "Flesch, ARI, SMOG and more",
+                "Sentence-by-sentence read-along"
+              ]
+            },
+            {
+              "tab": "Ask the tutor",
+              "title": "Stuck on a line? Get a nudge, not a shortcut.",
+              "lede": "The AI Tutor knows the passage you’re reading. Highlight a sentence or upload a question and choose how much help you want.",
+              "bullets": [
+                "Hint, step-by-step, answer or check",
+                "Photo upload for exam questions",
+                "Follow-up questions in context"
+              ]
+            },
+            {
+              "tab": "DSE exam practice",
+              "title": "Practice that thinks like the exam.",
+              "lede": "Generate reading tests with school and DSE question formats, skill tags and clear explanations—then drill the skills that need work.",
+              "bullets": [
+                "Primary, Secondary & DSE presets",
+                "Skill-by-skill score breakdown",
+                "Retry missed or targeted practice"
+              ]
+            },
+            {
+              "tab": "Words in context",
+              "title": "Tap a tricky word. Keep it for good.",
+              "lede": "Highlight words or phrases in the passage to save bilingual definitions, syllables and examples straight into your word bank.",
+              "bullets": [
+                "Bilingual meanings and examples",
+                "Syllable breakdown and audio",
+                "Saved automatically to My Vocabulary"
+              ]
+            }
+          ]
+        },
+        "writing": {
+          "tab": "Writing studio",
+          "views": [
+            {
+              "tab": "Verbatim scan",
+              "title": "Your essay, word for word—mistakes included.",
+              "lede": "Photograph handwritten pages and review a faithful transcript beside the scan before anything gets marked.",
+              "bullets": [
+                "Keeps original wording and errors",
+                "Crop and reorder pages first",
+                "Marks illegible spots honestly"
+              ]
+            },
+            {
+              "tab": "Inline marking",
+              "title": "Every correction has a reason.",
+              "lede": "Errors and polish suggestions appear right on your essay, paired with clear explanations in English and Traditional Chinese.",
+              "bullets": [
+                "Grammar, spelling and mechanics",
+                "Expression upgrades clearly labelled",
+                "Export feedback to Word"
+              ]
+            },
+            {
+              "tab": "Examiner scoring",
+              "title": "Marked on the task’s own scheme.",
+              "lede": "Connect a writing topic from DSE Part A/B, JS or TSA and receive criterion-based feedback and band scores.",
+              "bullets": [
+                "DSE, JS and TSA task types",
+                "Strengths and next steps per criterion",
+                "Topic question image included"
+              ]
+            },
+            {
+              "tab": "Enhanced essays",
+              "title": "Polish your voice or aim for 5**.",
+              "lede": "See a light edit that still sounds like you, or a Level 5** model built from your ideas—then send either into the reading studio.",
+              "bullets": [
+                "Light and heavy polish versions",
+                "Model essay from your own ideas",
+                "Useful language highlighted"
+              ]
+            },
+            {
+              "tab": "Learn from mistakes",
+              "title": "Your mistakes become your next lesson.",
+              "lede": "Pick the categories that trip you up and unlock a lesson, supported practice and an independent quiz built from your essay.",
+              "bullets": [
+                "Lessons built from your own errors",
+                "Practice with hints and retries",
+                "Quiz rounds and progress tracking"
+              ]
+            }
+          ]
+        }
+      },
+      "loop": {
+        "title": "From a page on your desk to progress that sticks.",
+        "intro": "Every feature plugs into one simple loop, so a single passage or essay can power a whole week of practice.",
+        "steps": [
+          {
+            "title": "Bring it",
+            "desc": "Snap a page, upload a PDF, open a DSE past paper from the repository, or photograph your handwritten essay.",
+            "tags": [
+              "Camera & PDF",
+              "DSE past papers",
+              "Handwriting OCR"
+            ]
+          },
+          {
+            "title": "Understand it",
+            "desc": "Adapt the level, unpack sentences, visualize ideas, ask the tutor—or get examiner-style marking on your writing.",
+            "tags": [
+              "Level adaptation",
+              "AI Tutor",
+              "Rubric feedback"
+            ]
+          },
+          {
+            "title": "Make it stick",
+            "desc": "Turn new words and mistakes into flashcards, DSE questions, lessons and games that bring you back at the right time.",
+            "tags": [
+              "Spaced repetition",
+              "Targeted practice",
+              "6 grammar games"
+            ]
+          }
+        ]
+      },
+      "playground": {
+        "badge": "Practice that feels like play",
+        "title": "Serious skills. Zero boredom tax.",
+        "intro": "Review at the right moment, compete with classmates, and turn weak skills into strengths. Switch below to explore practice, memory and progress.",
+        "switcherLabel": "Choose a preview",
+        "tabs": {
+          "games": "Games & grammar",
+          "words": "Words & memory",
+          "growth": "Skills & progress",
+          "all": "All {{count}} tools"
+        },
+        "panels": {
+          "games": {
+            "views": {
+              "spelling": "Listen & type",
+              "roulette": "Grammar roulette",
+              "surgery": "Error surgery 3D",
+              "battle": "Live battle room"
+            },
+            "grammarTitle": "Six ways to play grammar",
+            "grammarDesc": "Practice, Arcade and Mastery modes, streaks and grammar rules in context—not empty point chasing.",
+            "grammarTags": [
+              "Roulette",
+              "Error Surgery 3D",
+              "Workshop",
+              "Duel 3D",
+              "Scramble",
+              "Galaxy 3D"
+            ],
+            "modesTitle": "Spelling with stakes",
+            "modesDesc": "Train solo or race classmates in real time with four challenge modes.",
+            "modeTags": [
+              "Listen & type",
+              "Letter scramble",
+              "Fill blanks",
+              "Mixed mode"
+            ]
+          },
+          "words": {
+            "views": {
+              "bank": "Word bank",
+              "custom": "Build your own list",
+              "setup": "Game setup"
+            },
+            "srsTitle": "Review before you forget",
+            "srsDesc": "The Leitner 5-box scheduler spaces reviews from one day out to a full month.",
+            "nowLabel": "Now",
+            "boxLabel": "review",
+            "daysUnit": "days",
+            "customTitle": "Your words, your way",
+            "customDesc": "Type or paste up to 100 words and phrases—AI fills bilingual definitions, syllables and examples, with spell-check built in."
+          },
+          "growth": {
+            "views": {
+              "test": "Skill breakdown",
+              "targeted": "Targeted practice",
+              "achievements": "Achievements",
+              "leaderboard": "Leaderboard",
+              "journey": "Learning journey"
+            },
+            "skillsTitle": "Know what’s holding you back",
+            "skillsDesc": "Every reading question maps to a core skill. Targeted practice builds fresh sets around your weakest ones.",
+            "skillTags": [
+              "Main idea",
+              "Detail",
+              "Inference",
+              "Vocabulary",
+              "Purpose"
+            ],
+            "rewardTitle": "Momentum you can see",
+            "rewardDesc": "Earn medals, climb weekly boards, and follow scores, vocabulary growth and skill trends in your Learning Journey."
+          }
+        },
+        "allTitle": "Every tool in the box",
+        "allDesc": "The same {{count}} tools shown in the app’s About dialog."
+      },
+      "classrooms": {
+        "badge": "For teachers, classes & schools",
+        "assignmentsCaption": "Give every student a clean working copy, track submissions and spot who needs help before marking piles up.",
+        "insightsCaption": "Turn reading tests, grammar games, vocabulary and writing work into class-wide views you can filter and export.",
+        "listTab": "Assignments",
+        "detailTab": "Class roster",
+        "activityTab": "Class activity",
+        "scoresTab": "Score bands",
+        "assignmentsLabel": "Assignment preview options",
+        "insightsLabel": "Teacher dashboard preview options",
+        "cta": "Sign in to set up a class"
+      },
+      "faq": {
+        "intro": "Straight answers on difficult texts, DSE practice, handwritten marking and classroom use. Open all 14 questions whenever you like."
+      },
+      "finalCta": {
+        "title": "Bring one page or one essay. See what clicks.",
+        "description": "Sign in with Google and turn the material already on your desk into a lesson made for you."
+      }
+    },
     "hero": {
       "eyebrow": "Read. Write. Master.",
       "title": "Every page a lesson. Every essay a",
