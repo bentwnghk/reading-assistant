@@ -637,7 +637,7 @@
         "panels": {
           "games": {
             "views": {
-              "spelling": "聽寫模式",
+              "spelling": "混合模式拼字",
               "roulette": "文法輪盤",
               "surgery": "3D 錯誤手術",
               "battle": "即時對戰房"

@@ -48,7 +48,7 @@ import {
   LeaderboardMockup,
   ReadingTestResultsMockup,
   SpellingBattleLiveMockup,
-  SpellingListenTypeMockup,
+  SpellingMixedLiveMockup,
   SpellingSetupMockup,
   StudentDashboardChartsMockup,
   TargetedPracticeMockup,
@@ -156,7 +156,7 @@ export function FeaturesShowcase() {
   const [growthView, setGrowthView] = useState(0);
 
   const gameViews = [
-    { key: "spelling", label: t("landing.v2.playground.panels.games.views.spelling"), node: <SpellingListenTypeMockup /> },
+    { key: "spelling", label: t("landing.v2.playground.panels.games.views.spelling"), node: <SpellingMixedLiveMockup /> },
     { key: "roulette", label: t("landing.v2.playground.panels.games.views.roulette"), node: <GrammarRouletteLiveMockup /> },
     { key: "surgery", label: t("landing.v2.playground.panels.games.views.surgery"), node: <GrammarErrorSurgeryLiveMockup /> },
     { key: "battle", label: t("landing.v2.playground.panels.games.views.battle"), node: <SpellingBattleLiveMockup /> },
