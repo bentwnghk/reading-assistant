@@ -503,6 +503,16 @@
               ]
             },
             {
+              "tab": "Words in context",
+              "title": "Tap a tricky word. Keep it for good.",
+              "lede": "Highlight words or phrases in the passage to save bilingual definitions, syllables and examples straight into your word bank.",
+              "bullets": [
+                "Bilingual meanings and examples",
+                "Syllable breakdown and audio",
+                "Saved automatically to My Vocabulary"
+              ]
+            },
+            {
               "tab": "Ask the tutor",
               "title": "Stuck on a line? Get a nudge, not a shortcut.",
               "lede": "The AI Tutor knows the passage you’re reading. Highlight a sentence or upload a question and choose how much help you want.",
@@ -520,16 +530,6 @@
                 "Primary, Secondary & DSE presets",
                 "Skill-by-skill score breakdown",
                 "Retry missed or targeted practice"
-              ]
-            },
-            {
-              "tab": "Words in context",
-              "title": "Tap a tricky word. Keep it for good.",
-              "lede": "Highlight words or phrases in the passage to save bilingual definitions, syllables and examples straight into your word bank.",
-              "bullets": [
-                "Bilingual meanings and examples",
-                "Syllable breakdown and audio",
-                "Saved automatically to My Vocabulary"
               ]
             }
           ]

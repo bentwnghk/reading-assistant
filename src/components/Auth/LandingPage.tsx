@@ -106,9 +106,9 @@ type StudioCopy = {
 const READING_META: Array<{ icon: LucideIcon; node: React.ReactNode }> = [
   { icon: Layers, node: <UnderstandMindMapMockup /> },
   { icon: SlidersHorizontal, node: <UnderstandAdaptedMockup /> },
+  { icon: Highlighter, node: <UnderstandOriginalMockup /> },
   { icon: Bot, node: <AITutorMockup /> },
   { icon: FileText, node: <ReadingTestResultsMockup /> },
-  { icon: Highlighter, node: <UnderstandOriginalMockup /> },
 ];
 
 const WRITING_META: Array<{ icon: LucideIcon; node: React.ReactNode }> = [
