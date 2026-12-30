@@ -211,11 +211,15 @@ function StudioPanel({ track }: { track: "reading" | "writing" }) {
         })}
       </div>
 
-      <div className="mt-7 grid grid-cols-1 items-start gap-7 lg:grid-cols-12 lg:gap-8">
-        <div className="min-w-0 lg:col-span-7 xl:col-span-8">
+      {/* Views with a second copy pane stretch the grid so the mockup can grow
+          to match the panes' combined height (the demo opts in via fillHeight);
+          every other slide keeps its natural, top-aligned height. */}
+      <div className={`mt-7 grid grid-cols-1 gap-7 lg:grid-cols-12 lg:gap-8 ${sentencePane ? "" : "items-start"}`}>
+        <div className="flex min-w-0 flex-col lg:col-span-7 xl:col-span-8">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`${track}-${index}`}
+              className="flex min-h-0 flex-1 flex-col"
               initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.14 } }}

@@ -130,16 +130,22 @@ function MockupFrame({
   children,
   className = "",
   frameRef,
+  fillHeight = false,
 }: {
   label: string;
   children: React.ReactNode;
   className?: string;
   frameRef?: React.Ref<HTMLDivElement>;
+  /** Stretch to the parent's height (frame becomes a flex column whose body
+      fills the leftover space) — used by the scripted words & sentences demo
+      so it can grow to match its two copy panes and give the analysis dialog
+      more vertical room. Other mockups keep their natural height. */
+  fillHeight?: boolean;
 }) {
   return (
     <div
       ref={frameRef}
-      className={`relative overflow-hidden rounded-2xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] shadow-[5px_5px_0_0_var(--lp-shadow)] ${className}`}
+      className={`relative overflow-hidden rounded-2xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] shadow-[5px_5px_0_0_var(--lp-shadow)] ${className} ${fillHeight ? "flex flex-col" : ""}`}
     >
       <div className="flex items-center gap-2.5 border-b-2 border-[var(--lp-stroke)] bg-[var(--lp-paper-2)] px-4 py-2.5">
         <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-[var(--lp-cta)]" aria-hidden="true" />
@@ -147,7 +153,7 @@ function MockupFrame({
           {label}
         </span>
       </div>
-      <div className="p-4 sm:p-6">{children}</div>
+      <div className={fillHeight ? "flex min-h-0 flex-1 flex-col p-4 sm:p-6" : "p-4 sm:p-6"}>{children}</div>
     </div>
   );
 }
@@ -4007,12 +4013,12 @@ export function WordsSentencesDemoMockup() {
     showCursor && beat === "press" && cursorAt === stage ? WIC_PRESSED_CLS : "";
 
   return (
-    <MockupFrame label="TEXT ANALYSIS · Mr.🆖 ProReader" frameRef={ref}>
+    <MockupFrame label="TEXT ANALYSIS · Mr.🆖 ProReader" frameRef={ref} fillHeight className="min-h-0 flex-1">
       <TextAnalysisHeader />
       <TextDifficultyBar />
       <TextAnalysisTabs active="original" />
 
-      <div className="relative">
+      <div className="relative flex-1">
         {/* control row — Read Along · Edit (mirrors AdaptedText.tsx) */}
         <div className="mb-3 flex items-center justify-end gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] px-2 py-1 text-[10px] text-[var(--lp-ink)]">
@@ -4040,57 +4046,22 @@ export function WordsSentencesDemoMockup() {
             unfair to <WicChip>rush to judgment</WicChip>. Noting that the modern recycling
             movement had really just begun a few years earlier, they <WicChip>predicted</WicChip>{" "}
             it would{" "}
-            <div className="relative inline-block">
-              <button
-                type="button"
-                aria-pressed={active === "word"}
-                onClick={() => jumpTo("word")}
-                className={`relative cursor-pointer rounded bg-yellow-200 px-0.5 text-left text-[var(--lp-ink)] dark:bg-yellow-400/80 ${pressedCls("word")}`}
-              >
-                flourish
-                <sup className="ml-0.5 inline-flex h-[11px] min-w-[11px] items-center justify-center rounded-full bg-amber-500/90 align-super text-[7px] font-bold leading-none text-white">
-                  譯
-                </sup>
-                <WicCursor show={showCursor && cursorAt === "word"} />
-              </button>
-              {/* stage: word — the glossary popup (mirrors the .glossary-popover) */}
-              {active === "word" && (
-                <motion.div
-                  initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.16 }}
-                  className="absolute left-0 top-[calc(100%+8px)] z-20 w-[290px] max-w-full rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-3 shadow-lg"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="text-sm font-bold text-[var(--lp-ink)]">flourish</span>
-                      <span className="ml-1.5 text-[10px] text-[var(--lp-ink-soft)]">flou·rish</span>
-                      <Volume2 className="ml-1 inline h-3 w-3 text-[var(--lp-ink-soft)]" />
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <span className="rounded bg-[var(--lp-paper-2)] px-1.5 py-0.5 text-[9px] text-[var(--lp-ink-soft)]">
-                        verb
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Close word popup"
-                        onClick={() => jumpTo("idle")}
-                        className="cursor-pointer text-[var(--lp-ink-soft)] hover:text-[var(--lp-ink)]"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="mt-1 text-sm font-semibold text-[var(--lp-accent)]">蓬勃發展；興盛</div>
-                  <div className="text-[11px] text-[var(--lp-ink-soft)]">
-                    to grow or develop in a healthy, strong way; to thrive.
-                  </div>
-                  <div className="mt-2 border-t border-[var(--lp-rule)] pt-2 text-[10px] italic text-[var(--lp-ink-soft)]">
-                    “They predicted it would flourish as the industry matured.”
-                  </div>
-                </motion.div>
-              )}
-            </div>{" "}
+            <button
+              type="button"
+              aria-pressed={active === "word"}
+              onClick={() => jumpTo("word")}
+              className={`relative cursor-pointer rounded px-0.5 text-left text-[var(--lp-ink)] ring-amber-400 ${
+                active === "word"
+                  ? "bg-yellow-300 ring-2 dark:bg-yellow-300/90"
+                  : "bg-yellow-200 dark:bg-yellow-400/80"
+              } ${pressedCls("word")}`}
+            >
+              flourish
+              <sup className="ml-0.5 inline-flex h-[11px] min-w-[11px] items-center justify-center rounded-full bg-amber-500/90 align-super text-[7px] font-bold leading-none text-white">
+                譯
+              </sup>
+              <WicCursor show={showCursor && cursorAt === "word"} />
+            </button>{" "}
             as the industry <WicChip>matured</WicChip> and the public learned how to recycle
             properly.
           </div>
@@ -4138,6 +4109,47 @@ export function WordsSentencesDemoMockup() {
             </div>
           </div>
         </div>
+
+        {/* stage: word — the glossary popup card (mirrors the .glossary-popover
+            card). Anchored to the frame — never to the tiny chip — so it keeps
+            a stable width at every breakpoint instead of squeezing; the chip
+            above lights up while its card is open. */}
+        {active === "word" && (
+          <motion.div
+            initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.16 }}
+            className="absolute inset-x-4 bottom-4 z-20 mx-auto w-[300px] max-w-[calc(100%-2rem)] rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-3 shadow-lg"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-sm font-bold text-[var(--lp-ink)]">flourish</span>
+                <span className="ml-1.5 text-[10px] text-[var(--lp-ink-soft)]">flou·rish</span>
+                <Volume2 className="ml-1 inline h-3 w-3 text-[var(--lp-ink-soft)]" />
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span className="rounded bg-[var(--lp-paper-2)] px-1.5 py-0.5 text-[9px] text-[var(--lp-ink-soft)]">
+                  verb
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close word popup"
+                  onClick={() => jumpTo("idle")}
+                  className="cursor-pointer text-[var(--lp-ink-soft)] hover:text-[var(--lp-ink)]"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            </div>
+            <div className="mt-1 text-sm font-semibold text-[var(--lp-accent)]">蓬勃發展；興盛</div>
+            <div className="text-[11px] text-[var(--lp-ink-soft)]">
+              to grow or develop in a healthy, strong way; to thrive.
+            </div>
+            <div className="mt-2 border-t border-[var(--lp-rule)] pt-2 text-[10px] italic text-[var(--lp-ink-soft)]">
+              “They predicted it would flourish as the industry matured.”
+            </div>
+          </motion.div>
+        )}
 
         {/* stage: dialog — the full Sentence Analysis report, scrollable */}
         {active === "dialog" && (
