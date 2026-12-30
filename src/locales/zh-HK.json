@@ -697,7 +697,7 @@
           }
         },
         "allTitle": "完整工具箱",
-        "allDesc": "{{count}} 項工具。"
+        "allDesc": "{{count}} 項工具"
       },
       "classrooms": {
         "badge": "為老師、班級與學校而設",

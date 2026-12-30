@@ -96,6 +96,7 @@ import {
   ZoomOut,
   PenLine,
   MoreHorizontal,
+  MousePointer2,
   CircleAlert,
   Activity,
   Archive,
@@ -4887,6 +4888,13 @@ export function SpellingBattleLiveMockup() {
    Each slide is a standalone view of a real in-app screen.
    ════════════════════════════════════════════════════════════════ */
 
+/* The three Text Analysis versions — the scripted Level & readability demo
+   walks this order forever (Original → Adapted → Simplified). */
+type TextVersion = "original" | "adapted" | "simplified";
+const TEXT_VERSIONS: TextVersion[] = ["original", "adapted", "simplified"];
+const nextTextVersion = (v: TextVersion): TextVersion =>
+  TEXT_VERSIONS[(TEXT_VERSIONS.indexOf(v) + 1) % TEXT_VERSIONS.length];
+
 /* Shared two-paragraph passage (Original) — same recycling text, split
    into two paragraphs so the mockups look like real reading passages. */
 const UNDERSTAND_PARAGRAPHS = {
@@ -4919,28 +4927,73 @@ function TextAnalysisHeader() {
   );
 }
 
-/* Shared text-analysis tab strip — Original · Adapted · Simplified. */
-function TextAnalysisTabs({ active }: { active: "original" | "adapted" | "simplified" }) {
-  const tabs: { key: typeof active; label: string; icon: React.ReactNode }[] = [
+/* Shared text-analysis tab strip — Original · Adapted · Simplified. Static
+   slides pass only `active` (chips stay decorative spans). The scripted
+   Level & readability demo also passes `onTabChange`, which upgrades the
+   chips to real buttons so visitors can drive the script themselves, plus
+   `cursorKey`/`pressedKey` for the visitor cursor: a shared-layout pointer
+   glides from chip to chip (motion's `layoutId` animates the hop between
+   parents) and the target chip dips as the scripted click lands. */
+function TextAnalysisTabs({
+  active,
+  onTabChange,
+  cursorKey,
+  pressedKey,
+}: {
+  active: TextVersion;
+  onTabChange?: (tab: TextVersion) => void;
+  cursorKey?: TextVersion | null;
+  pressedKey?: TextVersion | null;
+}) {
+  const tabs: { key: TextVersion; label: string; icon: React.ReactNode }[] = [
     { key: "original", label: "Original", icon: <FileText className="h-3 w-3" /> },
     { key: "adapted", label: "Adapted", icon: <FileEdit className="h-3 w-3" /> },
     { key: "simplified", label: "Simplified", icon: <FileMinus className="h-3 w-3" /> },
   ];
+  const interactive = Boolean(onTabChange);
   return (
     <div className="mb-3 flex gap-1 rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/40 p-0.5">
-      {tabs.map((tb) => (
-        <span
-          key={tb.key}
-          className={`flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-medium transition-colors ${
-            active === tb.key
-              ? "bg-[var(--lp-accent)] text-white"
-              : "text-[var(--lp-ink-soft)]"
-          }`}
-        >
-          {tb.icon}
-          {tb.label}
-        </span>
-      ))}
+      {tabs.map((tb) => {
+        const selected = active === tb.key;
+        const cls = `relative flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-medium transition-all duration-150 ${
+          selected
+            ? "bg-[var(--lp-accent)] text-white"
+            : "text-[var(--lp-ink-soft)]"
+        } ${interactive ? "cursor-pointer" : ""} ${
+          pressedKey === tb.key ? "translate-y-[1px] scale-[0.97]" : ""
+        }`;
+        const inner = (
+          <>
+            {tb.icon}
+            {tb.label}
+            {interactive && cursorKey === tb.key && (
+              <motion.span
+                layoutId="lp-ta-cursor"
+                className="pointer-events-none absolute -bottom-1.5 -right-1 z-10"
+                transition={{ duration: 0.6, ease: [0.3, 0.7, 0.2, 1] }}
+                aria-hidden="true"
+              >
+                <MousePointer2 className="h-3.5 w-3.5 fill-[var(--lp-cta)] text-[var(--lp-cta)] drop-shadow-[1px_2px_0_rgba(21,33,59,0.35)]" />
+              </motion.span>
+            )}
+          </>
+        );
+        return interactive ? (
+          <button
+            key={tb.key}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onTabChange?.(tb.key)}
+            className={cls}
+          >
+            {inner}
+          </button>
+        ) : (
+          <span key={tb.key} className={cls}>
+            {inner}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -4964,32 +5017,49 @@ function TextDifficultyBar() {
   );
 }
 
+/* Shared Text Difficulty result data — one entry per text version, mirroring
+   DifficultyCard in TextDifficultyAnalyzer.tsx: CEFR badge, words, sentences,
+   avg sentence length, Flesch Reading Ease and the HK grade equivalent. The
+   results panel and the scripted demo's version chip both read this record so
+   the numbers can never drift apart. */
+const TEXT_DIFFICULTY: Record<
+  TextVersion,
+  {
+    title: string;
+    cefr: string;
+    cefrCls: string;
+    words: number;
+    sentences: number;
+    avgLen: string;
+    flesch: string;
+    grade: string;
+  }
+> = {
+  original: {
+    title: "Original",
+    cefr: "B2",
+    cefrCls: "bg-orange-200 text-orange-900 dark:bg-orange-800 dark:text-orange-100",
+    words: 96, sentences: 4, avgLen: "24.0", flesch: "49.5", grade: "S5",
+  },
+  adapted: {
+    title: "Adapted",
+    cefr: "B1",
+    cefrCls: "bg-amber-200 text-amber-900 dark:bg-amber-800 dark:text-amber-100",
+    words: 88, sentences: 6, avgLen: "14.7", flesch: "71.3", grade: "S2",
+  },
+  simplified: {
+    title: "Simplified",
+    cefr: "A2",
+    cefrCls: "bg-green-200 text-green-900 dark:bg-green-800 dark:text-green-100",
+    words: 52, sentences: 8, avgLen: "6.5", flesch: "88.4", grade: "P6",
+  },
+};
+
 /* Shared expanded Text Difficulty header + result cards — the same panel as
-   above in its expanded state ("Show" already pressed). The 3 DifficultyCards
-   (Original / Adapted / Simplified) mirror DifficultyCard in
-   TextDifficultyAnalyzer.tsx: CEFR badge, words, sentences, avg sentence
-   length, Flesch Reading Ease and the HK grade equivalent. */
-function TextDifficultyResults() {
-  const cards = [
-    {
-      title: "Original",
-      cefr: "B2",
-      cefrCls: "bg-orange-200 text-orange-900 dark:bg-orange-800 dark:text-orange-100",
-      words: 96, sentences: 4, avgLen: 24.0, flesch: 49.5, grade: "S5",
-    },
-    {
-      title: "Adapted",
-      cefr: "B1",
-      cefrCls: "bg-amber-200 text-amber-900 dark:bg-amber-800 dark:text-amber-100",
-      words: 88, sentences: 6, avgLen: 14.7, flesch: 71.3, grade: "S2",
-    },
-    {
-      title: "Simplified",
-      cefr: "A2",
-      cefrCls: "bg-green-200 text-green-900 dark:bg-green-800 dark:text-green-100",
-      words: 52, sentences: 8, avgLen: 6.5, flesch: 88.4, grade: "P6",
-    },
-  ];
+   above in its expanded state ("Show" already pressed). `activeTitle` (scripted
+   demo only) lights up the card whose text version is on screen. */
+function TextDifficultyResults({ activeTitle }: { activeTitle?: string }) {
+  const cards = [TEXT_DIFFICULTY.original, TEXT_DIFFICULTY.adapted, TEXT_DIFFICULTY.simplified];
 
   return (
     <>
@@ -5007,42 +5077,53 @@ function TextDifficultyResults() {
 
       {/* 3 DifficultyCards in a row */}
       <div className="mb-4 grid grid-cols-3 gap-2">
-        {cards.map((c) => (
-          <div
-            key={c.title}
-            className="rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-2.5"
-          >
-            <p className="mb-2 border-b border-[var(--lp-rule)] pb-1.5 text-center text-[10px] font-medium text-[var(--lp-ink)]">
-              {c.title}
-            </p>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">CEFR</span>
-                <span className={`rounded px-1.5 py-0.5 text-[9px] font-medium ${c.cefrCls}`}>{c.cefr}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">Words</span>
-                <span className="text-[10px] text-[var(--lp-ink)]">{c.words}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">Sentences</span>
-                <span className="text-[10px] text-[var(--lp-ink)]">{c.sentences}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">Avg length</span>
-                <span className="text-[10px] text-[var(--lp-ink)]">{c.avgLen}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">Flesch</span>
-                <span className="text-[10px] text-[var(--lp-ink)]">{c.flesch}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">Grade</span>
-                <span className="text-[10px] text-[var(--lp-ink)]">{c.grade}</span>
+        {cards.map((c) => {
+          const isActive = activeTitle === c.title;
+          return (
+            <div
+              key={c.title}
+              className={`rounded-md border p-2.5 transition-colors duration-300 ${
+                isActive
+                  ? "border-[var(--lp-accent)] bg-[var(--lp-accent)]/5"
+                  : "border-[var(--lp-rule)] bg-[var(--lp-surface)]"
+              }`}
+            >
+              <p
+                className={`mb-2 border-b border-[var(--lp-rule)] pb-1.5 text-center text-[10px] ${
+                  isActive ? "font-semibold text-[var(--lp-accent)]" : "font-medium text-[var(--lp-ink)]"
+                }`}
+              >
+                {c.title}
+              </p>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] text-[var(--lp-ink-soft)]">CEFR</span>
+                  <span className={`rounded px-1.5 py-0.5 text-[9px] font-medium ${c.cefrCls}`}>{c.cefr}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] text-[var(--lp-ink-soft)]">Words</span>
+                  <span className="text-[10px] text-[var(--lp-ink)]">{c.words}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] text-[var(--lp-ink-soft)]">Sentences</span>
+                  <span className="text-[10px] text-[var(--lp-ink)]">{c.sentences}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] text-[var(--lp-ink-soft)]">Avg length</span>
+                  <span className="text-[10px] text-[var(--lp-ink)]">{c.avgLen}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] text-[var(--lp-ink-soft)]">Flesch</span>
+                  <span className="text-[10px] text-[var(--lp-ink)]">{c.flesch}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] text-[var(--lp-ink-soft)]">Grade</span>
+                  <span className="text-[10px] text-[var(--lp-ink)]">{c.grade}</span>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );
@@ -5051,17 +5132,124 @@ function TextDifficultyResults() {
 /* Shared CEFR Word Highlight panel — mirrors CefrTextHighlighter: legend of
    clickable CEFR level chips + colour-coded text body. `compact` clamps the
    body to ~2 lines so the panel can ride along in the Level & readability
-   slide without stretching the mockup (Slide 3 keeps the full max-h-48). */
-function CefrHighlightPanel({ compact = false }: { compact?: boolean }) {
-  // CEFR legend counts (only highlight B1+ in the mockup)
-  const cefrLegend = [
-    { level: "A1", count: 14, dot: "bg-cyan-500" },
-    { level: "A2", count: 22, dot: "bg-green-500" },
-    { level: "B1", count: 31, dot: "bg-amber-500" },
-    { level: "B2", count: 18, dot: "bg-orange-500" },
-    { level: "C1", count: 8, dot: "bg-red-500" },
-    { level: "C2", count: 3, dot: "bg-purple-500" },
-  ];
+   slide without stretching the mockup (Slide 3 keeps the full max-h-48).
+
+   `version` (scripted demo only) swaps BOTH halves of the card to match the
+   text on screen: the legend counts slide down the CEFR scale as the passage
+   gets easier (Original carries B2/C1 words; by Simplified they are gone) and
+   the highlighted words re-tint to the easier wording. The legend + body
+   crossfade on every version change; static slides pass nothing and keep the
+   Original view forever. */
+
+/* Level tint per highlighted word — mirrors the analyzer's B1 amber · B2
+   orange · C1 red mapping used across the mockups. */
+const CEFR_WORD_CLS = {
+  B1: "bg-amber-200 dark:bg-amber-800 dark:text-amber-100",
+  B2: "bg-orange-200 dark:bg-orange-800 dark:text-orange-100",
+  C1: "bg-red-200 dark:bg-red-800 dark:text-red-100",
+} as const;
+
+const cefrWord = (level: keyof typeof CEFR_WORD_CLS, word: string) => (
+  <span className={`rounded px-0.5 text-[var(--lp-ink)] ${CEFR_WORD_CLS[level]}`}>{word}</span>
+);
+
+/* Per-version card content. Legend counts sum to the version's word count
+   (96 / 88 / 52, same numbers as TEXT_DIFFICULTY) and shift down the scale
+   with the wording; each body is the version's own text with its CEFR words
+   tinted. */
+const CEFR_HIGHLIGHT_VERSIONS: Record<
+  TextVersion,
+  { legend: Array<{ level: string; count: number; dot: string }>; body: React.ReactNode }
+> = {
+  original: {
+    legend: [
+      { level: "A1", count: 14, dot: "bg-cyan-500" },
+      { level: "A2", count: 22, dot: "bg-green-500" },
+      { level: "B1", count: 31, dot: "bg-amber-500" },
+      { level: "B2", count: 18, dot: "bg-orange-500" },
+      { level: "C1", count: 8, dot: "bg-red-500" },
+      { level: "C2", count: 3, dot: "bg-purple-500" },
+    ],
+    body: (
+      <>
+        <p>
+          I {cefrWord("B2", "presented")} plenty of {cefrWord("B1", "evidence")} that{" "}
+          {cefrWord("B1", "recycling")} was {cefrWord("B2", "costly")} and{" "}
+          {cefrWord("C1", "inefficient")}, but its {cefrWord("C1", "defenders")} said that it was{" "}
+          {cefrWord("B1", "unfair")} to rush to {cefrWord("B2", "judgment")}. They{" "}
+          {cefrWord("B2", "predicted")} it would {cefrWord("C1", "flourish")} as the industry{" "}
+          {cefrWord("C1", "matured")}.
+        </p>
+        <p>
+          {cefrWord("C1", "Critics")}, however, were not {cefrWord("B1", "convinced")}. They pointed
+          to {cefrWord("B1", "studies")} showing that collecting and {cefrWord("B2", "reprocessing")}{" "}
+          waste often consumed more {cefrWord("B1", "energy")} than it saved.
+        </p>
+      </>
+    ),
+  },
+  adapted: {
+    legend: [
+      { level: "A1", count: 22, dot: "bg-cyan-500" },
+      { level: "A2", count: 26, dot: "bg-green-500" },
+      { level: "B1", count: 28, dot: "bg-amber-500" },
+      { level: "B2", count: 12, dot: "bg-orange-500" },
+      { level: "C1", count: 0, dot: "bg-red-500" },
+      { level: "C2", count: 0, dot: "bg-purple-500" },
+    ],
+    body: (
+      <>
+        <p>
+          I gave a lot of {cefrWord("B1", "proof")} that {cefrWord("B1", "recycling")} cost too much
+          and was not {cefrWord("B2", "efficient")}. But people who {cefrWord("B1", "supported")}{" "}
+          recycling said it was {cefrWord("B1", "unfair")} to judge too quickly. They{" "}
+          {cefrWord("B2", "predicted")} it would get better as the {cefrWord("B1", "industry")} grew
+          and people learned how to recycle.
+        </p>
+        <p>
+          However, {cefrWord("B2", "critics")} did not agree. They showed {cefrWord("B1", "studies")}{" "}
+          proving that collecting and sorting waste often used more {cefrWord("B1", "energy")} than
+          it saved. They also noted that the high costs hurt local{" "}
+          {cefrWord("B2", "governments")} that were already {cefrWord("B2", "struggling")} with
+          money.
+        </p>
+      </>
+    ),
+  },
+  simplified: {
+    legend: [
+      { level: "A1", count: 30, dot: "bg-cyan-500" },
+      { level: "A2", count: 16, dot: "bg-green-500" },
+      { level: "B1", count: 4, dot: "bg-amber-500" },
+      { level: "B2", count: 2, dot: "bg-orange-500" },
+      { level: "C1", count: 0, dot: "bg-red-500" },
+      { level: "C2", count: 0, dot: "bg-purple-500" },
+    ],
+    body: (
+      <>
+        <p>
+          I showed it cost too much. It was not {cefrWord("B2", "efficient")} (not working well).{" "}
+          {cefrWord("B1", "Supporters")} said it was {cefrWord("B1", "unfair")} to judge. They said{" "}
+          {cefrWord("B1", "recycling")} was new. It would get better.
+        </p>
+        <p>
+          But {cefrWord("B2", "critics")} did not agree. They showed proof. Collecting and sorting
+          waste used too much {cefrWord("B1", "energy")}. It also cost too much money for towns.
+        </p>
+      </>
+    ),
+  },
+};
+
+function CefrHighlightPanel({
+  compact = false,
+  version = "original",
+}: {
+  compact?: boolean;
+  version?: TextVersion;
+}) {
+  const reduceMotion = useReducedMotion();
+  const { legend, body } = CEFR_HIGHLIGHT_VERSIONS[version];
 
   return (
     <div className="rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-3">
@@ -5075,64 +5263,42 @@ function CefrHighlightPanel({ compact = false }: { compact?: boolean }) {
         </span>
       </div>
 
-      {/* legend — clickable CEFR level chips */}
-      <div className="mb-3 flex flex-wrap gap-1.5 border-b border-[var(--lp-rule)] pb-2">
-        {cefrLegend.map((c) => (
-          <span
-            key={c.level}
-            className="inline-flex items-center gap-1 text-[9px] text-[var(--lp-ink)]"
-          >
-            <span className={`h-2.5 w-2.5 rounded ${c.dot}`} />
-            <span className="font-medium">{c.level}</span>
-            <span className="text-[var(--lp-ink-soft)]">({c.count})</span>
-          </span>
-        ))}
-      </div>
+      {/* legend + body swap together with every version change (scripted demo). */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={version}
+          initial={{ opacity: 0, y: reduceMotion ? 0 : 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.1 } }}
+          transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
+        >
+          {/* legend — clickable CEFR level chips; a level the version no longer
+              contains dims to 0 (Original's C-words vanish by Simplified) */}
+          <div className="mb-3 flex flex-wrap gap-1.5 border-b border-[var(--lp-rule)] pb-2">
+            {legend.map((c) => (
+              <span
+                key={c.level}
+                className={`inline-flex items-center gap-1 text-[9px] text-[var(--lp-ink)] transition-opacity duration-300 ${
+                  c.count === 0 ? "opacity-40" : ""
+                }`}
+              >
+                <span className={`h-2.5 w-2.5 rounded ${c.dot}`} />
+                <span className="font-medium">{c.level}</span>
+                <span className="text-[var(--lp-ink-soft)]">({c.count})</span>
+              </span>
+            ))}
+          </div>
 
-      {/* highlighted text body — 2 paragraphs with CEFR-colored words */}
-      <div
-        className={`space-y-2 overflow-hidden text-[10px] leading-relaxed text-[var(--lp-ink)] ${
-          compact ? "max-h-8" : "max-h-48"
-        }`}
-      >
-        <p>
-          I{" "}
-          <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">presented</span>{" "}
-          plenty of{" "}
-          <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">evidence</span>{" "}
-          that{" "}
-          <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">recycling</span>{" "}
-          was{" "}
-          <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">costly</span>{" "}
-          and{" "}
-          <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">inefficient</span>
-          , but its{" "}
-          <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">defenders</span>{" "}
-          said that it was{" "}
-          <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">unfair</span>{" "}
-          to rush to{" "}
-          <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">judgment</span>
-          . They{" "}
-          <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">predicted</span>{" "}
-          it would{" "}
-          <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">flourish</span>{" "}
-          as the industry{" "}
-          <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">matured</span>
-          .
-        </p>
-        <p>
-          <span className="rounded bg-red-200 px-0.5 text-[var(--lp-ink)] dark:bg-red-800 dark:text-red-100">Critics</span>
-          , however, were not{" "}
-          <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">convinced</span>
-          . They pointed to{" "}
-          <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">studies</span>{" "}
-          showing that collecting and{" "}
-          <span className="rounded bg-orange-200 px-0.5 text-[var(--lp-ink)] dark:bg-orange-800 dark:text-orange-100">reprocessing</span>{" "}
-          waste often consumed more{" "}
-          <span className="rounded bg-amber-200 px-0.5 text-[var(--lp-ink)] dark:bg-amber-800 dark:text-amber-100">energy</span>{" "}
-          than it saved.
-        </p>
-      </div>
+          {/* highlighted text body — 2 paragraphs with CEFR-colored words */}
+          <div
+            className={`space-y-2 overflow-hidden text-[10px] leading-relaxed text-[var(--lp-ink)] ${
+              compact ? "max-h-8" : "max-h-48"
+            }`}
+          >
+            {body}
+          </div>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
@@ -5603,39 +5769,133 @@ export function UnderstandOriginalMockup() {
   );
 }
 
-/* ── Slide 5. Text Analysis — Adapted tab ──
-   The difficulty panel above the tabs is shown EXPANDED, with the analysis
-   results and a compact CEFR Word Highlight preview visible (as if
-   "Show"/"Analyze" was already pressed). Both text bodies are height-clamped
-   so the mockup stays compact. */
+/* ── Slide 5. Text Analysis — scripted Original → Adapted → Simplified demo
+   (the landing workbench "Level & readability" tab). A scripted visitor
+   cursor clicks through the three text tabs in order, forever. Each click
+   swaps the passage AND everything that reads it: the CEFR Word Highlight
+   card re-counts its legend down the CEFR scale and re-tints its words to
+   the easier wording, the matching Text Difficulty card lights up, and the
+   version chip above the text follows. Visitors can click the tabs
+   themselves — the script politely steps aside and resumes from the chosen
+   version. The cursor and its glide are decorative, so they disappear under
+   prefers-reduced-motion (versions then fade on a calm cadence). Like the
+   other scripted mockups, the loop pauses while scrolled out of view. */
+
+/* Script pace: dwell on a version → cursor glides to the next chip → the
+   chip dips as the scripted click lands and the version swaps. */
+const TA_BEAT_MS: Record<"dwell" | "glide" | "press", number> = {
+  dwell: 2600,
+  glide: 600,
+  press: 280,
+};
+/* Reduced motion: no cursor theatre — a calm, direct version fade. */
+const TA_REDUCED_BEAT_MS = 3400;
+
 export function UnderstandAdaptedMockup() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref);
+  const reduceMotion = useReducedMotion();
+  const [active, setActive] = useState<TextVersion>("original");
+  const [cursorAt, setCursorAt] = useState<TextVersion>("original");
+  const [beat, setBeat] = useState<"dwell" | "glide" | "press">("dwell");
+
+  // Script loop — re-runs on every beat/version change; paused off-screen.
+  useEffect(() => {
+    if (!inView) return;
+    if (reduceMotion) {
+      const id = setTimeout(
+        () => setActive((cur) => nextTextVersion(cur)),
+        TA_REDUCED_BEAT_MS,
+      );
+      return () => clearTimeout(id);
+    }
+    if (beat === "dwell") {
+      const id = setTimeout(() => {
+        setCursorAt((cur) => nextTextVersion(cur)); // pointer sets off
+        setBeat("glide");
+      }, TA_BEAT_MS.dwell);
+      return () => clearTimeout(id);
+    }
+    if (beat === "glide") {
+      const id = setTimeout(() => setBeat("press"), TA_BEAT_MS.glide);
+      return () => clearTimeout(id);
+    }
+    // press — the scripted click lands: the version (text + CEFR card) swaps.
+    const id = setTimeout(() => {
+      setActive(cursorAt);
+      setBeat("dwell");
+    }, TA_BEAT_MS.press);
+    return () => clearTimeout(id);
+  }, [beat, cursorAt, active, inView, reduceMotion]);
+
+  // Manual clicks step aside: jump to the chosen version and let the script
+  // resume its dwell → glide → press cadence from there.
+  const handleTab = (tab: TextVersion) => {
+    if (tab === active) return;
+    setCursorAt(tab);
+    setActive(tab);
+    setBeat("dwell");
+  };
+
+  const meta = TEXT_DIFFICULTY[active];
+
   return (
-    <MockupFrame label="TEXT ANALYSIS · Mr.🆖 ProReader">
+    <MockupFrame label="TEXT ANALYSIS · Mr.🆖 ProReader" frameRef={ref}>
       <TextAnalysisHeader />
-      <TextDifficultyResults />
-      <CefrHighlightPanel compact />
+      <TextDifficultyResults activeTitle={meta.title} />
+      <CefrHighlightPanel compact version={active} />
 
       <div className="mt-3">
-        <TextAnalysisTabs active="adapted" />
+        <TextAnalysisTabs
+          active={active}
+          onTabChange={handleTab}
+          cursorKey={reduceMotion ? null : cursorAt}
+          pressedKey={!reduceMotion && beat === "press" ? cursorAt : null}
+        />
       </div>
 
-      {/* control row — Regenerate (student age) */}
-      <div className="mb-3 flex items-center justify-end gap-1.5">
-        <span className="inline-flex items-center gap-1 rounded-md bg-[var(--lp-paper-2)] px-2 py-1 text-[10px] font-medium text-[var(--lp-ink)]">
-          <BookOpen className="h-3 w-3" /> Regenerate (14 yo)
-        </span>
-      </div>
-
-      {/* adapted text body — 2 paragraphs, plain (no highlights by default),
-          clamped to ~4 lines so the added panels don't stretch the slide */}
-      <div className="max-h-20 space-y-3 overflow-hidden">
-        <p className="text-[11px] leading-relaxed text-[var(--lp-ink)]">
-          {UNDERSTAND_PARAGRAPHS.adapted[0]}
-        </p>
-        <p className="text-[11px] leading-relaxed text-[var(--lp-ink)]">
-          {UNDERSTAND_PARAGRAPHS.adapted[1]}
-        </p>
-      </div>
+      {/* version chip + text body — the passage itself swaps with each click,
+          height-clamped with a fade so the demo keeps one constant height */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={active}
+          initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.1 } }}
+          transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
+        >
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/60 px-2 py-1 text-[10px] font-medium text-[var(--lp-ink)]">
+              {active === "original" ? (
+                <FileText className="h-3 w-3" />
+              ) : active === "adapted" ? (
+                <FileEdit className="h-3 w-3" />
+              ) : (
+                <FileMinus className="h-3 w-3" />
+              )}
+              {meta.title} text
+            </span>
+            <span className={`rounded px-1.5 py-0.5 text-[9px] font-medium ${meta.cefrCls}`}>
+              CEFR {meta.cefr}
+            </span>
+            <span className="ml-auto text-[9px] text-[var(--lp-ink-soft)]">
+              {meta.flesch} Flesch · Grade {meta.grade}
+            </span>
+          </div>
+          <div className="relative max-h-20 space-y-3 overflow-hidden">
+            <p className="text-[11px] leading-relaxed text-[var(--lp-ink)]">
+              {UNDERSTAND_PARAGRAPHS[active][0]}
+            </p>
+            <p className="text-[11px] leading-relaxed text-[var(--lp-ink)]">
+              {UNDERSTAND_PARAGRAPHS[active][1]}
+            </p>
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-[var(--lp-surface)] to-transparent"
+              aria-hidden="true"
+            />
+          </div>
+        </motion.div>
+      </AnimatePresence>
 
       {/* Simplify further button — mirrors AdaptedText.tsx */}
       <div className="mt-4 border-t border-[var(--lp-rule)] pt-3">
