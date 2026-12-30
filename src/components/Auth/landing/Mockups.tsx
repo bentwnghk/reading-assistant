@@ -4018,7 +4018,7 @@ export function WordsSentencesDemoMockup() {
       <TextDifficultyBar />
       <TextAnalysisTabs active="original" />
 
-      <div className="relative flex-1">
+      <div className="relative flex-1 pb-48">
         {/* control row — Read Along · Edit (mirrors AdaptedText.tsx) */}
         <div className="mb-3 flex items-center justify-end gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] px-2 py-1 text-[10px] text-[var(--lp-ink)]">
@@ -4039,7 +4039,7 @@ export function WordsSentencesDemoMockup() {
 
         {/* the passage — numbered paragraphs with saved glossary chips (譯) */}
         <div className="space-y-2.5 text-[11px] leading-relaxed text-[var(--lp-ink)]">
-          <div>
+          <div className="relative">
             <span className="mr-1 font-mono text-[10px] text-[var(--lp-ink-soft)]">[1]</span>
             I presented plenty of evidence that recycling was <WicChip>costly</WicChip> and{" "}
             <WicChip>inefficient</WicChip>, but its <WicChip>defenders</WicChip> said that it was
@@ -4064,6 +4064,47 @@ export function WordsSentencesDemoMockup() {
             </button>{" "}
             as the industry <WicChip>matured</WicChip> and the public learned how to recycle
             properly.
+
+            {/* stage: word — the glossary popup, right under the tapped word's
+                paragraph (anchored to the paragraph — never to the tiny chip —
+                so it keeps a stable width at every breakpoint; the chip above
+                lights up while its card is open) */}
+            {active === "word" && (
+              <motion.div
+                initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.16 }}
+                className="absolute inset-x-4 top-[calc(100%+8px)] z-20 mx-auto w-[300px] max-w-[calc(100%-2rem)] rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-3 shadow-lg"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-sm font-bold text-[var(--lp-ink)]">flourish</span>
+                    <span className="ml-1.5 text-[10px] text-[var(--lp-ink-soft)]">flou·rish</span>
+                    <Volume2 className="ml-1 inline h-3 w-3 text-[var(--lp-ink-soft)]" />
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="rounded bg-[var(--lp-paper-2)] px-1.5 py-0.5 text-[9px] text-[var(--lp-ink-soft)]">
+                      verb
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Close word popup"
+                      onClick={() => jumpTo("idle")}
+                      className="cursor-pointer text-[var(--lp-ink-soft)] hover:text-[var(--lp-ink)]"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-1 text-sm font-semibold text-[var(--lp-accent)]">蓬勃發展；興盛</div>
+                <div className="text-[11px] text-[var(--lp-ink-soft)]">
+                  to grow or develop in a healthy, strong way; to thrive.
+                </div>
+                <div className="mt-2 border-t border-[var(--lp-rule)] pt-2 text-[10px] italic text-[var(--lp-ink-soft)]">
+                  “They predicted it would flourish as the industry matured.”
+                </div>
+              </motion.div>
+            )}
           </div>
           <div>
             <span className="mr-1 font-mono text-[10px] text-[var(--lp-ink-soft)]">[2]</span>
@@ -4088,7 +4129,7 @@ export function WordsSentencesDemoMockup() {
                   initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: reduceMotion ? 0 : 0.16 }}
-                  className="absolute left-0 top-[calc(100%+8px)] z-20 flex w-max max-w-full flex-wrap items-stretch gap-0.5 rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-0.5 shadow-md"
+                  className="absolute left-0 top-[calc(100%+8px)] z-20 flex w-max max-w-full flex-wrap items-stretch gap-0.5 rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-0.5 shadow-lg"
                 >
                   <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border-r border-[var(--lp-rule)] px-2 py-1.5 text-[10px] font-medium text-[var(--lp-ink)]">
                     <Plus className="h-3 w-3" /> Add to vocabulary
@@ -4109,47 +4150,6 @@ export function WordsSentencesDemoMockup() {
             </div>
           </div>
         </div>
-
-        {/* stage: word — the glossary popup card (mirrors the .glossary-popover
-            card). Anchored to the frame — never to the tiny chip — so it keeps
-            a stable width at every breakpoint instead of squeezing; the chip
-            above lights up while its card is open. */}
-        {active === "word" && (
-          <motion.div
-            initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 0.16 }}
-            className="absolute inset-x-4 bottom-4 z-20 mx-auto w-[300px] max-w-[calc(100%-2rem)] rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-3 shadow-lg"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <span className="text-sm font-bold text-[var(--lp-ink)]">flourish</span>
-                <span className="ml-1.5 text-[10px] text-[var(--lp-ink-soft)]">flou·rish</span>
-                <Volume2 className="ml-1 inline h-3 w-3 text-[var(--lp-ink-soft)]" />
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <span className="rounded bg-[var(--lp-paper-2)] px-1.5 py-0.5 text-[9px] text-[var(--lp-ink-soft)]">
-                  verb
-                </span>
-                <button
-                  type="button"
-                  aria-label="Close word popup"
-                  onClick={() => jumpTo("idle")}
-                  className="cursor-pointer text-[var(--lp-ink-soft)] hover:text-[var(--lp-ink)]"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            </div>
-            <div className="mt-1 text-sm font-semibold text-[var(--lp-accent)]">蓬勃發展；興盛</div>
-            <div className="text-[11px] text-[var(--lp-ink-soft)]">
-              to grow or develop in a healthy, strong way; to thrive.
-            </div>
-            <div className="mt-2 border-t border-[var(--lp-rule)] pt-2 text-[10px] italic text-[var(--lp-ink-soft)]">
-              “They predicted it would flourish as the industry matured.”
-            </div>
-          </motion.div>
-        )}
 
         {/* stage: dialog — the full Sentence Analysis report, scrollable */}
         {active === "dialog" && (
