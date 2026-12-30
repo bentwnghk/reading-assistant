@@ -43,13 +43,13 @@ import { ABOUT_FEATURES, type AboutFeatureKey } from "@/constants/aboutFeatures"
 import {
   AchievementsMockup,
   CreateOwnListMockup,
+  FlashcardMockup,
   GrammarRouletteLiveMockup,
   GrammarErrorSurgeryLiveMockup,
   LeaderboardMockup,
   ReadingTestResultsMockup,
   SpellingBattleLiveMockup,
   SpellingMixedLiveMockup,
-  SpellingSetupMockup,
   StudentDashboardChartsMockup,
   TargetedPracticeMockup,
   WordsTableMockup,
@@ -165,7 +165,7 @@ export function FeaturesShowcase() {
   const wordViews = [
     { key: "bank", label: t("landing.v2.playground.panels.words.views.bank"), node: <WordsTableMockup /> },
     { key: "custom", label: t("landing.v2.playground.panels.words.views.custom"), node: <CreateOwnListMockup /> },
-    { key: "setup", label: t("landing.v2.playground.panels.words.views.setup"), node: <SpellingSetupMockup /> },
+    { key: "flashcards", label: t("landing.v2.playground.panels.words.views.flashcards"), node: <FlashcardMockup /> },
   ];
 
   const growthViews = [

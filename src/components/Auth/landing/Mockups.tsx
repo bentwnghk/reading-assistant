@@ -64,7 +64,6 @@ import {
   ListPlus,
   History,
   Layers,
-  Play,
   Printer,
   Library,
   Search,
@@ -3534,19 +3533,101 @@ export function CreateOwnListMockup() {
   );
 }
 
-/* ── 8c. VOCABULARY — Spelling game setup screen (faithful, static) ── */
-// Mirrors the My Vocabulary page with the Spelling tab active: page header +
-// 7-tab strip (Spelling active) + the frozen initial spelling setup (Solo,
-// Listen & Type, Medium difficulty, Time Challenge on, Start Game).
-export function SpellingSetupMockup() {
-  const wordStats = [
-    // Word of the Day renders FIRST on the real page (VocabularyContainer).
-    { label: "Word of the Day", value: "gather", icon: CalendarDays, color: "text-emerald-600", sub: "🔥 3 · Tap to learn today's word", wotd: true },
-    { label: "Total Words", value: "128", icon: BookMarked, color: "text-[var(--lp-ink)]", sub: "Own: 96 · Teacher: 32", wotd: false },
-    { label: "Due for Review", value: "14", icon: Clock, color: "text-orange-500", sub: null, wotd: false },
-    { label: "Mastered", value: "47", icon: CheckCircle2, color: "text-green-500", sub: null, wotd: false },
-    { label: "New Words", value: "21", icon: Brain, color: "text-blue-500", sub: null, wotd: false },
-  ];
+/* ── 8c. VOCABULARY — Flashcard review (scripted front↔back flip) ──
+// Mirrors the My Vocabulary page with the Flashcard tab active (page header +
+// 7-tab strip) and the glossary flashcard game beneath (VocabularyFlashcard):
+// Prioritize/Shuffle toolbar, progress row with SRS counts, the 3D flip card
+// (word · syllables · part of speech on the front; EN + ZH definitions and a
+// highlighted example on the back) and the Again/Hard/Good/Easy rating row.
+// The card is SCRIPTED: it shows the word, flips to the definitions on its
+// own, presses "Good" and advances to the next card — front → back → rate →
+// next, looping. The script pauses while the mockup is scrolled out of view
+// (useInView) and the flip animation is skipped under prefers-reduced-motion. */
+
+interface MockFlashcard {
+  word: string;
+  syllables: string | null;
+  partOfSpeech: string;
+  english: string;
+  chinese: string;
+  example: string;
+}
+
+/* Deck words come from the hero mockup's ocean passage (CaptureBeat), so the
+   landing tells one story: capture the page → review its words. */
+const FLASHCARD_DECK: MockFlashcard[] = [
+  {
+    word: "luminous",
+    syllables: "lu·mi·nous",
+    partOfSpeech: "adjective",
+    english: "full of light; brightly glowing",
+    chinese: "發光的；明亮的",
+    example: "The luminous jellyfish pulsed gently in the dark water.",
+  },
+  {
+    word: "drift",
+    syllables: null,
+    partOfSpeech: "verb",
+    english: "to move slowly, carried by water or wind",
+    chinese: "漂流；漂移",
+    example: "The boat began to drift with the tide.",
+  },
+  {
+    word: "current",
+    syllables: "cur·rent",
+    partOfSpeech: "noun",
+    english: "a steady flow of water in the sea or a river",
+    chinese: "水流；洋流",
+    example: "A cold current runs beneath the surface.",
+  },
+];
+
+type FlashcardStage = "front" | "back" | "rated";
+
+/* One beat per stage: read the word, study the definitions, watch "Good" get
+   pressed before the deck advances. */
+const FLASHCARD_BEAT_MS: Record<FlashcardStage, number> = {
+  front: 2400,
+  back: 2800,
+  rated: 900,
+};
+
+export function FlashcardMockup() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref);
+  const reduceMotion = useReducedMotion();
+  const [cardIndex, setCardIndex] = useState(0);
+  const [stage, setStage] = useState<FlashcardStage>("front");
+  const [goodCount, setGoodCount] = useState(0);
+
+  const card = FLASHCARD_DECK[cardIndex];
+  const flipped = stage !== "front";
+
+  // Script loop — re-runs on every stage/card change; paused off-screen.
+  useEffect(() => {
+    if (!inView) return;
+    const id = setTimeout(() => {
+      if (stage === "front") {
+        setStage("back");
+      } else if (stage === "back") {
+        setGoodCount((n) => n + 1);
+        setStage("rated");
+      } else {
+        const next = (cardIndex + 1) % FLASHCARD_DECK.length;
+        if (next === 0) setGoodCount(0); // deck wrapped — fresh pass
+        setCardIndex(next);
+        setStage("front");
+      }
+    }, FLASHCARD_BEAT_MS[stage]);
+    return () => clearTimeout(id);
+  }, [stage, cardIndex, inView]);
+
+  // Progress mirrors the real game bar; it creeps within a card (front 10% ·
+  // back 55% · rated 100% of that card) so the loop always shows motion.
+  const progress =
+    ((cardIndex + (stage === "front" ? 0.1 : stage === "back" ? 0.55 : 1)) /
+      FLASHCARD_DECK.length) *
+    100;
 
   const tabs = [
     { key: "table", label: "Words", icon: TableIcon },
@@ -3558,15 +3639,19 @@ export function SpellingSetupMockup() {
     { key: "history", label: "History", icon: History },
   ];
 
-  const spellModes = [
-    { key: "listen-type", label: "Listen & Type", icon: Volume2, active: true },
-    { key: "scramble", label: "Letter Scramble", icon: Shuffle, active: false },
-    { key: "fill-blanks", label: "Fill Blanks", icon: Keyboard, active: false },
-    { key: "mixed", label: "Mixed Mode", icon: HelpCircle, active: false },
+  const ratings = [
+    { label: "Again", classes: "border-rose-300 text-rose-600 dark:border-rose-800 dark:text-rose-400" },
+    { label: "Hard", classes: "border-orange-300 text-orange-600 dark:border-orange-800 dark:text-orange-400" },
+    { label: "Good", classes: "border-blue-300 text-blue-600 dark:border-blue-800 dark:text-blue-400" },
+    { label: "Easy", classes: "border-green-300 text-green-600 dark:border-green-800 dark:text-green-400" },
   ];
 
+  // The back face highlights the deck word inside the example, like the real
+  // card's highlightWord().
+  const exampleParts = card.example.split(new RegExp(`(${card.word})`, "i"));
+
   return (
-    <MockupFrame label="MY VOCABULARY · Mr.🆖 ProReader">
+    <MockupFrame label="MY VOCABULARY · Mr.🆖 ProReader" frameRef={ref}>
       {/* title row */}
       <div className="flex items-center gap-2">
         <BookMarked className="h-4 w-4 text-indigo-500" />
@@ -3574,28 +3659,10 @@ export function SpellingSetupMockup() {
         <HelpCircle className="h-3.5 w-3.5 text-[var(--lp-ink-soft)]" />
       </div>
 
-      {/* 5 stat cards — Word of the Day first, as on the real page */}
-      <div className="mt-3 grid grid-cols-5 gap-2">
-        {wordStats.map((s) => (
-          <div key={s.label} className={
-            s.wotd
-              ? "rounded-lg border border-amber-300/70 bg-gradient-to-br from-amber-50 to-emerald-50 dark:border-amber-700/50 dark:from-amber-950/30 dark:to-emerald-950/30 p-2"
-              : "rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-2"
-          }>
-            <div className="flex items-center gap-1 text-[var(--lp-ink-soft)]">
-              <s.icon className={`h-3 w-3 ${s.color}`} />
-              <span className="truncate text-[8px] uppercase tracking-wide">{s.label}</span>
-            </div>
-            <div className={`mt-0.5 font-display text-lg font-bold ${s.color}`}>{s.value}</div>
-            {s.sub && <div className="text-[7px] leading-tight text-[var(--lp-ink-soft)]">{s.sub}</div>}
-          </div>
-        ))}
-      </div>
-
-      {/* tab strip — 7 tabs match the real page; Spelling active */}
+      {/* tab strip — 7 tabs match the real page; Flashcard active */}
       <div className="mt-3 flex flex-wrap gap-1 border-b border-[var(--lp-rule)]">
         {tabs.map((tb) => {
-          const active = tb.key === "spelling";
+          const active = tb.key === "flashcard";
           return (
             <span
               key={tb.key}
@@ -3612,98 +3679,134 @@ export function SpellingSetupMockup() {
         })}
       </div>
 
-      {/* ── SPELLING setup ── */}
-      <div className="mt-3 flex flex-col gap-3">
-        {/* title */}
-        <div className="flex flex-col items-center gap-1">
-          <div className="flex items-center gap-1.5">
-            <SpellCheck className="h-4 w-4 text-[var(--lp-accent)]" />
-            <span className="font-display text-sm font-semibold text-[var(--lp-ink)]">Spelling Challenge</span>
-            <HelpCircle className="h-3 w-3 text-[var(--lp-ink-soft)]" />
-          </div>
-          <p className="text-[9px] text-[var(--lp-ink-soft)]">Practice spelling 128 words</p>
-        </div>
+      {/* toolbar — mirrors VocabularyFlashcard's Prioritize / Shuffle row */}
+      <div className="mt-3 flex items-center justify-center gap-2">
+        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-paper-2)] px-2.5 py-1 text-[10px] font-medium text-[var(--lp-ink)]">
+          <Target className="h-3 w-3" /> Prioritize hard words
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-paper-2)] px-2.5 py-1 text-[10px] font-medium text-[var(--lp-ink)]">
+          <Shuffle className="h-3 w-3" /> Shuffle
+        </span>
+      </div>
 
-        {/* play mode: Solo (selected) | Multiplayer Battle */}
-        <div>
-          <div className="mb-1.5 text-[9px] font-medium text-[var(--lp-ink-soft)]">Choose Your Challenge</div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="relative rounded-lg border-2 border-[var(--lp-accent)] bg-[var(--lp-accent)]/10 p-2">
-              <CheckCircle2 className="absolute right-1 top-1 h-3 w-3 text-[var(--lp-accent)]" />
-              <div className="mb-1 flex h-6 w-6 items-center justify-center rounded bg-[var(--lp-accent)]/15">
-                <User className="h-3.5 w-3.5 text-[var(--lp-accent)]" />
-              </div>
-              <div className="text-[10px] font-semibold text-[var(--lp-accent)]">Solo Practice</div>
-              <div className="text-[8px] text-[var(--lp-ink-soft)]">At your own pace</div>
-            </div>
-            <div className="relative rounded-lg border-2 border-fuchsia-400/40 bg-gradient-to-br from-fuchsia-500/10 to-transparent p-2">
-              <span className="absolute right-1 top-1 inline-flex items-center gap-0.5 rounded-full bg-fuchsia-500 px-1 py-0.5 text-[7px] font-bold text-white">
-                <span className="h-1 w-1 rounded-full bg-white animate-pulse" />
-                LIVE
-              </span>
-              <div className="mb-1 flex h-6 w-6 items-center justify-center rounded bg-fuchsia-500/15">
-                <Swords className="h-3.5 w-3.5 text-fuchsia-500" />
-              </div>
-              <div className="text-[10px] font-semibold text-fuchsia-600 dark:text-fuchsia-400">Multiplayer Battle</div>
-              <div className="text-[8px] text-[var(--lp-ink-soft)]">Real-time arena</div>
-            </div>
-          </div>
-        </div>
-
-        {/* game mode grid */}
-        <div>
-          <div className="mb-1.5 text-[9px] font-medium text-[var(--lp-ink-soft)]">Select Game Mode</div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {spellModes.map((m) => (
-              <div
-                key={m.key}
-                className={`flex items-center gap-1.5 rounded-md border-2 px-2 py-1.5 ${
-                  m.active
-                    ? "border-[var(--lp-accent)] bg-[var(--lp-accent)]/10 text-[var(--lp-accent)]"
-                    : "border-[var(--lp-rule)] text-[var(--lp-ink-soft)]"
-                }`}
-              >
-                <m.icon className="h-3 w-3" />
-                <span className="text-[9px]">{m.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* difficulty */}
-        <div>
-          <div className="mb-1.5 text-[9px] font-medium text-[var(--lp-ink-soft)]">Select Difficulty</div>
-          <div className="grid grid-cols-3 gap-1.5">
-            {["Easy", "Medium", "Hard"].map((d) => (
-              <div
-                key={d}
-                className={`rounded-md border-2 px-2 py-1.5 text-center text-[10px] font-medium ${
-                  d === "Medium"
-                    ? "border-[var(--lp-accent)] bg-[var(--lp-accent)]/10 text-[var(--lp-accent)]"
-                    : "border-[var(--lp-rule)] text-[var(--lp-ink-soft)]"
-                }`}
-              >
-                {d}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* time challenge toggle */}
-        <div className="flex items-center justify-between rounded-md border border-[var(--lp-rule)] bg-[var(--lp-paper-2)]/40 px-2 py-1.5">
-          <div className="flex items-center gap-1.5">
-            <Timer className="h-3 w-3 text-[var(--lp-ink-soft)]" />
-            <span className="text-[10px] text-[var(--lp-ink)]">Time Challenge</span>
-          </div>
-          <span className="relative h-3.5 w-6 rounded-full bg-[var(--lp-accent)]">
-            <span className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-white" />
+      {/* progress row — remaining + live SRS counts, like the real game */}
+      <div className="mx-auto mt-2.5 w-full max-w-sm space-y-1">
+        <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--lp-ink-soft)]">
+          <span className="tabular-nums">
+            {FLASHCARD_DECK.length - cardIndex} / {FLASHCARD_DECK.length} remaining
+          </span>
+          <span className="inline-flex items-center gap-1 font-medium tabular-nums">
+            <span className="text-rose-500">Again 0</span>
+            <span className="text-[var(--lp-rule)]">|</span>
+            <span className="text-orange-500">Hard 0</span>
+            <span className="text-[var(--lp-rule)]">|</span>
+            <span className="text-blue-500">Good {goodCount}</span>
+            <span className="text-[var(--lp-rule)]">|</span>
+            <span className="text-green-500">Easy 0</span>
           </span>
         </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--lp-paper-2)]">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[var(--lp-accent)] to-[var(--lp-accent)]/60 transition-[width] duration-500"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </div>
 
-        {/* start button */}
-        <div className="flex items-center justify-center gap-1.5 rounded-lg bg-[var(--lp-accent)] px-3 py-2 text-[11px] font-semibold text-white shadow">
-          <Play className="h-3.5 w-3.5" />
-          Start Game
+      {/* the card — scripted 3D flip, same faces as VocabularyFlashcard */}
+      <div className="relative mx-auto mt-3 h-60 w-full max-w-sm perspective-1000">
+        <motion.div
+          className="absolute inset-0 transform-style-preserve-3d"
+          initial={false}
+          animate={{ rotateY: flipped ? 180 : 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.55, ease: "easeInOut" }}
+        >
+          {/* front — word · syllables · part of speech */}
+          <div className="absolute inset-0 backface-hidden flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-[var(--lp-rule)] bg-gradient-to-br from-[var(--lp-surface)] via-[var(--lp-surface)] to-[var(--lp-accent)]/5 p-5 shadow-lg">
+            <div className="flex items-center gap-2">
+              <span className="font-display text-3xl font-extrabold tracking-tight text-[var(--lp-ink)]">
+                {card.word}
+              </span>
+              <Volume2 className="h-4 w-4 text-[var(--lp-ink-soft)]" />
+            </div>
+            {card.syllables && (
+              <span className="text-sm font-medium text-[var(--lp-ink-soft)]">{card.syllables}</span>
+            )}
+            <span className="rounded-full bg-[var(--lp-accent)]/10 px-3 py-0.5 text-[11px] font-medium text-[var(--lp-accent)]">
+              {card.partOfSpeech}
+            </span>
+            <span className="absolute bottom-3 text-[10px] text-[var(--lp-ink-soft)]">Click to flip</span>
+          </div>
+
+          {/* back — EN + ZH definitions + example with the word highlighted */}
+          <div className="absolute inset-0 backface-hidden rotate-y-180 flex flex-col justify-center gap-1.5 rounded-xl border-2 border-emerald-200 bg-gradient-to-br from-[var(--lp-surface)] via-[var(--lp-surface)] to-emerald-100 p-4 shadow-lg dark:border-emerald-800 dark:to-emerald-950/50">
+            <div className="flex items-center justify-center gap-1.5">
+              <span className="font-display text-lg font-extrabold text-[var(--lp-ink)]">{card.word}</span>
+              <Volume2 className="h-3.5 w-3.5 text-[var(--lp-ink-soft)]" />
+              {card.syllables && (
+                <span className="text-[10px] text-[var(--lp-ink-soft)]">{card.syllables}</span>
+              )}
+            </div>
+            <div className="rounded-md bg-[var(--lp-paper-2)]/60 px-2.5 py-1">
+              <div className="text-[8px] font-medium uppercase tracking-wide text-[var(--lp-ink-soft)]">
+                English Definition
+              </div>
+              <div className="text-[11px] leading-snug text-[var(--lp-ink)]">{card.english}</div>
+            </div>
+            <div className="rounded-md bg-[var(--lp-paper-2)]/60 px-2.5 py-1">
+              <div className="text-[8px] font-medium uppercase tracking-wide text-[var(--lp-ink-soft)]">
+                中文解釋
+              </div>
+              <div className="text-[11px] leading-snug text-[var(--lp-ink)]">{card.chinese}</div>
+            </div>
+            <div className="rounded-md bg-[var(--lp-paper-2)]/60 px-2.5 py-1">
+              <div className="text-[8px] font-medium uppercase tracking-wide text-[var(--lp-ink-soft)]">
+                Example 例句
+              </div>
+              <div className="text-[10px] italic leading-snug text-[var(--lp-ink)]">
+                &ldquo;
+                {exampleParts.map((part, i) =>
+                  part.toLowerCase() === card.word ? (
+                    <span key={i} className="font-semibold not-italic text-[var(--lp-accent)]">
+                      {part}
+                    </span>
+                  ) : (
+                    part
+                  )
+                )}
+                &rdquo;
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* SRS rating row — space reserved while hidden so the flip never
+          changes the document height (same trick as the real game) */}
+      <div className="mx-auto mt-3 w-full max-w-sm">
+        <div
+          className={`text-center text-[10px] text-[var(--lp-ink-soft)] transition-opacity duration-200 ${
+            flipped ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          How well did you know this?
+        </div>
+        <div
+          className={`mt-1 grid grid-cols-4 gap-1.5 ${flipped ? "" : "invisible"}`}
+          aria-hidden={!flipped}
+        >
+          {ratings.map((r) => (
+            <span
+              key={r.label}
+              className={`rounded-md border px-1 py-1 text-center text-[10px] font-medium transition-colors duration-150 ${
+                r.label === "Good" && stage === "rated"
+                  ? "border-blue-500 bg-blue-500 text-white shadow-sm"
+                  : r.classes
+              }`}
+            >
+              {r.label}
+            </span>
+          ))}
         </div>
       </div>
     </MockupFrame>

@@ -665,7 +665,7 @@
             "views": {
               "bank": "生字庫",
               "custom": "自建字表",
-              "setup": "遊戲設定"
+              "flashcards": "字卡"
             },
             "srsTitle": "在你快忘記前複習",
             "srsDesc": "Leitner 五盒間隔系統把複習時間由一天逐步拉長至一個月。",

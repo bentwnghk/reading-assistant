@@ -665,7 +665,7 @@
             "views": {
               "bank": "Word bank",
               "custom": "Build your own list",
-              "setup": "Game setup"
+              "flashcards": "Flashcards"
             },
             "srsTitle": "Review before you forget",
             "srsDesc": "The Leitner 5-box scheduler spaces reviews from one day out to a full month.",
