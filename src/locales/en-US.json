@@ -453,23 +453,23 @@
         "description": "Snap a passage or a handwritten essay. Get level-matched explanations, DSE-style practice, examiner-style feedback, and games that make it stick.",
         "secondaryCta": "Explore the toolkit",
         "proof": [
-          "English + 繁中 notes",
-          "DSE, JS & TSA schemes",
-          "Primary to DSE levels"
+          "English + Chinese notes",
+          "DSE, JS & TSA marking schemes",
+          "Primary to DSE levels adjustment"
         ],
         "readingTab": "Reading",
         "writingTab": "Writing",
         "replayCapture": "Show photo",
         "showResult": "Show result",
-        "stageHint": "You’re in control: switch tabs to compare reading and writing, or flip back to the original photo.",
+        "stageHint": "Switch tabs to compare reading and writing, or flip back to the original photo.",
         "readingStageLabel": "Reading desk · Live passage & glossary",
         "writingStageLabel": "Writing desk · Marking & band scores",
         "stickerTop": "One photo becomes a full lesson",
-        "stickerBottom": "Clear notes in English & 繁中"
+        "stickerBottom": "Clear notes in English & Chinese"
       },
       "ribbon": [
-        "Photo, PDF, URL or text library",
-        "Bilingual EN / 繁中 explanations",
+        "Photo, PDF or text library",
+        "Bilingual EN / CN explanations",
         "DSE, JS & TSA practice",
         "6 grammar games + live battles",
         "Spaced repetition that adapts"
@@ -477,7 +477,7 @@
       "workbench": {
         "badge": "Interactive product tour",
         "title": "One workspace. Reading and writing click together.",
-        "intro": "Don’t just look at a screenshot. Switch studios and tap through the real tools a learner uses on a passage or an essay.",
+        "intro": "Switch studios and tap through the real tools a learner uses on a passage or an essay.",
         "viewsLabel": "Choose a tool to preview",
         "reading": {
           "tab": "Reading studio",
@@ -489,7 +489,7 @@
               "bullets": [
                 "Summaries in English or Chinese",
                 "Branching mind maps you can follow",
-                "Genre-matched AI visualization"
+                "Genre-matched AI illustrations"
               ]
             },
             {
@@ -550,7 +550,7 @@
             {
               "tab": "Inline marking",
               "title": "Every correction has a reason.",
-              "lede": "Errors and polish suggestions appear right on your essay, paired with clear explanations in English and Traditional Chinese.",
+              "lede": "Errors and polish suggestions appear right on your essay, paired with clear explanations in English and Chinese.",
               "bullets": [
                 "Grammar, spelling and mechanics",
                 "Expression upgrades clearly labelled",
@@ -697,7 +697,7 @@
           }
         },
         "allTitle": "Every tool in the box",
-        "allDesc": "The same {{count}} tools shown in the app’s About dialog."
+        "allDesc": "{{count}} tools"
       },
       "classrooms": {
         "badge": "For teachers, classes & schools",

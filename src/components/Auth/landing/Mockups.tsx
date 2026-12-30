@@ -4926,7 +4926,7 @@ function TextDifficultyResults() {
                 <span className="text-[10px] text-[var(--lp-ink)]">{c.sentences}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[9px] text-[var(--lp-ink-soft)]">Avg len</span>
+                <span className="text-[9px] text-[var(--lp-ink-soft)]">Avg length</span>
                 <span className="text-[10px] text-[var(--lp-ink)]">{c.avgLen}</span>
               </div>
               <div className="flex items-center justify-between">
