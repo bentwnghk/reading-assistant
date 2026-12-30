@@ -503,14 +503,23 @@
               ]
             },
             {
-              "tab": "Words in context",
+              "tab": "Words & sentences in context",
               "title": "Tap a tricky word. Keep it for good.",
               "lede": "Highlight words or phrases in the passage to save bilingual definitions, syllables and examples straight into your word bank.",
               "bullets": [
                 "Bilingual meanings and examples",
                 "Syllable breakdown and audio",
                 "Saved automatically to My Vocabulary"
-              ]
+              ],
+              "sentencePane": {
+                "title": "Select a sentence. Get the whole picture.",
+                "lede": "Select any sentence and tap Analyze sentence for a scrollable bilingual breakdown — meaning, vocabulary, syntax, pragmatics and study tips in one report.",
+                "bullets": [
+                  "Meaning summary, tricky words and usage examples",
+                  "Syntax, rhetoric and tone explained step by step",
+                  "One tap turns it into a printable lesson worksheet"
+                ]
+              }
             },
             {
               "tab": "Ask the tutor",

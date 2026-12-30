@@ -99,6 +99,16 @@ describe("LandingPage — Tactile Ink & Play", () => {
     expect(screen.getByText("Polish your voice or aim for 5**.")).toBeTruthy();
   });
 
+  it("stacks the Sentence Analysis pane under the words & sentences tab", () => {
+    render(<LandingPage />);
+    const tabButton = screen.getByRole("button", { name: "Words & sentences in context" });
+    fireEvent.click(tabButton);
+    expect(tabButton.getAttribute("aria-pressed")).toBe("true");
+    // Two right panes: the original word pane + the new Sentence Analysis pane.
+    expect(screen.getByText("Tap a tricky word. Keep it for good.")).toBeTruthy();
+    expect(screen.getByText("Select a sentence. Get the whole picture.")).toBeTruthy();
+  });
+
   it("keeps six focused FAQs initially and expands to all fourteen", () => {
     render(<LandingPage />);
     expect(screen.queryByText(en.header.about.faqs.q14.q)).toBeNull();

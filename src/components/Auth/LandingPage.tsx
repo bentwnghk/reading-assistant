@@ -13,6 +13,7 @@ import {
   BarChart3,
   BookOpen,
   Bot,
+  Brain,
   Camera,
   Check,
   CheckCircle2,
@@ -68,7 +69,7 @@ import {
   TeacherDashboardQuizScoresMockup,
   UnderstandAdaptedMockup,
   UnderstandMindMapMockup,
-  UnderstandOriginalMockup,
+  WordsSentencesDemoMockup,
 } from "./landing/Mockups";
 import { FeaturesShowcase } from "./landing/FeaturesShowcase";
 
@@ -101,12 +102,19 @@ type StudioCopy = {
   title: string;
   lede: string;
   bullets: string[];
+  /* Optional second right pane, rendered below the main one — used by the
+     Words & sentences in context view to describe Sentence Analysis. */
+  sentencePane?: {
+    title: string;
+    lede: string;
+    bullets: string[];
+  };
 };
 
 const READING_META: Array<{ icon: LucideIcon; node: React.ReactNode }> = [
   { icon: Layers, node: <UnderstandMindMapMockup /> },
   { icon: SlidersHorizontal, node: <UnderstandAdaptedMockup /> },
-  { icon: Highlighter, node: <UnderstandOriginalMockup /> },
+  { icon: Highlighter, node: <WordsSentencesDemoMockup /> },
   { icon: Bot, node: <AITutorMockup /> },
   { icon: FileText, node: <ReadingTestResultsMockup /> },
 ];
@@ -119,6 +127,47 @@ const WRITING_META: Array<{ icon: LucideIcon; node: React.ReactNode }> = [
   { icon: BookOpen, node: <LearnLessonMockup /> },
 ];
 
+/* One right-pane card: icon tile, heading, lede and check bullets. The
+   Words & sentences in context view stacks two of these (words, then
+   Sentence Analysis). */
+function StudioPaneCard({
+  icon: Icon,
+  accentClass,
+  title,
+  lede,
+  bullets,
+}: {
+  icon: LucideIcon;
+  accentClass: string;
+  title?: string;
+  lede?: string;
+  bullets?: string[];
+}) {
+  return (
+    <div className="rounded-3xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-paper)] p-5 shadow-[5px_5px_0_0_var(--lp-shadow)] sm:p-7">
+      <div className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-[#15213b] text-[#15213b] ${accentClass}`}>
+        <Icon className="h-6 w-6" aria-hidden="true" />
+      </div>
+      <h3 className="mt-5 text-balance font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
+        {title}
+      </h3>
+      <p className="mt-3 text-base leading-relaxed text-[var(--lp-ink-soft)]">
+        {lede}
+      </p>
+      <ul className="mt-6 space-y-3">
+        {asArray<string>(bullets).map((bullet) => (
+          <li key={bullet} className="flex items-start gap-3 text-sm font-medium leading-snug text-[var(--lp-ink)] sm:text-base">
+            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#15213b] text-[#15213b] ${accentClass}`}>
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+            <span>{bullet}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function StudioPanel({ track }: { track: "reading" | "writing" }) {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
@@ -127,6 +176,7 @@ function StudioPanel({ track }: { track: "reading" | "writing" }) {
   const copy = asArray<StudioCopy>(t(`landing.v2.workbench.${track}.views`, { returnObjects: true }));
   const index = Math.min(activeIndex, meta.length - 1);
   const activeCopy = copy[index];
+  const sentencePane = activeCopy?.sentencePane;
   const ActiveIcon = meta[index].icon;
   const accentClass = track === "reading" ? "bg-[var(--lp-yellow)]" : "bg-[var(--lp-lime)]";
 
@@ -176,26 +226,23 @@ function StudioPanel({ track }: { track: "reading" | "writing" }) {
           </AnimatePresence>
         </div>
 
-        <div className="rounded-3xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-paper)] p-5 shadow-[5px_5px_0_0_var(--lp-shadow)] sm:p-7 lg:col-span-5 xl:col-span-4">
-          <div className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-[#15213b] text-[#15213b] ${accentClass}`}>
-            <ActiveIcon className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <h3 className="mt-5 text-balance font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
-            {activeCopy?.title}
-          </h3>
-          <p className="mt-3 text-base leading-relaxed text-[var(--lp-ink-soft)]">
-            {activeCopy?.lede}
-          </p>
-          <ul className="mt-6 space-y-3">
-            {asArray<string>(activeCopy?.bullets).map((bullet) => (
-              <li key={bullet} className="flex items-start gap-3 text-sm font-medium leading-snug text-[var(--lp-ink)] sm:text-base">
-                <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#15213b] text-[#15213b] ${accentClass}`}>
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-                <span>{bullet}</span>
-              </li>
-            ))}
-          </ul>
+        <div className="space-y-5 lg:col-span-5 xl:col-span-4">
+          <StudioPaneCard
+            icon={ActiveIcon}
+            accentClass={accentClass}
+            title={activeCopy?.title}
+            lede={activeCopy?.lede}
+            bullets={activeCopy?.bullets}
+          />
+          {sentencePane && (
+            <StudioPaneCard
+              icon={Brain}
+              accentClass={accentClass}
+              title={sentencePane.title}
+              lede={sentencePane.lede}
+              bullets={sentencePane.bullets}
+            />
+          )}
         </div>
       </div>
     </div>

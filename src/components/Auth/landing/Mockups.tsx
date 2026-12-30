@@ -5640,130 +5640,447 @@ export function UnderstandVisualizationMockup() {
   );
 }
 
-/* ── Slide 4. Text Analysis — Original tab ──
-   Difficulty bar above the tabs (new order), 2 paragraphs, highlighted yellow
-   chips, glossary popover underneath, floating selection toolbar above the
-   text body. */
-export function UnderstandOriginalMockup() {
+/* ── Slide 4. Text Analysis — Words & sentences in context (scripted demo)
+   (the landing workbench "Words & sentences in context" tab, sharing the
+   recycling passage with the other Text Analysis slides). A scripted
+   visitor cursor walks the passage's word & sentence tools in order,
+   forever: it taps the yellow "flourish" chip (the glossary popup opens),
+   selects the long "They pointed to studies…" sentence (the selection bar
+   pops up) and taps "Analyze sentence" (the full bilingual Sentence
+   Analysis report opens — 句意概要 · 詞彙分析 · 句法分析 ·
+   語用分析 · 學習建議 — and slowly auto-scrolls to show how much is inside).
+   Visitors can drive every step themselves; the script politely steps aside
+   and resumes from the chosen stage. The cursor and its glide are
+   decorative, so they disappear under prefers-reduced-motion (stages then
+   fade on a calm cadence, without the auto-scroll). The loop pauses while
+   scrolled out of view. */
+
+/* Script pace: dwell on a stage → cursor glides to the next target → the
+   target dips as the scripted click lands and the stage swaps. The dialog
+   dwells longer so its auto-scroll can travel through the five sections. */
+const WIC_BEAT_MS: Record<"dwell" | "glide" | "press", number> = {
+  dwell: 2800,
+  glide: 600,
+  press: 280,
+};
+const WIC_DIALOG_DWELL_MS = 5200;
+/* Reduced motion: no cursor theatre, no auto-scroll — a calm, direct stage fade. */
+const WIC_REDUCED_BEAT_MS = 3400;
+
+type WicStage = "idle" | "word" | "select" | "dialog";
+
+const WIC_STAGES: WicStage[] = ["idle", "word", "select", "dialog"];
+
+const nextWicStage = (stage: WicStage): WicStage =>
+  WIC_STAGES[(WIC_STAGES.indexOf(stage) + 1) % WIC_STAGES.length];
+
+/* The scripted click's press-dip. */
+const WIC_PRESSED_CLS = "translate-y-[1px] scale-[0.97]";
+
+/* List styles inside the analysis report — mirrors the markdown bullets and
+   the numbered 難點解析 / 學習建議 lists. */
+const WIC_UL_CLS = "list-disc space-y-1.5 pl-4 marker:text-[var(--lp-ink-soft)]";
+const WIC_OL_CLS = "list-decimal space-y-1.5 pl-4 marker:text-[var(--lp-ink-soft)]";
+
+/* The demo cursor — same shared-layout pointer trick as TextAnalysisTabs
+   (unique layoutId so the two scripted demos never fight over it). */
+function WicCursor({ show }: { show: boolean }) {
+  if (!show) return null;
   return (
-    <MockupFrame label="TEXT ANALYSIS · Mr.🆖 ProReader">
+    <motion.span
+      layoutId="lp-wic-cursor"
+      className="pointer-events-none absolute -bottom-2 -right-1.5 z-10"
+      transition={{ duration: 0.6, ease: [0.3, 0.7, 0.2, 1] }}
+      aria-hidden="true"
+    >
+      <MousePointer2 className="h-4 w-4 fill-[var(--lp-cta)] text-[var(--lp-cta)] drop-shadow-[1px_2px_0_rgba(21,33,59,0.35)]" />
+    </motion.span>
+  );
+}
+
+/* Yellow glossary chip — mirrors highlightedWords marks in AdaptedText.tsx,
+   with the small amber 譯 badge that signals a saved glossary entry. */
+function WicChip({ children }: { children: React.ReactNode }) {
+  return (
+    <mark className="rounded bg-yellow-200 px-0.5 text-[var(--lp-ink)] dark:bg-yellow-400/80">
+      {children}
+      <sup className="ml-0.5 inline-flex h-[11px] min-w-[11px] items-center justify-center rounded-full bg-amber-500/90 align-super text-[7px] font-bold leading-none text-white">
+        譯
+      </sup>
+    </mark>
+  );
+}
+
+/* Inline code chip inside the analysis body — mirrors the report's markdown
+   `code` spans (look, like, just, thick …). */
+function Ac({ children }: { children: React.ReactNode }) {
+  return (
+    <code className="rounded bg-[var(--lp-paper-2)] px-1 py-px font-mono text-[9px] text-[var(--lp-ink)]">
+      {children}
+    </code>
+  );
+}
+
+/* One analysis section — heading + body, mirroring the report's markdown
+   headings (句意概要 / 詞彙分析 / 句法分析 / 語用分析 / 學習建議). */
+function AnalysisSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-3">
+      <h4 className="text-[12px] font-bold text-[var(--lp-ink)]">{title}</h4>
+      <div className="mt-1.5 text-[10px] leading-relaxed text-[var(--lp-ink)]">{children}</div>
+    </section>
+  );
+}
+
+export function WordsSentencesDemoMockup() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref);
+  const reduceMotion = useReducedMotion();
+  const dialogBodyRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<WicStage>("idle");
+  const [cursorAt, setCursorAt] = useState<WicStage>("idle");
+  const [beat, setBeat] = useState<"dwell" | "glide" | "press">("dwell");
+  const showCursor = !reduceMotion;
+
+  // Script loop — re-runs on every beat/stage change; paused off-screen.
+  useEffect(() => {
+    if (!inView) return;
+    if (reduceMotion) {
+      const id = setTimeout(
+        () => setActive((cur) => nextWicStage(cur)),
+        WIC_REDUCED_BEAT_MS,
+      );
+      return () => clearTimeout(id);
+    }
+    if (beat === "dwell") {
+      const id = setTimeout(() => {
+        setCursorAt((cur) => nextWicStage(cur)); // pointer sets off
+        setBeat("glide");
+      }, active === "dialog" ? WIC_DIALOG_DWELL_MS : WIC_BEAT_MS.dwell);
+      return () => clearTimeout(id);
+    }
+    if (beat === "glide") {
+      const id = setTimeout(() => setBeat("press"), WIC_BEAT_MS.glide);
+      return () => clearTimeout(id);
+    }
+    // press — the scripted click lands: the stage swaps.
+    const id = setTimeout(() => {
+      setActive(cursorAt);
+      setBeat("dwell");
+    }, WIC_BEAT_MS.press);
+    return () => clearTimeout(id);
+  }, [beat, cursorAt, active, inView, reduceMotion]);
+
+  // While the report is open it gently auto-scrolls through the five
+  // sections — the analysis is deliberately long, and the drift shows it.
+  // (Reduced motion keeps the report at the top; visitors scroll themselves.)
+  useEffect(() => {
+    if (active !== "dialog" || reduceMotion || !inView) return;
+    const el = dialogBodyRef.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    let raf = 0;
+    let last: number | null = null;
+    const tick = (now: number) => {
+      if (last !== null) {
+        const maxScroll = Math.max(el.scrollHeight - el.clientHeight, 0);
+        el.scrollTop = Math.min(el.scrollTop + (now - last) * 0.12, maxScroll);
+        if (el.scrollTop >= maxScroll) return; // reached the bottom; stop drifting
+      }
+      last = now;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [active, inView, reduceMotion]);
+
+  // Manual clicks step aside: jump to the chosen stage and let the script
+  // resume its dwell → glide → press cadence from there.
+  const jumpTo = (stage: WicStage) => {
+    if (stage === active) return;
+    setCursorAt(stage);
+    setActive(stage);
+    setBeat("dwell");
+  };
+
+  const pressedCls = (stage: WicStage) =>
+    showCursor && beat === "press" && cursorAt === stage ? WIC_PRESSED_CLS : "";
+
+  return (
+    <MockupFrame label="TEXT ANALYSIS · Mr.🆖 ProReader" frameRef={ref}>
       <TextAnalysisHeader />
       <TextDifficultyBar />
       <TextAnalysisTabs active="original" />
 
-      {/* control row — Read Along · Edit (mirrors AdaptedText.tsx) */}
-      <div className="mb-3 flex items-center justify-end gap-1.5">
-        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] px-2 py-1 text-[10px] text-[var(--lp-ink)]">
-          <Volume2 className="h-3 w-3" /> Read Along
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] px-2 py-1 text-[10px] text-[var(--lp-ink)]">
-          <Pencil className="h-3 w-3" /> Edit
-        </span>
-      </div>
-
-      {/* green tip banner — mirrors AdaptedText.tsx highlightTip */}
-      <div className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[10px] text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">
-        💡 <Brain className="inline h-3 w-3 align-text-bottom" /> Tap the{" "}
-        <span className="font-medium">yellow words</span> for definitions,{" "}
-        <Volume2 className="inline h-3 w-3 align-text-bottom" /> to listen, and{" "}
-        <Plus className="inline h-3 w-3 align-text-bottom" /> to add new words.
-      </div>
-
-      {/* highlighted words chips (mirrors highlightedWords map) */}
-      <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-md bg-[var(--lp-paper-2)]/60 p-2">
-        <span className="text-[9px] text-[var(--lp-ink-soft)]">Added words:</span>
-        {["flourish", "inefficient", "predicted", "matured", "defenders", "local"].map((w) => (
-          <span
-            key={w}
-            className="rounded bg-yellow-100 px-1.5 py-0.5 text-[9px] font-medium text-yellow-800 dark:bg-yellow-900/60 dark:text-yellow-200"
-          >
-            {w}
+      <div className="relative">
+        {/* control row — Read Along · Edit (mirrors AdaptedText.tsx) */}
+        <div className="mb-3 flex items-center justify-end gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] px-2 py-1 text-[10px] text-[var(--lp-ink)]">
+            <Volume2 className="h-3 w-3" /> Read Along
           </span>
-        ))}
-      </div>
+          <span className="inline-flex items-center gap-1 rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] px-2 py-1 text-[10px] text-[var(--lp-ink)]">
+            <Pencil className="h-3 w-3" /> Edit
+          </span>
+        </div>
 
-      {/* text body — 2 paragraphs with highlighted words (yellow chips),
-          one with the small amber dot that signals a glossary entry */}
-      <div className="relative space-y-3">
-        <p className="pl-0 text-[11px] leading-relaxed text-[var(--lp-ink)]">
-          I presented plenty of evidence that recycling was{" "}
-          <mark className="rounded bg-yellow-200 px-0.5 text-[var(--lp-ink)] dark:bg-yellow-400/80">
-            costly
-          </mark>{" "}
-          and{" "}
-          <mark className="rounded bg-yellow-200 px-0.5 text-[var(--lp-ink)] dark:bg-yellow-400/80">
-            inefficient
-          </mark>
-          , but its{" "}
-          <mark className="rounded bg-yellow-200 px-0.5 text-[var(--lp-ink)] dark:bg-yellow-400/80">
-            defenders
-          </mark>{" "}
-          said that it was unfair to{" "}
-          <mark className="rounded bg-yellow-200 px-0.5 text-[var(--lp-ink)] dark:bg-yellow-400/80">
-            rush to judgment
-          </mark>
-          . Noting that the modern recycling movement had really just begun a few years earlier, they{" "}
-          <mark className="rounded bg-yellow-200 px-0.5 text-[var(--lp-ink)] dark:bg-yellow-400/80">
-            predicted
-          </mark>{" "}
-          it would{" "}
-          <mark className="rounded bg-yellow-200 px-0.5 text-[var(--lp-ink)] dark:bg-yellow-400/80">
-            flourish
-          </mark>{" "}
-          as the industry{" "}
-          <mark className="rounded bg-yellow-200 px-0.5 text-[var(--lp-ink)] dark:bg-yellow-400/80">
-            matured
-          </mark>{" "}
-          and the public learned how to recycle properly.
-        </p>
-        <p className="text-[11px] leading-relaxed text-[var(--lp-ink)]">
-          Critics, however, were not convinced. They pointed to studies showing that collecting,
-          sorting, and reprocessing waste often consumed more energy than it saved, and that the
-          costs fell heavily on{" "}
-          <span className="relative inline-block">
-            {/* floating selection toolbar — mirrors the .selection-popup in AdaptedText.tsx */}
-            <div className="absolute -top-9 left-0 z-10 flex w-max items-center gap-0.5 whitespace-nowrap rounded-md border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-0.5 shadow-md">
-              <span className="inline-flex items-center gap-0.5 border-r border-[var(--lp-rule)] px-1.5 py-1 text-[9px] font-medium text-[var(--lp-ink)]">
-                <Plus className="h-3 w-3" /> Add Word
-              </span>
-              <span className="inline-flex items-center gap-0.5 border-r border-[var(--lp-rule)] px-1.5 py-1 text-[9px] font-medium text-[var(--lp-ink)]">
-                <Brain className="h-3 w-3 text-[var(--lp-accent)]" /> Analyze
-              </span>
-              <span className="inline-flex items-center gap-0.5 px-1.5 py-1 text-[9px] font-medium text-[var(--lp-ink)]">
-                <Volume2 className="h-3 w-3 text-green-500" /> Speak
-              </span>
-            </div>
-            <mark className="rounded bg-yellow-200 px-0.5 text-[var(--lp-ink)] dark:bg-yellow-400/80">
-              local
-              <sup className="ml-0.5 inline-flex h-[10px] min-w-[10px] items-center justify-center rounded-full bg-amber-500/80 align-super text-[7px] font-bold text-white" />
-            </mark>
-          </span>{" "}
-          governments already struggling to balance their budgets.
-        </p>
+        {/* green tip banner — mirrors AdaptedText.tsx highlightTip */}
+        <div className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[10px] text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">
+          💡 Tap a <span className="font-medium">yellow word</span> for its
+          meaning, or select a sentence and press{" "}
+          <Brain className="inline h-3 w-3 align-text-bottom" />{" "}
+          <span className="font-medium">Analyze sentence</span>.
+        </div>
 
-        {/* glossary popover underneath the "local" chip —
-            mirrors the .glossary-popover in AdaptedText.tsx */}
-        <div className="relative mx-auto mt-2 w-[calc(100%-1rem)] max-w-[300px] rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-3 shadow-lg">
-          {/* popover arrow pointing up */}
-          <div className="absolute -top-1.5 left-10 h-3 w-3 rotate-45 border-l border-t border-[var(--lp-rule)] bg-[var(--lp-surface)]" />
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <span className="text-sm font-bold text-[var(--lp-ink)]">local</span>
-              <span className="ml-1.5 text-[10px] text-[var(--lp-ink-soft)]">lo·cal</span>
-              <Volume2 className="ml-1 inline h-3 w-3 text-[var(--lp-ink-soft)]" />
+        {/* the passage — numbered paragraphs with saved glossary chips (譯) */}
+        <div className="space-y-2.5 text-[11px] leading-relaxed text-[var(--lp-ink)]">
+          <div>
+            <span className="mr-1 font-mono text-[10px] text-[var(--lp-ink-soft)]">[1]</span>
+            I presented plenty of evidence that recycling was <WicChip>costly</WicChip> and{" "}
+            <WicChip>inefficient</WicChip>, but its <WicChip>defenders</WicChip> said that it was
+            unfair to <WicChip>rush to judgment</WicChip>. Noting that the modern recycling
+            movement had really just begun a few years earlier, they <WicChip>predicted</WicChip>{" "}
+            it would{" "}
+            <div className="relative inline-block">
+              <button
+                type="button"
+                aria-pressed={active === "word"}
+                onClick={() => jumpTo("word")}
+                className={`relative cursor-pointer rounded bg-yellow-200 px-0.5 text-left text-[var(--lp-ink)] dark:bg-yellow-400/80 ${pressedCls("word")}`}
+              >
+                flourish
+                <sup className="ml-0.5 inline-flex h-[11px] min-w-[11px] items-center justify-center rounded-full bg-amber-500/90 align-super text-[7px] font-bold leading-none text-white">
+                  譯
+                </sup>
+                <WicCursor show={showCursor && cursorAt === "word"} />
+              </button>
+              {/* stage: word — the glossary popup (mirrors the .glossary-popover) */}
+              {active === "word" && (
+                <motion.div
+                  initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.16 }}
+                  className="absolute left-0 top-[calc(100%+8px)] z-20 w-[290px] max-w-full rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-3 shadow-lg"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-sm font-bold text-[var(--lp-ink)]">flourish</span>
+                      <span className="ml-1.5 text-[10px] text-[var(--lp-ink-soft)]">flou·rish</span>
+                      <Volume2 className="ml-1 inline h-3 w-3 text-[var(--lp-ink-soft)]" />
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <span className="rounded bg-[var(--lp-paper-2)] px-1.5 py-0.5 text-[9px] text-[var(--lp-ink-soft)]">
+                        verb
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Close word popup"
+                        onClick={() => jumpTo("idle")}
+                        className="cursor-pointer text-[var(--lp-ink-soft)] hover:text-[var(--lp-ink)]"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-1 text-sm font-semibold text-[var(--lp-accent)]">蓬勃發展；興盛</div>
+                  <div className="text-[11px] text-[var(--lp-ink-soft)]">
+                    to grow or develop in a healthy, strong way; to thrive.
+                  </div>
+                  <div className="mt-2 border-t border-[var(--lp-rule)] pt-2 text-[10px] italic text-[var(--lp-ink-soft)]">
+                    “They predicted it would flourish as the industry matured.”
+                  </div>
+                </motion.div>
+              )}
+            </div>{" "}
+            as the industry <WicChip>matured</WicChip> and the public learned how to recycle
+            properly.
+          </div>
+          <div>
+            <span className="mr-1 font-mono text-[10px] text-[var(--lp-ink-soft)]">[2]</span>
+            Critics, however, were not convinced.{" "}
+            <div className="relative inline-block">
+              <button
+                type="button"
+                aria-pressed={active === "select"}
+                onClick={() => jumpTo("select")}
+                className={`relative cursor-pointer rounded-sm text-left underline decoration-[1.5px] decoration-blue-500/70 underline-offset-[3px] ${
+                  active === "select" ? "bg-blue-300/70 dark:bg-blue-500/40" : ""
+                } ${pressedCls("select")}`}
+              >
+                They pointed to studies showing that collecting, sorting, and reprocessing waste
+                often consumed more energy than it saved, and that the costs fell heavily on{" "}
+                <WicChip>local</WicChip> governments already struggling to balance their budgets.
+                <WicCursor show={showCursor && cursorAt === "select"} />
+              </button>
+              {/* stage: select — the floating selection bar (mirrors the .selection-popup) */}
+              {active === "select" && (
+                <motion.div
+                  initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.16 }}
+                  className="absolute left-0 top-[calc(100%+8px)] z-20 flex w-max max-w-full flex-wrap items-stretch gap-0.5 rounded-lg border border-[var(--lp-rule)] bg-[var(--lp-surface)] p-0.5 shadow-md"
+                >
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border-r border-[var(--lp-rule)] px-2 py-1.5 text-[10px] font-medium text-[var(--lp-ink)]">
+                    <Plus className="h-3 w-3" /> Add to vocabulary
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => jumpTo("dialog")}
+                    className={`relative inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border-r border-[var(--lp-rule)] bg-[var(--lp-paper-2)] px-2 py-1.5 text-[10px] font-semibold text-[var(--lp-ink)] ${pressedCls("dialog")}`}
+                  >
+                    <Brain className="h-3 w-3 text-[var(--lp-accent)]" /> Analyze sentence
+                    <WicCursor show={showCursor && cursorAt === "dialog"} />
+                  </button>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1.5 text-[10px] font-medium text-[var(--lp-ink)]">
+                    <Volume2 className="h-3 w-3 text-green-500" /> Read aloud
+                  </span>
+                </motion.div>
+              )}
             </div>
-            <span className="shrink-0 rounded bg-[var(--lp-paper-2)] px-1.5 py-0.5 text-[9px] text-[var(--lp-ink-soft)]">
-              adjective
-            </span>
-          </div>
-          <div className="mt-1 text-sm font-semibold text-[var(--lp-accent)]">本地的；地方的</div>
-          <div className="text-[11px] text-[var(--lp-ink-soft)]">
-            relating to a particular area, city, or community
-          </div>
-          <div className="mt-2 border-t border-[var(--lp-rule)] pt-2 text-[10px] italic text-[var(--lp-ink-soft)]">
-            “The costs fell heavily on local governments already struggling to balance their budgets.”
           </div>
         </div>
+
+        {/* stage: dialog — the full Sentence Analysis report, scrollable */}
+        {active === "dialog" && (
+          <motion.div
+            initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
+            className="absolute inset-0 z-30 flex flex-col overflow-hidden rounded-xl border-2 border-[var(--lp-stroke)] bg-[var(--lp-surface)] shadow-[6px_6px_0_0_var(--lp-shadow)]"
+          >
+            {/* dialog header — mirrors the real Sentence Analysis dialog */}
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--lp-rule)] px-3.5 py-2.5">
+              <span className="text-sm font-bold text-[var(--lp-ink)]">Sentence Analysis</span>
+              <button
+                type="button"
+                aria-label="Close sentence analysis"
+                onClick={() => jumpTo("idle")}
+                className="cursor-pointer rounded p-0.5 text-[var(--lp-ink-soft)] hover:text-[var(--lp-ink)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {/* worksheet action — mirrors the Create lesson worksheet entry */}
+            <div className="border-b border-[var(--lp-rule)] px-3.5 py-2">
+              <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[var(--lp-rule)] px-3 py-1.5 text-[10px] font-medium text-[var(--lp-ink)]">
+                <ClipboardList className="h-3 w-3" /> Create lesson worksheet
+              </span>
+            </div>
+
+            {/* scrollable report body — 句意概要 · 詞彙分析 · 句法分析 · 語用分析 · 學習建議 */}
+            <div ref={dialogBodyRef} className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3 pt-2">
+              <p className="pt-1 text-[11px] font-semibold leading-snug text-[var(--lp-ink)]">
+                They pointed to studies showing that collecting, sorting, and reprocessing waste
+                often consumed more energy than it saved, and that the costs fell heavily on local
+                governments already struggling to balance their budgets.
+              </p>
+
+              <AnalysisSection title="句意概要">
+                <p>這句話的意思是，批評者提出研究結果來反駁支持者：收集、分類和重新處理廢物所消耗的能源，往往比回收所節省的還要多，而這些成本更沉重地落在本來已經財政緊絀的地方政府身上。</p>
+              </AnalysisSection>
+
+              <AnalysisSection title="詞彙分析">
+                <ul className={WIC_UL_CLS}>
+                  <li>
+                    <strong>難詞</strong>: pointed to, reprocessing, consumed, struggling
+                  </li>
+                  <li>
+                    <strong>解釋</strong>:
+                    <ul className={WIC_UL_CLS}>
+                      <li>
+                        <strong>pointed to</strong>: mentioned something as evidence for an idea（提出……作為證據）
+                      </li>
+                      <li>
+                        <strong>reprocessing</strong>: treating waste again so that it can be reused（重新處理）
+                      </li>
+                      <li>
+                        <strong>consumed</strong>: used up time, energy, or money（消耗）
+                      </li>
+                      <li>
+                        <strong>struggling</strong>: having great difficulty doing something（苦苦掙扎）
+                      </li>
+                    </ul>
+                  </li>
+                  <li>
+                    <strong>用法示例</strong>:
+                    <ul className={WIC_UL_CLS}>
+                      <li>
+                        <strong>consumed</strong>: The broken fridge <Ac>consumed</Ac> a lot of electricity.（這部壞雪櫃耗電很多。）
+                      </li>
+                      <li>
+                        <strong>struggling</strong>: He is <Ac>struggling</Ac> to keep up with the class.（他很吃力才能跟上班上進度。）
+                      </li>
+                    </ul>
+                  </li>
+                </ul>
+              </AnalysisSection>
+
+              <AnalysisSection title="句法分析">
+                <ul className={WIC_UL_CLS}>
+                  <li>
+                    <strong>句子結構</strong>: 複合句（Complex sentence）—— 一個主句，帶出 showing 後面由 that 引導的從句
+                  </li>
+                  <li>
+                    <strong>主要從句</strong>:
+                    <ul className={WIC_UL_CLS}>
+                      <li>
+                        <strong>主語（Subject）</strong>: They（批評者）
+                      </li>
+                      <li>
+                        <strong>動詞（Verb）</strong>: <Ac>pointed to</Ac>（提出）
+                      </li>
+                      <li>
+                        <strong>受詞（Object）</strong>: <Ac>studies</Ac>（一些研究，後面由 showing that ... 補充研究的內容）
+                      </li>
+                    </ul>
+                  </li>
+                  <li>
+                    <strong>難點解析</strong>:
+                    <ol className={WIC_OL_CLS}>
+                      <li>
+                        <strong>「point at」和「point to」的分別</strong>: point at 只是「指著」某物（例如：<em>She pointed at the map</em>）；但 point to 是「提出某事物作為證據」，後面常接 research、studies、facts 等字（例如：<em>pointed to studies</em>）。
+                      </li>
+                      <li>
+                        <strong>動名詞作主語</strong>: collecting、sorting 和 reprocessing 都是動名詞（gerunds），用 and 連接後一起作從句的主語，代表「收集、分類、重新處理」這三個動作合起來所耗用的能源。
+                      </li>
+                      <li>
+                        <strong>「more ... than」的比較結構</strong>: <Ac>consumed more energy than it saved</Ac> 用 than 連接兩個比較項——「耗用的能源」和「節省的能源」——意思是做回收所消耗的能源，往往比它省下來的更多。
+                      </li>
+                    </ol>
+                  </li>
+                </ul>
+              </AnalysisSection>
+
+              <AnalysisSection title="語用分析">
+                <ul className={WIC_UL_CLS}>
+                  <li>
+                    <strong>語境功能</strong>: 提出反方證據，用具體的研究去反駁上一句支持者的樂觀預測，令議論更全面、更有說服力。
+                  </li>
+                  <li>
+                    <strong>修辭手法</strong>: 對比（Contrast）。支持者說回收「會蓬勃發展」（<Ac>flourish</Ac>），批評者卻用數據指出它「耗用比節省多」（<Ac>consumed more energy than it saved</Ac>），兩種觀點形成強烈對照。
+                  </li>
+                  <li>
+                    <strong>語氣語調</strong>: 正式、客觀、以事實為本（<Ac>pointed to studies</Ac> 令人覺得有根有據；<Ac>often</Ac> 留有餘地，避免語氣過於絕對）。
+                  </li>
+                </ul>
+              </AnalysisSection>
+
+              <AnalysisSection title="學習建議">
+                <ol className={WIC_OL_CLS}>
+                  <li>
+                    <strong>記住「point to + 證據」的搭配</strong>: 議論文常用 <Ac>point to</Ac>、cite 或 present 帶出 <Ac>studies</Ac>、evidence、facts；見到這些搭配，就知道作者正準備提出理由支持自己的立場。
+                  </li>
+                  <li>
+                    <strong>長句先抓「主語 + 動詞」</strong>: 這句的主幹其實只是 <Ac>They pointed to studies</Ac>；後面的 <Ac>showing that ...</Ac> 只是在說明「研究顯示了甚麼」，先抓住主幹，長句就不再可怕。
+                  </li>
+                  <li>
+                    <strong>留意比較句背後的立場</strong>: 見到 more X than Y（耗用多過節省）時，想一想作者想帶出甚麼結論——這裡正是用數字說明回收「未必化算」，這就是批評者的核心論點。
+                  </li>
+                </ol>
+              </AnalysisSection>
+            </div>
+          </motion.div>
+        )}
       </div>
     </MockupFrame>
   );
