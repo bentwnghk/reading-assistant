@@ -495,6 +495,7 @@ function AdaptedText() {
   const [activeSentence, setActiveSentence] = useState<string | null>(null);
   const [vocabListOpen, setVocabListOpen] = useState(false);
   const [worksheetOpen, setWorksheetOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const isTouchDeviceRef = useRef(false);
   const sentenceListRef = useRef<string[]>([]);
   const popupRef = useRef<HTMLDivElement>(null);
@@ -1943,28 +1944,35 @@ function AdaptedText() {
           if (!open) {
             setActiveSentence(null);
             setWorksheetOpen(false);
+            setDeleteConfirmOpen(false);
           }
         }}
       >
         <DialogContent
           className="dialog-safe-width max-h-[80vh] overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
           onOpenAutoFocus={(e) => e.preventDefault()}
+          onInteractOutside={(e) => {
+            // Delete-confirm dialog stacked on top: outside interactions belong to it.
+            if (deleteConfirmOpen) {
+              e.preventDefault();
+              return;
+            }
+            // Touch race: the tap that closed the confirm unmounted it
+            // mid-event, so its target is already detached from the DOM —
+            // ignore the stale tap (see Architectural Rules §O).
+            const target = e.detail.originalEvent.target as Node | null;
+            if (target && !target.isConnected) e.preventDefault();
+          }}
         >
           {/* Delete button sits left of the built-in close (X) rendered by
               DialogContent (absolute right-4 top-4). Only shown once the
               sentence actually has stored analysis — nothing to delete while
-              the analysis is still generating. */}
+              the analysis is still generating. Opens a confirmation. */}
           {activeAnalysis && (
             <button
               type="button"
               className="absolute right-11 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-              onClick={() => {
-                if (activeSentence) {
-                  removeSentenceAnalysis(activeSentence);
-                }
-                setActiveSentence(null);
-                setWorksheetOpen(false);
-              }}
+              onClick={() => setDeleteConfirmOpen(true)}
               title={t("reading.extractedText.deleteAnalysis")}
               aria-label={t("reading.extractedText.deleteAnalysis")}
             >
@@ -2034,6 +2042,41 @@ function AdaptedText() {
           </div>
           </>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Delete analysis confirmation (stacked over the analysis dialog) ── */}
+      <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>
+              {t("reading.extractedText.deleteConfirmTitle")}
+            </DialogTitle>
+            <DialogDescription>
+              {t("reading.extractedText.deleteConfirmDesc")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteConfirmOpen(false)}
+            >
+              {t("reading.adaptedText.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (activeSentence) {
+                  removeSentenceAnalysis(activeSentence);
+                }
+                setDeleteConfirmOpen(false);
+                setActiveSentence(null);
+                setWorksheetOpen(false);
+              }}
+            >
+              {t("reading.extractedText.delete")}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
