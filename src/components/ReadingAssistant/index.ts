@@ -1,7 +1,6 @@
 export { default as ImageUpload } from "./ImageUpload";
 export { default as PreReading } from "./PreReading";
 export { default as AiTextGenerator } from "./AiTextGenerator";
-export { default as ExtractedText } from "./ExtractedText";
 export { default as Summary } from "./Summary";
 export { default as AdaptedText } from "./AdaptedText";
 export { default as MindMap } from "./MindMap";

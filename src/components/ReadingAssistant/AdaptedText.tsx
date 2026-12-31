@@ -23,6 +23,7 @@ import {
   FileEdit,
   FileMinus,
   ClipboardList,
+  Trash2,
 } from "lucide-react";
 import TextDifficultyAnalyzer from "./TextDifficultyAnalyzer";
 import { formatDateTime } from "@/utils/formatDate";
@@ -493,7 +494,6 @@ function AdaptedText() {
   const [isTTSLoading, setIsTTSLoading] = useState(false);
   const [activeSentence, setActiveSentence] = useState<string | null>(null);
   const [vocabListOpen, setVocabListOpen] = useState(false);
-  const [analyzedSentencesOpen, setAnalyzedSentencesOpen] = useState(false);
   const [worksheetOpen, setWorksheetOpen] = useState(false);
   const isTouchDeviceRef = useRef(false);
   const sentenceListRef = useRef<string[]>([]);
@@ -1179,11 +1179,6 @@ function AdaptedText() {
     }
   }, [readAlongIndex, readAlongPlaying, highlightedText]);
 
-  const analyzedSentencesKeys = useMemo(
-    () => Object.keys(analyzedSentences),
-    [analyzedSentences]
-  );
-
   useEffect(() => {
     // selectionchange fires as soon as the browser commits a text selection —
     // including during Android long-press (before touchend) and handle drags.
@@ -1615,55 +1610,6 @@ function AdaptedText() {
                 </div>
               )}
 
-              {/* Analyzed sentences chips */}
-              {analyzedSentencesKeys.length > 0 && (
-                <div className="mb-4 p-3 bg-muted/50 rounded-md">
-                  <button
-                    type="button"
-                    onClick={() => setAnalyzedSentencesOpen((v) => !v)}
-                    className="flex w-full items-center justify-between text-sm font-medium mb-2"
-                  >
-                    <span>
-                      {t("reading.extractedText.analyzedSentences")} (
-                      {analyzedSentencesKeys.length}):
-                    </span>
-                    <ChevronDown
-                      className={`h-4 w-4 transition-transform ${
-                        analyzedSentencesOpen ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                  {analyzedSentencesOpen && (
-                    <div className="flex flex-wrap gap-2">
-                      {analyzedSentencesKeys.map((key) => {
-                        const item = analyzedSentences[key];
-                        const displayText =
-                          item.sentence.length > 40
-                            ? item.sentence.slice(0, 40) + "..."
-                            : item.sentence;
-                        return (
-                          <span
-                            key={key}
-                            className="px-2 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded text-sm cursor-pointer hover:opacity-75 border-b-2 border-blue-500 dark:border-blue-400"
-                            onClick={() => {
-                              if (activeSentence === item.sentence) {
-                                setActiveSentence(null);
-                              }
-                              removeSentenceAnalysis(item.sentence);
-                            }}
-                            title={t(
-                              "reading.extractedText.clickToRemoveAnalysis"
-                            )}
-                          >
-                            {displayText}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-
               {/* Interactive text body. While read-along is playing, the
                   .ra-playing class enables the sentence click-to-jump
                   affordance (pointer cursor + hover tint, see globals.css). */}
@@ -2004,6 +1950,27 @@ function AdaptedText() {
           className="dialog-safe-width max-h-[80vh] overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
+          {/* Delete button sits left of the built-in close (X) rendered by
+              DialogContent (absolute right-4 top-4). Only shown once the
+              sentence actually has stored analysis — nothing to delete while
+              the analysis is still generating. */}
+          {activeAnalysis && (
+            <button
+              type="button"
+              className="absolute right-11 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+              onClick={() => {
+                if (activeSentence) {
+                  removeSentenceAnalysis(activeSentence);
+                }
+                setActiveSentence(null);
+                setWorksheetOpen(false);
+              }}
+              title={t("reading.extractedText.deleteAnalysis")}
+              aria-label={t("reading.extractedText.deleteAnalysis")}
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
           <DialogHeader className="pr-6">
             <DialogTitle>
               {t("reading.extractedText.analysisTitle")}
