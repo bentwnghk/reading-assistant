@@ -1643,7 +1643,7 @@ export function generateGrammarGalaxyPrompt(topics: GrammarTopic[], age: number)
 Grammar topics:
 ${topicList}
 
-For each topic, create 4 challenges. Each challenge is ONE sentence with a single gap written as three underscores (___), plus 4 answer options and the index of the correct option. The player flies a spaceship through the gate labelled with the right answer.
+For each topic, create 2 challenges. Each challenge is ONE sentence with a single gap written as three underscores (___), plus 4 answer options and the index of the correct option. The player flies a spaceship through the gate labelled with the right answer.
 
 Respond with ONLY a valid JSON array. No markdown, no code blocks.
 
@@ -1663,7 +1663,7 @@ Guidelines:
 - Distractors must be the same kind of word/phrase as the answer and target typical Hong Kong student errors from commonMistakes
 - Keep options short (1–5 words) so they are readable on floating hologram cards
 - Use vocabulary appropriate for age ${age}; vary subjects, tenses and contexts
-- Generate exactly 4 challenges per topic
+- Generate exactly 2 challenges per topic
 - Respond with ONLY the JSON array, no markdown, no code blocks`;
 }
 
